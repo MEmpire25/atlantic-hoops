@@ -6,46 +6,58 @@
 <meta name="color-scheme" content="dark light">
 <title>Atlantic Hoops | Glossary</title>
 <!-- site icon (browser tab, phone home screen) and app-like launch from the home screen -->
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-16-v2.png" sizes="16x16" type="image/png">
+<link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#15110D">
+<meta name="theme-color" content="#13100E">
 <meta name="apple-mobile-web-app-title" content="Atlantic Hoops">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=a8a25cf21f">
-<link rel="stylesheet" href="css/site.css?v=a8a25cf21f">
-<script src="js/theme.js?v=a8a25cf21f"></script>
+<link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/tokens.css?v=c98423371a">
+<link rel="stylesheet" href="css/site.css?v=c98423371a">
+<script src="js/theme.js?v=c98423371a"></script>
 </head>
 <body>
 <header class="top">
-  <div class="deco" aria-hidden="true">
-    <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMid meet" focusable="false">
-      <path d="M20 100 V62 A180 180 0 0 1 380 62 V100"/>
-      <rect x="140" y="40" width="120" height="60"/>
-      <path d="M158 40 A42 42 0 0 1 242 40"/>
-      <path d="M158 40 A42 42 0 0 0 242 40" stroke-dasharray="4 4"/>
-      <line x1="0" y1="98" x2="400" y2="98"/>
-    </svg>
+  <div class="flag">
+    <a class="wordmark" href="index.html" aria-label="Atlantic Hoops home">Atlantic <i>Hoops</i></a>
+    <nav aria-label="Site">
+      <a class="nav-stats" href="index.html">Stats</a>
+      <a href="glossary.html" aria-current="page">Glossary</a>
+      <a href="https://substack.com/@atlantichoops/posts" target="_blank" rel="noopener">Substack &#8599;</a>
+      <button id="theme" class="theme-btn" type="button" aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg></button>
+    </nav>
   </div>
-  <a class="wordmark" href="index.html" aria-label="Atlantic Hoops home">Atlantic <b>Hoops</b></a>
-  <nav aria-label="Site">
-    <a href="index.html">Stats</a>
-    <a href="glossary.html" aria-current="page">Glossary</a>
-    <a href="https://substack.com/@atlantichoops/posts" target="_blank" rel="noopener">Substack &#8599;</a>
-    <button id="theme" class="theme-btn" type="button" aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg></button>
-  </nav>
+  <div class="dateline"><span class="update-line" id="update-line"></span><span class="owner-line">NBA data, built with passion, from the other side of the Atlantic</span></div>
+  <div class="double-rule" aria-hidden="true"></div>
 </header>
 
-<main class="glossary" id="glossary">
-  <h1>Glossary</h1>
-  <p>What the columns mean, grouped like the tabs on the stats page. Each column header on the stats page links here.</p>
-  <ul class="section-nav" id="section-nav" aria-label="Sections"></ul>
-  <div id="sections">Loading…</div>
-</main>
+<div class="glossary-page">
+  <!-- Wide screens: the sticky index. Phones: the sticky "Jump to" bar. Both are filled in by js/glossary-page.js. -->
+  <nav class="glossary-index" aria-label="Sections">
+    <p class="index-label">Sections</p>
+    <ul id="section-nav"></ul>
+  </nav>
+  <div class="jump-bar">
+    <label class="jump-picker"><span>Jump to</span><select id="jump-select"></select></label>
+  </div>
+  <main class="glossary" id="glossary">
+    <h1>Glossary</h1>
+    <p>What the columns mean, grouped like the tabs on the stats page. Each column header on the stats page links here.</p>
+    <div id="sections">Loading…</div>
+  </main>
+</div>
 
-<script type="module" src="js/glossary-page.js?v=a8a25cf21f"></script>
+<footer class="page-end">
+  <p class="owner-line-end">NBA data, built with passion, from the other side of the Atlantic</p>
+</footer>
+
+<script type="module" src="js/masthead.js?v=c98423371a"></script>
+<script type="module" src="js/glossary-page.js?v=c98423371a"></script>
 </body>
 </html>

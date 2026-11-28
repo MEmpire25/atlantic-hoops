@@ -2,63 +2,103 @@
    The tile reuses the stats page's controls, table, rank numbers and picker (site.css); only what is new is here. */
 
 /* ---------- player names in the stats table ---------- */
-.player-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--accent); }
-.player-link:hover { color: var(--accent); }
+.player-link { color: inherit; text-decoration: none; }
+/* A name is underlined in accent while its row is hovered or the link has focus; the row's own hover fill does the rest. */
+tbody tr:hover .player-link, .player-link:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: var(--marker-thickness); text-underline-offset: var(--name-underline-offset); }
 
 /* ---------- shell ---------- */
 /* The scrim is a scroll container that never has anything to scroll: it only stops a wheel or swipe from moving the page behind. */
 .tile-scrim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: var(--tile-margin); background: var(--scrim); overflow: auto; overscroll-behavior: contain; }
 .tile { position: relative; display: flex; flex-direction: column; width: min(var(--tile-width), 100%); height: min(100%, var(--tile-max-height)); min-height: 0; background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--tile-radius); box-shadow: var(--shadow); overflow: hidden; }
+.tile { --tab-fade-color: var(--panel); --table-fade-color: var(--panel); }   /* the right-edge fades of the tab row and of the table must end in the colour behind them */
 .tile:focus { outline: none; }   /* the tile itself takes focus on opening; it is not a control */
 .tile-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 #tile-state { margin: var(--tile-pad); }
 
-/* header block */
-.tile-head { display: flex; align-items: flex-start; gap: 12px; padding: 12px var(--tile-pad) 10px; border-bottom: var(--header-rule) solid var(--line);
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--seam-strength), transparent) 0 1px, transparent 1px var(--seam-gap)); }
-.tile-id { flex: 1; min-width: 0; }
-.tile-id h2 { margin: 0; font-size: var(--fs-tile-name); line-height: 1.15; font-weight: var(--wordmark-weight); letter-spacing: .01em; overflow-wrap: anywhere; }
-.tile-facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0 0; }
-.tile-facts > div { display: flex; gap: 6px; align-items: baseline; }
-.tile-facts dt { font-size: var(--fs-label); color: var(--text3); }
-.tile-facts dd { margin: 0; color: var(--text); }
-.tile-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+/* ---------- header ---------- */
+/* Left to right: the photo (when there is one), the name block, the buttons. The name block takes the rest of the row, so on a computer
+   it can never run under the buttons; the header is at least --tile-head-min-height tall and grows with a long name, it is never fixed.
+   The photo and the name block stand on the header's rule, which is a double rule (the second line is a shadow in the margin).
+   The rules below this block narrow the layout step by step; each says where it starts and why. */
+.tile-head { position: relative; display: flex; align-items: flex-end; gap: var(--tile-head-gap); min-height: var(--tile-head-min-height);
+  padding: var(--tile-head-pad-top) var(--tile-head-pad-x) 0; margin-bottom: var(--tile-rule-gap); border-bottom: 1px solid var(--ctl);
+  box-shadow: 0 var(--tile-rule-gap) 0 -1px var(--panel), 0 var(--tile-rule-gap) 0 0 var(--ctl); }
+.tile-id { flex: 1 1 0; min-width: 0; padding-bottom: var(--tile-id-pad-bottom); }
+.tile-kicker { font-size: var(--fs-kicker); font-weight: var(--kicker-weight); letter-spacing: var(--kicker-tracking); text-transform: uppercase; color: var(--text3); }
+.tile-id h2 { margin: var(--tile-name-margin); font-family: var(--font-serif); font-optical-sizing: auto; font-size: var(--fs-tile-name); font-weight: var(--tile-name-weight);
+  letter-spacing: var(--tile-name-tracking); line-height: 1; overflow-wrap: anywhere; }
+.tile-deck { margin: 0; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-tile-deck); color: var(--text2); }
+.tile-actions { flex: none; align-self: flex-start; display: flex; align-items: center; gap: var(--tile-actions-gap); }
+/* Copy link: the label and the short answer ("Copied") share one grid cell, so the button keeps its width. */
+.tile-copy { display: inline-grid; align-items: center; }
+.tile-copy > span { grid-area: 1 / 1; }
+.copy-result, .tile-copy.has-result .copy-label { visibility: hidden; }
+.tile-copy.has-result .copy-result { visibility: visible; }
 .tile-close { display: grid; place-items: center; width: var(--tile-close-size); height: var(--tile-close-size); padding: 0; background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); cursor: pointer; color: var(--text2); }
 .tile-close:hover { color: var(--accent); border-color: var(--accent); }
 .tile-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-/* tabs and switches (the tab buttons and .seg are the stats page's own) */
-.tile-toolbar { border-bottom: 1px solid var(--ctl); }
-.tile-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); }
-.tile-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px var(--gutter); }
+/* tabs and switches (the tab buttons and .seg are the stats page's own). The card's surface is --panel, one step lighter than the page, so
+   what the stats page draws on its --bg surface is swapped here: inactive tabs and the controls take --bg, and the current tab takes --panel,
+   which joins it to the card below it. */
+.tile .tab { background: var(--bg); }
+.tile .tab.is-active { background: var(--panel); }
+.tile-controls { --control-fill: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px var(--gutter); }
 .tile-tabsel { display: none; flex: 1 1 100%; }
-.tile-tabsel select { width: 100%; height: var(--phone-control-height); padding: 2px 8px; font-size: var(--fs-phone-control); font-weight: 600; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text); }
+.tile-tabsel select { width: 100%; }
 .tile-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-left: auto; }
 
-/* body: count line, season table, chart */
+/* body: the line above the table, the seasons table, the chart */
 .tile-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; --table-max-height: var(--tile-table-height); }
 .tile-body.has-chart { --table-max-height: var(--tile-table-height-chart); }
+.tile .meta { align-items: baseline; padding-top: var(--tile-meta-pad-top); padding-bottom: var(--tile-meta-pad-bottom); }
+/* The line above the table follows the sort (player-tile.js). */
+#tile-count { font-family: var(--font-serif); font-style: italic; font-size: var(--fs-deck); line-height: var(--tile-meta-line-height); }
+.tile .legend { align-items: baseline; gap: var(--legend-gap); margin-left: auto; font-size: var(--fs-label); }   /* at the right end of its row, also when a narrow window wraps it under the line */
+.tile .legend .rank, body.percentile-mode .tile .legend .rank { margin-left: 0; font-size: var(--fs-label); }   /* the gap between steps comes from the legend's own gap, as on the stats page */
+
+/* The seasons table is drawn like the stats table (rules, row lines, headers, sorted column: see site.css), on the card's --panel surface
+   instead of the page's --bg. The sorted column's tint is mixed on --panel as well. */
+.tile { --sorted: color-mix(in oklab, var(--ball-orange) var(--sorted-tint), var(--panel)); }
 .tile .table-wrap { min-height: 0; }
+#tile-table-wrap { background: var(--panel); }
+.tile :is(th, td) { background: var(--panel); }
+.tile td.is-sorted { background: var(--sorted); }
+/* On a computer measure.js writes the column widths and the spacing (padding, gutter, rank gap) as the stats table does, and the table is fixed
+   (see the large-screens block). A phone keeps automatic widths and the compact spacing set in its block below. */
 .tile-grid { table-layout: auto; }
-.tile-grid th.season-col .th-in { justify-content: flex-start; }
-.tile-grid th.season-col .sort { text-align: left; }
+#tile-table-wrap :is(th, td):not(.season-col) { padding-left: var(--table-pad-left); }
+#tile-table-wrap :is(th, td).gutter { padding-left: var(--table-gutter); }   /* the first stat column: a wider left gutter after the context columns */
+#tile-table-wrap tbody :is(th, td) { padding-block: var(--tile-cell-pad-y); }   /* the rows keep their height whatever spacing step the width rule picks */
+#tile-table-wrap th.season-col .th-in { justify-content: flex-start; padding-bottom: 0; }
 /* Season, the frozen first column */
-.season-col { position: sticky; left: 0; z-index: 2; text-align: left; white-space: nowrap; padding-left: var(--player-pad-left); padding-right: var(--player-pad-left); border-right: 1px solid var(--line); font-weight: 600; }
+.season-col { position: sticky; left: 0; z-index: 2; text-align: left; white-space: nowrap; padding-left: var(--player-pad-left); border-right: 1px solid var(--line); font-weight: 600; }
 thead th.season-col { z-index: 5; text-align: left; }
-tbody tr:hover > .season-col { box-shadow: inset var(--hover-edge) 0 0 var(--accent); }
 .live-tag { display: block; font-size: var(--fs-rank); font-weight: 600; color: var(--accent); letter-spacing: .02em; }
-/* The rank number's slot is sized from its digit count (the stats page measures it; here it is estimated from Inter's digit width). */
+/* The rank number's slot is sized from its digit count. On a computer measure.js writes the measured slots; these estimates, from Inter's
+   digit width, are what a phone uses. */
 .tile-grid { --rank-slot-1: calc(.62em + 1px); --rank-slot-2: calc(1.24em + 1px); --rank-slot-3: calc(1.86em + 1px); --rank-slot-4: calc(2.48em + 1px); }
-body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2px); --rank-slot-2: calc(1.24em + 2px); --rank-slot-3: calc(1.86em + 2px); --rank-slot-4: calc(2.48em + 2px); }
+body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad)); --rank-slot-2: calc(1.24em + 2 * var(--chip-pad)); --rank-slot-3: calc(1.86em + 2 * var(--chip-pad)); --rank-slot-4: calc(2.48em + 2 * var(--chip-pad)); }
 .tile .notice, .tile .panel-msg { margin-top: 4px; }
+.panel-msg .btn { margin-top: var(--state-button-gap); }
+
+/* ---------- stamp bar: the last part of the card, outside the scrolling body ---------- */
+/* The stats page's stamp bar (site.css) on the card's darker --bg, with a control-coloured rule above it. */
+.tile-stamp { flex: none; padding: var(--tile-stamp-pad); background: var(--bg); border-top: 1px solid var(--ctl); border-bottom: 0; }
+
+/* ---------- the Columns picker: a --hover surface, one step above the card ---------- */
+#tile-picker { background: var(--hover); }
+#tile-picker .pk-actions button { background: none; }
+#tile-picker .pk-actions button:hover { background: var(--bg); }
 
 /* ---------- large screens: the table uses the extra height, the picker shows its columns in three ---------- */
 @media (min-width: 641px) {
   /* The tile's picker only: the stats page's picker keeps its single 290px column. The checkboxes sit in #tile-picker-body,
-     so that is the grid; group headings and the gap span all three columns. */
+     so that is the grid; the gap after the player-info columns spans all three columns. */
   #tile-picker { width: var(--tile-picker-width); }
+  .tile-grid { table-layout: fixed; }   /* the column widths come from measure.js */
   #tile-picker-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; align-content: start; }
-  #tile-picker-body > .pk-group, #tile-picker-body > .pk-gap { grid-column: 1 / -1; }
+  #tile-picker-body > .pk-gap { grid-column: 1 / -1; }
 }
 @media (min-width: 641px) and (min-height: 900px) {
   .tile-body { --table-max-height: var(--tile-table-height-tall); }
@@ -73,73 +113,153 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2px); --rank-slot-
 }
 
 /* ---------- chart ---------- */
-.tile-chart { margin: 12px var(--gutter) 0; padding: 10px 10px 10px; background: var(--row); border: 1px solid var(--line); border-radius: var(--table-radius); }
-.c-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 4px; }
-.c-head h3 { margin: 0; font-size: var(--fs-panel-title); }
-.c-sub { color: var(--text2); font-size: var(--fs-note); }
-.c-head .link-btn { margin-left: auto; font-size: var(--fs-note); }
+/* The chart sits on the card's own surface under the table, with no frame of its own. The title and its sentence are set like the caption
+   above the table (serif, the sentence in italic); Hide chart is at the right end of the title's row (under the sentence on a phone). */
+.tile-chart { position: relative; margin: var(--chart-margin-top) var(--gutter) 0; }
+.c-head h3 { margin: 0; font-family: var(--font-serif); font-size: var(--fs-chart-title); font-weight: 600; line-height: var(--chart-title-line-height); }
+.c-sub { margin: var(--chart-sub-margin-top) 0 0; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-chart-sub); line-height: 1.4; color: var(--text2); }
+.c-hide { position: absolute; right: 0; top: 0; }
 .c-hint { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text2); }
-.c-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); color: var(--text2); font-size: var(--fs-label); }
-.c-key span { display: inline-flex; align-items: center; gap: 5px; }
-.c-key svg { width: 16px; height: 16px; flex: none; }
+.c-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: var(--chart-key-margin-top) 0 0; color: var(--text3); font-size: var(--fs-chart-key); }
+.c-key span { display: inline-flex; align-items: center; gap: 4px; }
+.c-key svg { width: var(--chart-key-icon); height: var(--chart-key-icon); flex: none; }
 .chart text { font-family: var(--font); font-variant-numeric: tabular-nums; }
-.chart .ax { fill: var(--text2); font-size: var(--fs-rank); }
+.chart .ax { fill: var(--text3); font-size: var(--fs-chart-axis); }
+.chart .ax.now { fill: var(--accent); }
 .chart .live { fill: var(--accent); font-size: var(--fs-chart-live); font-weight: 700; }
 .chart .gap { fill: var(--text3); font-size: var(--fs-chart-gap); }
-.chart .grid { stroke: var(--line); stroke-width: 1; }
+/* gridlines are dotted, the zero line is solid; the rule under a phone's value axis is plain */
+.chart .grid { stroke: var(--chart-grid); stroke-width: 1; stroke-dasharray: 1 3; }
+.chart .grid.zero { stroke: var(--ctl); stroke-dasharray: none; }
+.chart .grid.rule { stroke: var(--line); stroke-dasharray: none; }
 .chart .band { fill: transparent; }
 .chart .slot:hover .band { fill: var(--hover); }
-.bx-box { fill: color-mix(in srgb, var(--text3) 24%, transparent); stroke: var(--text3); stroke-width: 1.2; }
-.bx-wh { stroke: var(--text3); stroke-width: 1.2; fill: none; }
-.bx-med { stroke: var(--text); stroke-width: 1.8; }
-.bx-out { fill: none; stroke: var(--text3); stroke-width: 1; }
-.bx-edge { fill: var(--text3); stroke: none; }
+/* the league boxes: quiet, so the player's line stands out */
+.bx-box { fill: var(--chart-box-fill); stroke: var(--ctl); stroke-width: 1; }
+.bx-wh { stroke: var(--chart-whisker); stroke-width: 1; fill: none; }
+.bx-med { stroke: var(--text2); stroke-width: 1.4; }
+.bx-out, .bx-edge { fill: var(--chart-whisker); stroke: none; }
 .bx-live { stroke-dasharray: 3 2; }
-.mk { fill: var(--accent); stroke: var(--row); stroke-width: 1.5; }
-/* the label above a marker, and the rank beside a row's value */
-.tag { fill: var(--row); stroke: var(--ctl); stroke-width: 1; }
-.tag.t1 { stroke: var(--r1); } .tag.t2 { stroke: var(--r2); } .tag.t3 { stroke: var(--r3); } .tag.t4 { stroke: var(--r4); } .tag.t5 { stroke: var(--r5); }
-.chart .tv { fill: var(--text); font-size: var(--fs-chart-tag); font-weight: 650; }
-.chart .chip-num { font-size: var(--fs-rank); font-weight: 650; }
-.chart .rk1 { fill: var(--r1); } .chart .rk2 { fill: var(--r2); } .chart .rk3 { fill: var(--r3); } .chart .rk4 { fill: var(--r4); } .chart .rk5 { fill: var(--r5); }
-.chart .chip-num-boxed { fill: var(--text); font-weight: var(--fw-chip); }
-.chip-box { stroke-width: 1; }
-.cb1 { fill: color-mix(in srgb, var(--r1) var(--chip-fill-strong), transparent); stroke: color-mix(in srgb, var(--r1) var(--chip-edge), transparent); }
-.cb2 { fill: color-mix(in srgb, var(--r2) var(--chip-fill-medium), transparent); stroke: color-mix(in srgb, var(--r2) var(--chip-edge), transparent); }
-.cb3 { fill: color-mix(in srgb, var(--r3) var(--chip-fill-weak), transparent); stroke: color-mix(in srgb, var(--r3) var(--chip-edge), transparent); }
-.cb4 { fill: color-mix(in srgb, var(--r4) var(--chip-fill-medium), transparent); stroke: color-mix(in srgb, var(--r4) var(--chip-edge), transparent); }
-.cb5 { fill: color-mix(in srgb, var(--r5) var(--chip-fill-strong), transparent); stroke: color-mix(in srgb, var(--r5) var(--chip-edge), transparent); }
-/* standing boxes: the value axis stays put, the seasons scroll sideways */
+/* the player: a line joining the season markers, the markers, and a value (with the rank under it) on every marker */
+.pl { fill: none; stroke: var(--chart-line); stroke-width: var(--chart-line-width); stroke-linejoin: round; opacity: var(--chart-line-opacity); }
+.mk { fill: var(--chart-line); stroke: var(--panel); stroke-width: var(--chart-marker-edge); }
+.pl, .marks { pointer-events: none; }   /* so the hover text of a season also shows over its marker and the line */
+.chart .lab { paint-order: stroke; stroke: var(--panel); stroke-width: var(--chart-halo-width); stroke-linejoin: round; }
+.chart .tv { fill: var(--text); font-size: var(--fs-chart-value); font-weight: 650; }
+.chart .rank-num { font-size: var(--fs-rank); font-weight: 650; }
+.chart .rk1 { fill: var(--r1); } .chart .rk2 { fill: var(--r2); } .chart .rk3 { fill: var(--r3); } .chart .rk4 { fill: var(--r4); } .chart .rk5 { fill: var(--r5); }/* standing boxes: the value axis stays put, the seasons scroll sideways */
 .cv { display: flex; }
 .cv-axis { flex: none; }
 .cv-scroll { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .cv-scroll svg { display: block; }
 /* rows (phone): the axis line stays at the top of the rows */
-.ch-axis { position: sticky; top: 0; z-index: 2; background: var(--row); }
+.ch-axis { position: sticky; top: 0; z-index: 2; background: var(--bg); }
 .ch-scroll svg { display: block; max-width: 100%; }
 
 /* ---------- short windows ---------- */
 @media (max-height: 700px) {
   .tile-scrim { padding: 8px; }
-  .tile-head { padding-top: 8px; padding-bottom: 8px; }
 }
 
 /* ---------- phone: 640px and below (keep in step with PHONE_QUERY in js/main.js) ---------- */
 @media (max-width: 640px) {
   .tile-scrim { padding: 0; }
   .tile { width: 100%; height: 100%; border-radius: 0; border-width: 0; }
-  .tile-head { padding: 10px var(--gutter-phone) 8px; }
-  .tile-id h2 { font-size: var(--fs-tile-name-phone); }
-  .tile-tabs { display: none; }
   .tile-tabsel { display: block; }
   .tile-controls { padding: 8px var(--gutter-phone); }
   .tile-right { margin-left: 0; }
   .tile .btn { height: var(--phone-control-height); }
-  .tile .seg button { height: calc(var(--phone-control-height) - 2px); }
+  .tile .seg { height: var(--phone-control-height); }
   .tile-close { width: var(--tile-close-size-phone); height: var(--tile-close-size-phone); }
   .tile .table-wrap, .tile .panel-msg, .tile .notice, .tile-chart { margin-left: var(--gutter-phone); margin-right: var(--gutter-phone); }
   .tile-body { --table-max-height: var(--tile-table-height-phone); }
   .tile-body.has-chart { --table-max-height: var(--tile-table-height-chart-phone); }
-  .tile .meta { padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); }
-  .tile-chart { padding: 8px 6px 10px; }
+  .tile .legend { margin-left: 0; }
+  .tile .meta { flex-direction: column; align-items: flex-start; gap: 2px; padding-left: var(--gutter-phone); padding-right: var(--gutter-phone); }   /* the legend goes under the line */
+  #tile-count { font-size: var(--fs-deck-phone); }
+  .tile-grid { --table-pad-left: var(--tile-cell-pad-left-phone); --table-pad-right: var(--tile-cell-pad-right-phone); --rank-gap: var(--tile-rank-gap-phone); --chip-gap: var(--tile-chip-gap-phone); --chip-pad: var(--tile-chip-pad-phone); }
+  .c-hide { position: static; margin-top: 8px; }
+  .tile-stamp { padding: var(--tile-stamp-pad-phone); }
+  /* The Columns picker is a bottom sheet (rows as in site.css) over a dimmed card. The dimming is the sheet's own very wide shadow. */
+  #tile-picker { box-shadow: var(--shadow), 0 0 0 100vmax var(--scrim); }
+}
+
+/* ---------- the player's photo (js/headshots.js puts .with-headshot on the tile and a .headshot slot in its header) ---------- */
+/* Without that class nothing below that mentions it applies, so a tile with the photos switched off has no slot and the name moves left.
+   The photo is a boxless cut-out that stands on the header's rule, left of the name, a little muted, with an orange glow that follows its outline. */
+.tile.with-headshot {
+  --glow-near: color-mix(in srgb, var(--headshot-glow) var(--headshot-glow-near), transparent);   /* tight, brighter halo */
+  --glow-far: color-mix(in srgb, var(--headshot-glow) var(--headshot-glow-far), transparent);     /* wide, faint halo */
+}
+/* The glow is a drop-shadow on the slot, not the <img>, so it also follows the figure shown when the photo fails. The clip lets
+   it spill out above and to the sides but cuts it exactly at the slot's bottom edge, which is the header's rule. */
+.headshot { position: relative; flex: none; width: var(--headshot-width); height: var(--headshot-height);
+  filter: drop-shadow(0 0 var(--headshot-glow-near-blur) var(--glow-near)) drop-shadow(0 0 var(--headshot-glow-far-blur) var(--glow-far)); clip-path: inset(calc(-1 * var(--headshot-glow-reach)) calc(-1 * var(--headshot-glow-reach)) 0 calc(-1 * var(--headshot-glow-reach))); }
+/* The shoulders stay on the slot's floor; a photo of another shape is cropped at the sides, never at the face. The slot is reserved from the
+   start, so the header does not move while the photo loads: it fades in. */
+.headshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; filter: saturate(var(--headshot-saturation)); opacity: 0; transition: opacity .15s ease-out; }
+.headshot.is-loaded img { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .headshot img { transition: none; } }
+/* A photo that failed: no <img> (so no broken-image icon) and a neutral head and shoulders in its place, with the same glow. */
+.headshot.is-fail img { display: none; }
+.headshot.is-fail::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--text) 26%, transparent);
+  -webkit-mask: var(--headshot-figure) center bottom / contain no-repeat; mask: var(--headshot-figure) center bottom / contain no-repeat;
+  --headshot-figure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 123 90'%3E%3Ccircle cx='61.5' cy='35' r='15'/%3E%3Cpath d='M28 90c2-22 16-33 33.5-33S93 68 95 90z'/%3E%3C/svg%3E"); }
+
+/* ---------- the header in the layouts the design does not draw ---------- */
+/* The design shows a wide window (name 42px, photo 160px) and a phone (390px). The steps between them keep the same parts in the same order
+   and shrink the name first, then the photo, then stack. Later rules win over earlier ones, so a window that is both short and narrow
+   gets the narrow rule's name. */
+
+/* 721-900px wide: the longest names (24 letters) no longer fit on one line at 42px beside the photo and the buttons, and a second line
+   would make the header taller than it needs to be. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .tile-id h2 { font-size: var(--fs-tile-name-medium); }
+}
+
+/* Short windows (700px tall or less, computers): the header must not take a quarter of the tile, so the photo, the name, the deck and the
+   room above them are smaller. */
+@media (min-width: 641px) and (max-height: 700px) {
+  .tile { --headshot-width: var(--headshot-width-short); --headshot-height: var(--headshot-height-short); }
+  .tile-head { min-height: var(--tile-head-min-height-short); padding-top: var(--tile-head-pad-top-short); }
+  .tile-id { padding-bottom: var(--tile-id-pad-bottom-short); }
+  .tile-id h2 { font-size: var(--fs-tile-name-medium); }
+  .tile-deck { font-size: var(--fs-tile-deck-small); }
+}
+
+/* 641-720px wide: beside the photo the name block would have about 380px, and the buttons would take another 130px of it. So the buttons
+   get a row of their own above the name block, which then has the full width beside the photo; the name and the deck are smaller. Without
+   a photo the one-row header still fits, so only the type changes. */
+@media (min-width: 641px) and (max-width: 720px) {
+  .tile-id h2 { font-size: var(--fs-tile-name-small); }
+  .tile-deck { font-size: var(--fs-tile-deck-small); }
+  .tile.with-headshot .tile-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 var(--tile-head-gap); align-items: end; }
+  .tile.with-headshot .headshot { grid-column: 1; grid-row: 1 / span 2; }
+  .tile.with-headshot .tile-actions { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+  .tile.with-headshot .tile-id { grid-column: 2; grid-row: 2; }
+}
+
+/* Phone: the name block on the left and the photo on the right, the buttons in a row above both. As a grid the buttons cannot meet the
+   name or the photo whatever the length of the name; a long name wraps and the header grows. The photo comes first in the markup, so it
+   is placed by column. "Last team" is dropped from the kicker. */
+@media (max-width: 640px) {
+  .tile-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0; align-items: end;
+    padding: var(--tile-phone-actions-offset) var(--tile-phone-actions-offset) 0 var(--tile-head-pad-x-phone); }
+  .tile-actions { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
+  .tile-id { grid-column: 1; grid-row: 2; padding-bottom: var(--tile-id-pad-bottom-phone); }
+  .tile.with-headshot .headshot { grid-column: 2; grid-row: 2; margin-right: calc(var(--headshot-edge-gap-phone) - var(--tile-phone-actions-offset)); }
+  .tile { --headshot-width: var(--headshot-width-phone); --headshot-height: var(--headshot-height-phone); }
+  .tile-id h2 { margin: var(--tile-name-margin-phone); font-size: var(--fs-tile-name-small); }
+  .tile-deck { font-size: var(--fs-tile-deck-phone); }
+  .kicker-long { display: none; }
+}
+/* Phones 380px wide or less: with a 150px photo the name block would have under 200px, so the name and the photo are smaller. */
+@media (max-width: 380px) {
+  .tile { --headshot-width: var(--headshot-width-narrow); --headshot-height: var(--headshot-height-narrow); }
+  .tile-id h2 { font-size: var(--fs-tile-name-narrow); }
+}
+/* Phones 340px wide or less: the widest word in the data ("Antetokounmpo", 180px at 26px) no longer fits the 174px name column of a 320px
+   phone, and a word is only broken in the middle as a last resort; at 24px it is 165px. */
+@media (max-width: 340px) {
+  .tile-id h2 { font-size: var(--fs-tile-name-tiny); }
 }

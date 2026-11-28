@@ -1,22 +1,48 @@
-// Column widths for the compact table.
+// Column widths for the stats table and for the player card's seasons table (the card uses the desktop rule below; on phones it keeps its own
+// automatic widths).
 //
-// Each column is as wide as its widest value plus its number slot, or the width its header needs (the name on two lines
-// at most, and the tools line below it), whichever is larger. The Player column is as wide as the longest name in the
-// season file. If the columns together are narrower than the table box they are stretched evenly; if wider, the table scrolls sideways.
+// Desktop window: every width is measured, nothing is guessed. A column is as wide as its widest value plus its number slot, or as its
+// header needs, whichever is larger. Headers are measured from the real header markup (table.js) in a hidden copy of a header cell, so the
+// name, the sort triangle and the "i" button take exactly the room they take when drawn. The rule that turns those measurements into
+// widths (one-line headers when there is room, a table that fills the box, then tighter spacing, then a sideways scroll) is in width-rule.js.
 //
-// Widths are measured on real hidden spans that use the table's own fonts, so nothing is guessed: digits are the same
-// width in the table (tabular numbers), so every distinct value "shape" (digits replaced by 0) is measured once.
-import { cellText, headerPieces } from './table.js?v=a8a25cf21f';
-import { escapeHtml } from './text.js?v=a8a25cf21f';
+// Phone: unchanged from before the rule existed. The Player column has a fixed width, every other column is as wide as its widest value
+// plus number or its header name on two lines (the "i" button sits below the name), and the table scrolls sideways.
+import { cellText, groupStartKeys, headerContentHtml, headerPieces } from './table.js?v=c98423371a';
+import { decideWidths } from './width-rule.js?v=c98423371a';
+import { escapeHtml } from './text.js?v=c98423371a';
 
 const CANDIDATE_TEXT_LIMIT = 10;   // text columns: only the longest few strings can be the widest
 const SAFETY_PIXELS = 1;           // absorbs sub-pixel rounding
+const MIN_CONTENT_WIDTH = 12;      // a column never shrinks below this much room for its content
+const MAX_RANK_DIGITS = 4;         // keep in step with the d1..d4 rules in css/site.css
 const NO_HOVER = window.matchMedia('(hover: none)');   // keep in step with the @media (hover: none) rule in css/site.css
+const MEASURING_INFO_BUTTON = '<button type="button" class="info" tabindex="-1">i</button>';
+
+// The spacing steps, roomiest first. The table is drawn at the first step whose widths fit (see width-rule.js). Each step sets the table's
+// custom properties of the same meaning (css/tokens.css): padding left and right of a cell, padding above and below, the left padding of
+// the first column of a group, the space before a rank number and before a percentile chip, and the chip's side padding. The last step
+// is the spacing the table had before the rule, and is what phones keep. `contentWidthColumns`: Player and the context columns are as
+// wide as their content, instead of the roomy fixed widths below.
+const STEPS = [
+  { number: 1, padLeft: 4, padRight: 8, padY: 4, gutter: 22, rankGap: 4, chipGap: 4, chipPad: 2, contentWidthColumns: false },
+  { number: 2, padLeft: 3, padRight: 5, padY: 4, gutter: 16, rankGap: 4, chipGap: 4, chipPad: 2, contentWidthColumns: false },
+  { number: 3, padLeft: 3, padRight: 5, padY: 4, gutter: 16, rankGap: 3, chipGap: 3, chipPad: 2, contentWidthColumns: true },
+  { number: 4, padLeft: 2, padRight: 4, padY: 3, gutter: 10, rankGap: 3, chipGap: 2, chipPad: 1, contentWidthColumns: true },
+  { number: 5, padLeft: 2, padRight: 2, padY: 3, gutter: 2, rankGap: 2, chipGap: 1, chipPad: 1, contentWidthColumns: true },
+];
+const STEP_PROPERTIES = {
+  '--table-pad-left': 'padLeft', '--table-pad-right': 'padRight', '--table-pad-y': 'padY', '--table-gutter': 'gutter',
+  '--rank-gap': 'rankGap', '--chip-gap': 'chipGap', '--chip-pad': 'chipPad',
+};
+// Widths of Player and the context columns at the steps that keep them fixed (padding included); a column whose own content is wider wins.
+const ROOMY_WIDTHS = { Player: 190, Team: 46, Pos: 40, Age: 42, GP: 36, MP: 48 };
 
 function cssPixels(tokenName) {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(tokenName));
 }
 
+// ---------- measuring text ----------
 function measureHost() {
   let host = document.getElementById('measure-host');
   if (!host) {
@@ -29,7 +55,7 @@ function measureHost() {
   return host;
 }
 
-// Widths in pixels of the given {text, kind} entries; `kind` picks the font class (value, player, head, rank).
+// Widths in pixels of the given {text, kind} entries; `kind` picks the font class (value, player, season, head, rank).
 function measureTexts(entries) {
   const host = measureHost();
   host.innerHTML = entries.map((entry) => `<span class="measure-${entry.kind}">${escapeHtml(entry.text)}</span>`).join('');
@@ -56,69 +82,184 @@ function valueCandidates(column, view) {
     if (text !== null) texts.push(text);
   }
   const chosen = column.format === 'text' ? longestFirst(texts) : distinctShapes(texts);
-  return chosen.map((text) => ({ text, kind: 'value' }));
+  return chosen.map((text) => ({ text, kind: column.key === 'Season' ? 'season' : 'value' }));
 }
 
-// Width of the number slot beside a value, for each digit count some column needs (a column's own widest number, see
-// widestNumberDigits in ranks.js). In percentile mode the slot is a chip, so its padding is part of the width.
-const MAX_RANK_DIGITS = 4;   // keep in step with the d1..d4 rules in css/site.css
+function widestValues(view) {
+  const entries = [];
+  const owners = [];   // which column each measured value belongs to
+  view.columns.forEach((column, index) => {
+    for (const entry of valueCandidates(column, view)) { entries.push(entry); owners.push(index); }
+  });
+  const widest = view.columns.map(() => 0);
+  measureTexts(entries).forEach((width, i) => { widest[owners[i]] = Math.max(widest[owners[i]], width); });
+  return widest;
+}
 
-function rankSlotWidths(view) {
+// Width of a rank number of 1 to 4 digits (a column's own widest number, see widestNumberDigits in ranks.js).
+function digitsWidths() {
   const digitCounts = Array.from({ length: MAX_RANK_DIGITS }, (unused, index) => index + 1);
-  const digitsWidths = measureTexts(digitCounts.map((digits) => ({ text: '0'.repeat(digits), kind: 'rank' })));
-  const extra = view.rankMode === 'percentile' ? 2 * cssPixels('--chip-pad') : 1;
-  return new Map(digitCounts.map((digits, index) => [digits, Math.ceil(digitsWidths[index]) + extra]));
+  return measureTexts(digitCounts.map((digits) => ({ text: '0'.repeat(digits), kind: 'rank' })));
 }
 
-// Space between a value and its number.
-function rankGap(view) {
-  return cssPixels(view.rankMode === 'percentile' ? '--chip-gap' : '--rank-gap');
+// The room a number takes beside a value, for each digit count. In percentile mode the number is a chip, so its side padding is part of it.
+function numberSlots(widthsOfDigits, rankMode, chipPad) {
+  const extra = rankMode === 'percentile' ? 2 * chipPad : 1;
+  return new Map(widthsOfDigits.map((width, index) => [index + 1, Math.ceil(width) + extra]));
 }
 
-// Narrowest width at which a header name fits on two lines or fewer (the "i" button sits beside it when there is room, else
-// below it, so it does not widen the column). Without this, a narrow number column would wrap a name like "PullUp 3PA/75" onto
-// three lines and push its label out of line with its neighbours.
-function headerNameWidth(name) {
+// ---------- measuring headers (desktop) ----------
+let headerCache = new Map();
+
+// Forget the measured headers: call when the web font has arrived, because the same names are wider or narrower in it.
+export function forgetMeasurements() {
+  headerCache = new Map();
+}
+
+// Width of a header cell's content on one line, measured on the real markup in a hidden header cell inside `wrap`, so the table's own
+// styles apply. The cell is drawn as wide as its content needs, and nothing wraps.
+function makeHeaderMeter(wrap) {
+  const holder = document.createElement('div');
+  holder.className = 'measure-header';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = '<table><thead><tr><th></th></tr></thead></table>';
+  wrap.appendChild(holder);
+  const cell = holder.querySelector('th');
+
+  return {
+    width(text, hasTriangle, hasInfo) {
+      const key = `${text}|${hasTriangle}|${hasInfo}`;
+      if (!headerCache.has(key)) {
+        cell.innerHTML = headerContentHtml(text, hasTriangle, hasInfo ? MEASURING_INFO_BUTTON : '');
+        cell.firstElementChild.style.cssText = 'width: max-content; max-width: none; flex-wrap: nowrap';
+        headerCache.set(key, cell.firstElementChild.getBoundingClientRect().width);
+      }
+      return headerCache.get(key);
+    },
+    remove: () => holder.remove(),
+  };
+}
+
+// Width of the header on one line, with its triangle (sorted column) and "i" button.
+function oneLineWidth(meter, column, isSorted, hasInfo) {
+  return Math.ceil(meter.width(column.name, isSorted, hasInfo)) + SAFETY_PIXELS;
+}
+
+// Narrowest width at which the name fits on two lines. The triangle and the "i" button belong to the last line, so the last line is
+// measured with them and the first line without.
+function twoLineWidth(meter, column, isSorted, hasInfo) {
+  const pieces = headerPieces(column.name);
+  let narrowest = meter.width(column.name, isSorted, hasInfo);
+  for (let split = 1; split < pieces.length; split++) {
+    const firstLine = meter.width(pieces.slice(0, split).join('').trimEnd(), false, false);
+    const lastLine = meter.width(pieces.slice(split).join('').trimEnd(), isSorted, hasInfo);
+    narrowest = Math.min(narrowest, Math.max(firstLine, lastLine));
+  }
+  return Math.ceil(narrowest) + SAFETY_PIXELS;
+}
+
+// ---------- desktop ----------
+// Everything measured once per fit that does not depend on the spacing step.
+function measureForDesktop(view, wrap) {
+  const meter = makeHeaderMeter(wrap);
+  const headers = view.columns.map((column) => {
+    const isSorted = view.sort?.key === column.key;
+    const hasInfo = Boolean(view.glossary.entries[column.key]?.tooltip);
+    return { oneLine: oneLineWidth(meter, column, isSorted, hasInfo), twoLine: twoLineWidth(meter, column, isSorted, hasInfo) };
+  });
+  meter.remove();
+  return { headers, widestValue: widestValues(view), digitWidths: digitsWidths() };
+}
+
+// Natural and two-line widths of every column at one spacing step.
+function widthsAtStep(step, view, measured) {
+  const slots = numberSlots(measured.digitWidths, view.rankMode, step.chipPad);
+  const rankGap = view.rankMode === 'percentile' ? step.chipGap : step.rankGap;
+  const groupStarts = groupStartKeys(view);
+  // The frozen first column. On touch screens the Player column always draws its compare box; the card's Season column has none.
+  const frozenPadLeft = cssPixels(NO_HOVER.matches && view.columns[0].key === 'Player' ? '--player-pad-left-pick' : '--player-pad-left');
+
+  const natural = [];
+  const twoLine = [];
+  view.columns.forEach((column, index) => {
+    const padding = index === 0
+      ? frozenPadLeft + step.padRight + SAFETY_PIXELS
+      : step.padLeft + step.padRight + (groupStarts.has(column.key) ? step.gutter - step.padLeft : 0);
+    const roomyWidth = step.contentWidthColumns ? undefined : ROOMY_WIDTHS[column.key];
+    const hasNumber = view.rankDigits.has(column.key);
+    const content = roomyWidth !== undefined
+      ? roomyWidth - padding
+      : measured.widestValue[index] + (hasNumber ? rankGap + slots.get(view.rankDigits.get(column.key)) : 0);
+
+    natural.push(Math.ceil(Math.max(content, measured.headers[index].oneLine, MIN_CONTENT_WIDTH) + padding));
+    twoLine.push(Math.ceil(Math.max(content, measured.headers[index].twoLine, MIN_CONTENT_WIDTH) + padding));
+  });
+  return { natural, twoLine };
+}
+
+const scrollBarWidth = (wrap) => wrap.offsetWidth - wrap.clientWidth;
+
+// The width the table may fill: the content width of the room around the frame (the box, and the frame around it, are only as wide as
+// the table when the columns have room, so they cannot tell how much room there is), less the frame's side margins and the box's own
+// vertical scroll bar. A room that scrolls (the player card's body) gives up its own scroll bar's width too.
+function availableWidth(wrap, frame) {
+  const room = frame.parentElement;
+  const margins = 2 * parseFloat(getComputedStyle(frame).marginLeft);
+  const roomWidth = room.getBoundingClientRect().width - (room.offsetWidth - room.clientWidth);
+  return Math.floor(roomWidth - margins) - scrollBarWidth(wrap);
+}
+
+function planForDesktop(wrap, frame, view) {
+  const measured = measureForDesktop(view, wrap);
+  const layout = decideWidths(STEPS, (step) => widthsAtStep(step, view, measured), availableWidth(wrap, frame));
+  const tableWidth = layout.widths.reduce((sum, width) => sum + width, 0);
+  return {
+    widths: layout.widths,
+    step: layout.step,
+    numberSlots: numberSlots(measured.digitWidths, view.rankMode, layout.step.chipPad),
+    // Natural widths leave room on the right: the box is then only as wide as its table plus its scroll bar.
+    boxWidth: layout.how === 'natural' ? tableWidth + scrollBarWidth(wrap) : null,
+    decision: { branch: layout.branch, how: layout.how, step: layout.step.number, tableWidth, scrolls: layout.scrolls },
+  };
+}
+
+// ---------- phone ----------
+// Narrowest width at which a header name fits on two lines or fewer (the "i" button sits below it, so it does not widen the column).
+// Without this, a narrow number column would wrap a name like "PullUp 3PA/75" onto three lines. The sort triangle of the sorted column
+// follows the last word, so it adds to the last line.
+function headerNameWidth(name, isSorted) {
   const pieces = headerPieces(name);
   const lines = [];   // for every place to break the name, the text of the first line and of the second line
   for (let split = 1; split <= pieces.length; split++) {
     lines.push({ text: pieces.slice(0, split).join('').trimEnd(), kind: 'head' }, { text: pieces.slice(split).join(''), kind: 'head' });
   }
   const widths = measureTexts(lines);
+  const triangle = isSorted ? cssPixels('--sort-marker-width') + cssPixels('--sort-marker-gap') : 0;
 
   let narrowest = Infinity;
   for (let split = 1; split <= pieces.length; split++) {
-    narrowest = Math.min(narrowest, Math.max(widths[2 * (split - 1)], widths[2 * split - 1]));
+    const firstLine = widths[2 * (split - 1)];
+    const secondLine = widths[2 * split - 1];
+    const wider = secondLine > 0 ? Math.max(firstLine, secondLine + triangle) : firstLine + triangle;   // no second line: the name is on one
+    narrowest = Math.min(narrowest, wider);
   }
   return narrowest;
 }
 
-function naturalWidths(view, isPhone, rankSlots) {
+function phoneWidths(view, widestValue, slots) {
   const cellPadding = 2 * cssPixels('--cell-pad-x');
-  const entries = [];
-  const owners = [];   // which column each measured value belongs to
-  view.columns.forEach((column, index) => {
-    for (const entry of valueCandidates(column, view)) { entries.push(entry); owners.push(index); }
-  });
-
-  const widestValue = view.columns.map(() => 0);
-  measureTexts(entries).forEach((width, i) => { widestValue[owners[i]] = Math.max(widestValue[owners[i]], width); });
+  const rankGap = cssPixels(view.rankMode === 'percentile' ? '--chip-gap' : '--rank-gap');
   const infoWidth = cssPixels('--info-size');
-
-  const gap = rankGap(view);
   return view.columns.map((column, index) => {
-    if (column.key === 'Player') {
-      if (isPhone) return cssPixels('--player-width-phone');
-      // Names get the full column; only on touch screens (no hover) the compare checkbox is always drawn and takes room.
-      const padLeft = cssPixels(NO_HOVER.matches ? '--player-pad-left-pick' : '--player-pad-left');
-      return Math.ceil(widestValue[index] + padLeft + cssPixels('--cell-pad-x') + SAFETY_PIXELS);
-    }
-    const valueWidth = widestValue[index] + (view.rankTables.has(column.key) ? gap + rankSlots.get(view.rankDigits.get(column.key)) : 0);
-    return Math.ceil(Math.max(valueWidth, headerNameWidth(column.name), view.glossary.entries[column.key]?.tooltip ? infoWidth : 0) + cellPadding);
+    if (column.key === 'Player') return cssPixels('--player-width-phone');
+    const valueWidth = widestValue[index] + (view.rankDigits.has(column.key) ? rankGap + slots.get(view.rankDigits.get(column.key)) : 0);
+    const nameWidth = headerNameWidth(column.name, view.sort.key === column.key);
+    return Math.ceil(Math.max(valueWidth, nameWidth, view.glossary.entries[column.key]?.tooltip ? infoWidth : 0) + cellPadding);
   });
 }
 
-function fitToBox(widths, availableWidth) {
+// If the columns together are narrower than the box they are stretched evenly.
+function stretchToBox(widths, availableWidth) {
   const total = widths.reduce((sum, width) => sum + width, 0);
   if (total < availableWidth) {
     const stretch = (availableWidth - widths[0]) / (total - widths[0]);
@@ -129,13 +270,34 @@ function fitToBox(widths, availableWidth) {
   return widths;
 }
 
-// Writes the widths into the table's <col> elements. Safe to call again after a resize or when the web font arrives.
-export function fitColumns(grid, wrap, view, isPhone) {
-  const cols = grid.querySelectorAll('col');
-  const rankSlots = rankSlotWidths(view);
-  rankSlots.forEach((width, digits) => grid.style.setProperty(`--rank-slot-${digits}`, `${width}px`));
+function planForPhone(wrap, frame, view) {
+  const slots = numberSlots(digitsWidths(), view.rankMode, cssPixels('--chip-pad'));
+  return {
+    widths: stretchToBox(phoneWidths(view, widestValues(view), slots), availableWidth(wrap, frame) - 1),
+    step: null,   // the tokens' own spacing applies
+    numberSlots: slots,
+    boxWidth: null,
+    decision: null,
+  };
+}
 
-  const widths = fitToBox(naturalWidths(view, isPhone, rankSlots), wrap.clientWidth - 1);
-  cols.forEach((col, index) => { col.style.width = `${widths[index]}px`; });
-  grid.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`;
+// ---------- plan, then apply ----------
+// Decides the column widths and the spacing for `view`. Nothing in the table is touched, so this can run before the table's new rows are
+// put in: the browser then styles and lays out those rows once, with their final spacing, instead of once before and once after.
+// `frame` is the element around the box that carries its side margins (the stats table's frame; the card's box has no frame, so it is its
+// own): its parent is the room the table may fill. The box must be shown.
+// Returns the plan, with `decision` = what the width rule decided on a desktop window ({ branch, step, ... }), null on a phone.
+export function planColumns(wrap, frame, view, isPhone) {
+  return isPhone ? planForPhone(wrap, frame, view) : planForDesktop(wrap, frame, view);
+}
+
+// Writes a plan into the table: spacing, number slots, the <col> widths and the box's width.
+export function applyColumns(grid, wrap, plan) {
+  for (const [property, key] of Object.entries(STEP_PROPERTIES)) {
+    if (plan.step) grid.style.setProperty(property, `${plan.step[key]}px`); else grid.style.removeProperty(property);
+  }
+  plan.numberSlots.forEach((width, digits) => grid.style.setProperty(`--rank-slot-${digits}`, `${width}px`));
+  grid.querySelectorAll('col').forEach((col, index) => { col.style.width = `${plan.widths[index]}px`; });
+  grid.style.width = `${plan.widths.reduce((sum, width) => sum + width, 0)}px`;
+  wrap.style.width = plan.boxWidth === null ? '' : `${plan.boxWidth}px`;
 }

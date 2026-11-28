@@ -1,6 +1,7 @@
-// Header tooltip. Opens on hover or keyboard focus of a header; the small "i" button (click or Enter) pins it and moves
-// focus to its glossary link. Esc closes it and returns focus to the button.
-import { escapeHtml, glossaryLink } from './text.js?v=a8a25cf21f';
+// Header tooltip, used by the stats table and by the player card's seasons table (each with its own tip element and grid). Opens on hover or
+// keyboard focus of the header's small "i" button only; a click or tap on the "i" (or Enter) pins it and moves focus to its glossary
+// link. Esc closes it and returns focus to the button.
+import { escapeHtml, glossaryLink } from './text.js?v=c98423371a';
 
 const HIDE_DELAY_MS = 180;   // lets the pointer travel from the header to the tooltip without it closing
 
@@ -61,21 +62,29 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
     hideTimer = setTimeout(() => hide(false), HIDE_DELAY_MS);
   }
 
-  const headerWithInfo = (target) => {
-    const cell = target.closest('th[data-key]');
-    return cell && cell.querySelector('.info') ? cell : null;
-  };
-
-  grid.addEventListener('mouseover', (event) => {
-    const cell = headerWithInfo(event.target);
-    if (cell && !pinnedKey) show(cell.dataset.key, cell, false);
+  // Only the "i" opens the tooltip; the rest of the header cell sorts, so hovering or focusing it must stay quiet.
+  // Hover is judged on pointer movement, not on mouseover: a header click re-fits the columns, which can slide another "i" under a
+  // pointer that has not moved, and the browser then reports mouseover for it. Such an event comes with the pointer's old position.
+  let pointerX = null;
+  let pointerY = null;
+  grid.addEventListener('mousedown', (event) => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+  });
+  grid.addEventListener('mousemove', (event) => {
+    const moved = event.clientX !== pointerX || event.clientY !== pointerY;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    const button = event.target.closest('.info');
+    if (button && shownKey === button.dataset.info) clearTimeout(hideTimer);   // back on the "i" whose tooltip is open: keep it open
+    if (moved && button && !pinnedKey && shownKey !== button.dataset.info) show(button.dataset.info, button.closest('th'), false);
   });
   grid.addEventListener('mouseout', (event) => {
-    if (event.target.closest('th[data-key]') && !pinnedKey) hideSoon();
+    if (event.target.closest('.info') && !pinnedKey) hideSoon();
   });
   grid.addEventListener('focusin', (event) => {
-    const cell = headerWithInfo(event.target);
-    if (cell && event.target.closest('.sort, .info') && !pinnedKey && !ignoreFocus) show(cell.dataset.key, cell, false);
+    const button = event.target.closest('.info');
+    if (button && !pinnedKey && !ignoreFocus) show(button.dataset.info, button.closest('th'), false);
   });
   grid.addEventListener('focusout', () => { if (!pinnedKey) hideSoon(); });
   tipElement.addEventListener('mouseenter', () => clearTimeout(hideTimer));
@@ -94,7 +103,7 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
   });
 
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('#tip, .info')) hide(true);
+    if (!tipElement.contains(event.target) && !event.target.closest('.info')) hide(true);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || tipElement.hidden) return;

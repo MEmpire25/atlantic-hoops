@@ -1,7 +1,7 @@
 // Column and tab helpers. The manifest is the single source of truth for labels, formats, tabs and rank directions,
 // the glossary file for banner groups; nothing here lists columns by hand.
 
-// Short tag shown under a credited column's header. The full source name is in the tag's tooltip and the footer.
+// Short tag shown under a credited column's header. The full source name is in the tag's tooltip, the header tooltip and the glossary.
 const SOURCE_TAGS = {
   'Cleaning the Glass': 'CTG',
   'Ben Taylor (Thinking Basketball)': 'BT',

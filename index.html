@@ -6,47 +6,47 @@
 <meta name="color-scheme" content="dark light">
 <title>Atlantic Hoops | Player stats</title>
 <!-- site icon (browser tab, phone home screen) and app-like launch from the home screen -->
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-16-v2.png" sizes="16x16" type="image/png">
+<link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#15110D">
+<meta name="theme-color" content="#13100E">
 <meta name="apple-mobile-web-app-title" content="Atlantic Hoops">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=a8a25cf21f">
-<link rel="stylesheet" href="css/site.css?v=a8a25cf21f">
-<link rel="stylesheet" href="css/player-tile.css?v=a8a25cf21f">
-<script src="js/theme.js?v=a8a25cf21f"></script>
+<link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/tokens.css?v=c98423371a">
+<link rel="stylesheet" href="css/site.css?v=c98423371a">
+<link rel="stylesheet" href="css/player-tile.css?v=c98423371a">
+<script src="js/theme.js?v=c98423371a"></script>
 </head>
 <body class="filters-closed">
+<!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
+<div class="stats-fit">
 <header class="top">
-  <div class="deco" aria-hidden="true">
-    <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMid meet" focusable="false">
-      <path d="M20 100 V62 A180 180 0 0 1 380 62 V100"/>
-      <rect x="140" y="40" width="120" height="60"/>
-      <path d="M158 40 A42 42 0 0 1 242 40"/>
-      <path d="M158 40 A42 42 0 0 0 242 40" stroke-dasharray="4 4"/>
-      <line x1="0" y1="98" x2="400" y2="98"/>
-    </svg>
+  <div class="flag">
+    <a class="wordmark" href="index.html" aria-label="Atlantic Hoops home">Atlantic <i>Hoops</i></a>
+    <nav aria-label="Site">
+      <a class="nav-stats" href="index.html" aria-current="page">Stats</a>
+      <a href="glossary.html">Glossary</a>
+      <a href="https://substack.com/@atlantichoops/posts" target="_blank" rel="noopener">Substack &#8599;</a>
+      <button id="theme" class="theme-btn" type="button" aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg></button>
+    </nav>
   </div>
-  <a class="wordmark" href="index.html" aria-label="Atlantic Hoops home">Atlantic <b>Hoops</b></a>
-  <nav aria-label="Site">
-    <a href="index.html" aria-current="page">Stats</a>
-    <a href="glossary.html">Glossary</a>
-    <a href="https://substack.com/@atlantichoops/posts" target="_blank" rel="noopener">Substack &#8599;</a>
-    <button id="theme" class="theme-btn" type="button" aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg></button>
-  </nav>
+  <div class="dateline"><span class="update-line" id="update-line"></span><span class="owner-line">NBA data, built with passion, from the other side of the Atlantic</span></div>
+  <div class="double-rule" aria-hidden="true"></div>
 </header>
 
 <div class="tabbar">
-  <div id="tabs" role="tablist" aria-label="Stat categories"></div>
+  <div class="tab-scroll"><div id="tabs" class="tab-row" role="tablist" aria-label="Stat categories"></div></div>
   <label class="tabsel"><span>Category</span><select id="tab-select" aria-label="Stat category"></select></label>
-  <button type="button" class="filters-btn" id="filters-btn" aria-expanded="false" aria-controls="toolbar">Filters</button>
+  <button type="button" class="filters-btn" id="filters-btn" aria-expanded="false" aria-controls="filters">Filters</button>
 </div>
 
-<section class="toolbar" id="toolbar" aria-label="Season and filters">
+<section class="toolbar" id="toolbar" aria-label="Season and view">
   <div class="fld"><div class="lbl-row"><span id="label-type">Season type</span>
       <button type="button" role="switch" id="multi-switch" class="mini-switch" aria-checked="false" aria-label="Multi seasons" data-tip="Multi: combine several seasons into one table of averages." data-tip-href="glossary.html#multi-mode"><span aria-hidden="true">Multi</span><span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span></button>
     </div>
@@ -57,25 +57,16 @@
   <div class="fld"><span id="label-season">Season</span>
     <select id="season" aria-labelledby="label-season"></select>
     <div class="season-wrap" hidden id="season-multi">
-      <button type="button" class="selbtn" id="season-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="season-pop" aria-labelledby="label-season season-btn"></button>
+      <button type="button" class="btn selbtn" id="season-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="season-pop" aria-labelledby="label-season season-btn"></button>
       <div id="season-pop" role="group" aria-label="Seasons" hidden>
         <div class="sp-head"><b>Seasons</b><span id="sp-count"></span></div>
-        <div id="sp-list"></div>
+        <div id="sp-list" class="quiet-box"></div>
         <div class="sp-foot">
           <button type="button" class="link-btn" id="season-cancel">Cancel</button>
           <button type="button" class="btn primary" id="season-apply">Apply</button>
         </div>
       </div>
     </div></div>
-  <label class="fld filter-field" data-filter="search"><span>Player</span><input id="f-q" type="search" placeholder="Search name" autocomplete="off"></label>
-  <label class="fld filter-field" data-filter="pos"><span>Pos</span><select id="f-pos"></select></label>
-  <label class="fld filter-field" data-filter="team" data-single-only><span>Team</span><select id="f-team"></select></label>
-  <label class="fld filter-field" data-filter="minSeasons" data-multi-only hidden><span>Min seasons</span><select id="f-min-seasons"></select></label>
-  <label class="fld filter-field" data-filter="minMp"><span id="mp-label">Min MP</span><input id="f-mp" type="number" inputmode="numeric" step="1"></label>
-  <label class="fld filter-field" data-filter="minGp"><span>Min GP</span><input id="f-gp" type="number" inputmode="numeric" step="1" min="0"></label>
-  <div class="fld filter-field" data-filter="age" data-single-only role="group" aria-label="Age range"><span>Age</span>
-    <span class="pair"><input id="f-age-min" type="number" inputmode="numeric" aria-label="Minimum age"><span aria-hidden="true">&ndash;</span><input id="f-age-max" type="number" inputmode="numeric" aria-label="Maximum age"></span></div>
-  <button type="button" class="btn filter-field" data-reset>Reset</button>
   <div class="right-tools">
     <div class="seg" role="group" aria-label="Show rank or percentile beside values">
       <button type="button" id="mode-rank" data-rank-mode="rank" aria-pressed="true">Rank</button>
@@ -84,7 +75,7 @@
     <button type="button" class="btn" id="compare-btn" disabled title="Tick at least 2 players to compare">Compare (0)</button>
     <div class="picker-wrap">
       <button type="button" class="btn" id="picker-btn" aria-expanded="false" aria-controls="picker">Columns</button>
-      <div id="picker" class="picker-pop" role="group" aria-label="Choose columns for this tab" hidden>
+      <div id="picker" class="picker-pop quiet-box" role="group" aria-label="Choose columns for this tab" hidden>
         <div class="pk-actions">
           <button type="button" data-pick-action="default">Default</button>
           <button type="button" data-pick-action="all">All</button>
@@ -97,24 +88,44 @@
 </section>
 
 <div id="chips" class="chips" aria-label="Active filters"></div>
+
+<div class="caption">
+  <h1 id="caption-title"></h1>
+  <p id="deck" aria-live="polite"></p>
+</div>
 <div id="flash" class="notice flash" role="status" hidden></div>
 <div id="notice" class="notice" role="status" hidden></div>
 <div id="selection-note" class="notice" role="status" hidden></div>
 <p id="multi-note" class="multi-note" hidden></p>
-<div class="meta">
-  <span id="count" aria-live="polite"></span>
-  <span class="legend" id="legend"></span>
-</div>
+
+<!-- The filter bar: on a phone it stays hidden until Filters is pressed; the legend below it is always shown. -->
+<section class="filters" id="filters" aria-label="Filters">
+  <div class="filter-field" data-filter="search"><label for="f-q">Player</label><input id="f-q" type="search" placeholder="Search name" autocomplete="off"><button type="button" class="clear-x" data-clear="search" aria-label="Clear Player filter">&times;</button></div>
+  <div class="filter-field" data-filter="pos"><label for="f-pos">Pos</label><select id="f-pos"></select><button type="button" class="clear-x" data-clear="pos" aria-label="Clear Pos filter">&times;</button></div>
+  <div class="filter-field" data-filter="team" data-single-only><label for="f-team">Team</label><select id="f-team"></select><button type="button" class="clear-x" data-clear="team" aria-label="Clear Team filter">&times;</button></div>
+  <div class="filter-field" data-filter="minSeasons" data-multi-only hidden><label for="f-min-seasons">Min seasons</label><select id="f-min-seasons"></select><button type="button" class="clear-x" data-clear="minSeasons" aria-label="Clear Min seasons filter">&times;</button></div>
+  <div class="filter-field" data-filter="minMp"><label for="f-mp" id="mp-label">Min MP</label><input id="f-mp" type="number" inputmode="numeric" step="1"><button type="button" class="clear-x" data-clear="minMp" aria-label="Clear Min MP filter">&times;</button></div>
+  <div class="filter-field" data-filter="minGp"><label for="f-gp">Min GP</label><input id="f-gp" type="number" inputmode="numeric" step="1" min="0"><button type="button" class="clear-x" data-clear="minGp" aria-label="Clear Min GP filter">&times;</button></div>
+  <div class="filter-field" data-filter="age" data-single-only role="group" aria-labelledby="label-age"><span id="label-age">Age</span>
+    <span class="pair"><input id="f-age-min" type="number" inputmode="numeric" aria-label="Minimum age"><span aria-hidden="true">&ndash;</span><input id="f-age-max" type="number" inputmode="numeric" aria-label="Maximum age"></span><button type="button" class="clear-x" data-clear="age" aria-label="Clear Age filter">&times;</button></div>
+  <button type="button" class="link-btn filter-field" id="reset" data-reset>Reset</button>
+  <div class="legend" id="legend"></div>
+</section>
 
 <div id="panel" role="tabpanel">
   <div id="loading-bar" class="progress" hidden></div>
-  <div id="table-wrap" class="table-wrap" tabindex="0" aria-label="Player stats table (scrolls sideways)"><table id="grid"></table></div>
+  <!-- The frame holds the table (or a message in its place) and the stamp bar, so the stamp bar never scrolls with the table. -->
+  <div class="table-frame">
+    <div id="table-wrap" class="table-wrap" tabindex="0" aria-label="Player stats table (scrolls sideways)"><table id="grid"></table></div>
+    <div id="state-panel" hidden></div>
+    <div class="stamp"><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app</span><span class="stamp-state" id="stamp-state"></span></div>
+  </div>
   <div id="overlay" class="overlay" role="status" hidden></div>
-  <div id="state-panel" hidden></div>
+</div>
 </div>
 
-<footer>
-  <div id="credits" hidden></div>
+<footer class="page-end">
+  <p class="owner-line-end">NBA data, built with passion, from the other side of the Atlantic</p>
 </footer>
 <div id="backdrop" hidden></div>
 <div id="tip" role="region" aria-label="Column help" hidden></div>
@@ -124,16 +135,21 @@
 <div id="tile-scrim" class="tile-scrim" hidden>
   <section class="tile" id="tile" role="dialog" aria-modal="true" aria-labelledby="tile-name" tabindex="-1">
     <header class="tile-head">
-      <div class="tile-id"><h2 id="tile-name"></h2><dl class="tile-facts" id="tile-facts"></dl></div>
+      <div class="tile-id">
+        <div class="tile-kicker" id="tile-kicker"></div>
+        <h2 id="tile-name"></h2>
+        <p class="tile-deck" id="tile-deck"></p>
+      </div>
       <div class="tile-actions">
-        <button type="button" class="btn" id="tile-copy">Copy link</button>
+        <!-- Both labels sit in one grid cell, so the button keeps its width while it says "Copied". -->
+        <button type="button" class="btn tile-copy" id="tile-copy"><span class="copy-label">Copy link</span><span class="copy-result" id="tile-copy-result"></span></button>
         <button type="button" class="tile-close" id="tile-close" aria-label="Close player tile"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
       </div>
     </header>
     <div id="tile-state" class="panel-msg" role="status" hidden></div>
     <div class="tile-main" id="tile-main" hidden>
       <div class="tile-toolbar">
-        <div class="tile-tabs" id="tile-tabs" role="tablist" aria-label="Stat categories"></div>
+        <div class="tab-scroll"><div class="tab-row" id="tile-tabs" role="tablist" aria-label="Stat categories"></div></div>
         <div class="tile-controls">
           <label class="tile-tabsel"><span class="sr-only">Category</span><select id="tile-tab-select" aria-label="Stat category"></select></label>
           <div class="seg" role="group" aria-label="Season type">
@@ -147,7 +163,7 @@
             </div>
             <div class="picker-wrap">
               <button type="button" class="btn" id="tile-picker-btn" aria-expanded="false" aria-controls="tile-picker">Columns</button>
-              <div id="tile-picker" class="picker-pop" role="group" aria-label="Choose columns for this tab" hidden>
+              <div id="tile-picker" class="picker-pop quiet-box" role="group" aria-label="Choose columns for this tab" hidden>
                 <div class="pk-actions">
                   <button type="button" data-pick-action="default">Default</button>
                   <button type="button" data-pick-action="all">All</button>
@@ -159,17 +175,21 @@
           </div>
         </div>
       </div>
-      <div class="tile-body" id="tile-body">
-        <div class="meta"><span id="tile-count" aria-live="polite"></span><span class="legend" id="tile-legend"></span></div>
+      <div class="tile-body quiet-box" id="tile-body">
+        <div class="meta" id="tile-meta"><span id="tile-count" aria-live="polite"></span><span class="legend" id="tile-legend"></span></div>
         <div class="notice" id="tile-note" role="status" hidden></div>
         <div class="table-wrap" id="tile-table-wrap" tabindex="0" aria-label="Seasons table (scrolls sideways)"><table id="tile-grid" class="tile-grid"></table></div>
         <div class="panel-msg" id="tile-empty" hidden></div>
         <section class="tile-chart" id="tile-chart" hidden aria-label="Box plot by season"></section>
       </div>
     </div>
+    <!-- The last part of the card, outside the scrolling body, so it is always in view. Shown only while a player is on screen. -->
+    <div class="stamp tile-stamp" id="tile-stamp" hidden><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app/?player=<span id="tile-stamp-id"></span></span><span class="stamp-state" id="tile-stamp-state"></span></div>
   </section>
+  <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/main.js?v=a8a25cf21f"></script>
+<script type="module" src="js/masthead.js?v=c98423371a"></script>
+<script type="module" src="js/main.js?v=c98423371a"></script>
 </body>
 </html>

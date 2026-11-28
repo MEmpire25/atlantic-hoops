@@ -7,29 +7,34 @@
 // browser's Back button (and a phone's back gesture) closes it and lands on the same table view; a link that already has
 // the parameter opens the page with the tile open. Nothing on the stats page changes while the tile is open.
 //
-// `host` is what the tile shares with the stats page (main.js): the manifest and column lookups, the tab, season type,
+// `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=a8a25cf21f';
-import { findTab } from './columns.js?v=a8a25cf21f';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=a8a25cf21f';
-import { pickerHtml, pickerLabel } from './picker.js?v=a8a25cf21f';
-import { naturalSortDirection, sortRows } from './sorting.js?v=a8a25cf21f';
-import { playerCellRanking } from './ranks.js?v=a8a25cf21f';
-import { BLANK_MARK } from './table.js?v=a8a25cf21f';
-import { escapeHtml } from './text.js?v=a8a25cf21f';
-import { playerTableHtml } from './player-table.js?v=a8a25cf21f';
-import { drawBoxChart, chartKeyHtml } from './box-chart.js?v=a8a25cf21f';
-import { SEASON_TYPE_NAME, SEASON_COUNT_WORD, NO_VALUES_NOTICE } from './player-copy.js?v=a8a25cf21f';
+import { loadPlayer, loadBoxes } from './data.js?v=c98423371a';
+import { findTab } from './columns.js?v=c98423371a';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=c98423371a';
+import { pickerHtml, pickerLabel } from './picker.js?v=c98423371a';
+import { naturalSortDirection, sortRows } from './sorting.js?v=c98423371a';
+import { playerCellRanking } from './ranks.js?v=c98423371a';
+import { escapeHtml } from './text.js?v=c98423371a';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=c98423371a';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=c98423371a';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=c98423371a';
+import { drawBoxChart, chartKeyHtml, chartSubtitle } from './box-chart.js?v=c98423371a';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=c98423371a';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=c98423371a';
+import { setUpTooltip } from './tooltip.js?v=c98423371a';
+import { playerStampText } from './stamp.js?v=c98423371a';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
 const RESIZE_DELAY_MS = 120;
 const COPIED_MESSAGE_MS = 1500;
 const PICKER_GAP_PX = 4;              // the picker sits this far under the Columns button (site.css)
-const PICKER_BOTTOM_MARGIN_PX = 12;   // and stops this far above the tile's bottom edge
+const PICKER_BOTTOM_MARGIN_PX = 12;   // and stops this far above the stamp bar
 const PICKER_MIN_HEIGHT_PX = 160;
 const TABLE_FLOOR_PX = 200;           // the least height the table is squeezed to beside the chart in tall windows
 const NO_EMPTY_COLUMNS = new Set();   // the tile shows every column the visitor picked, with dashes where the player has no value
+const NO_GROUP_TITLES = new Map();    // the tile has no group headings, in its picker or over its table
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,6 +43,8 @@ const PERCENTILE_LEGEND = ['90–100', '70–89', '30–69', '10–29', '0–9']
 
 export function setUpPlayerTile(host) {
   const scrim = $('tile-scrim');
+  // Every header gets an "i" button except Season, which needs no explanation: the table is built and measured from this glossary.
+  const headerGlossary = { entries: { ...host.glossary.entries, [SEASON_KEY]: undefined } };
   let openId = null;       // EntityId (as text) of the tile on screen, null while closed
   let status = 'closed';   // closed | loading | ready | not-found | error
   let player = null;       // the player file, once loaded
@@ -45,9 +52,12 @@ export function setUpPlayerTile(host) {
   let tab = null;
   let sort = null;         // { key, direction }, or null = newest season first and no chart
   let trigger = null;      // the name link that opened the tile, to give focus back to
+  let nameFromTable = null;   // that link's text, shown while the player file loads
   let pageTitle = '';
   let chartTicket = 0;     // a chart still loading is dropped when a newer one was asked for
   let drawnChartLayout = null;
+  let tableView = null;    // what the table on screen was drawn from, to fit its columns again after a resize
+  let copiedTimer;         // ends the "Copied" state of the Copy link button
 
   // ---------- opening and closing ----------
   function urlWithPlayer(id) {
@@ -59,7 +69,7 @@ export function setUpPlayerTile(host) {
   function open(entityId, linkElement) {
     trigger = linkElement;
     history.pushState({ tile: true }, '', urlWithPlayer(entityId));
-    show(String(entityId));
+    show(String(entityId), linkElement?.textContent ?? null);
   }
 
   // Closing goes back one history step when this page added the tile's entry; a page that was opened on a ?player= link has
@@ -76,13 +86,12 @@ export function setUpPlayerTile(host) {
     if (id === null) hide(); else show(id);
   }
 
-  async function show(id) {
+  // `name` is the player's name when the card is opened from the table, so the loading panel can use it; a link has only the id.
+  function show(id, name = null) {
     if (id === openId) return;
     const wasClosed = openId === null;
     openId = id;
-    player = null;
-    status = 'loading';
-    chartTicket++;   // a chart still loading belongs to the previous player
+    nameFromTable = name;
     if (wasClosed) {
       pageTitle = document.title;
       type = host.type();
@@ -91,9 +100,19 @@ export function setUpPlayerTile(host) {
       setBackgroundInert(true);
     }
     scrim.hidden = false;
-    render();
+    const loading = loadOpenPlayer();
     // Focus starts on the tile itself, just before its header, so Tab reaches Copy link, then Close, then the tabs.
     if (wasClosed) $('tile').focus();
+    return loading;
+  }
+
+  // Loads the player file of the tile on screen. Also what Retry runs after a failed load.
+  async function loadOpenPlayer() {
+    const id = openId;
+    player = null;
+    status = 'loading';
+    chartTicket++;   // a chart still loading belongs to the previous player
+    render();
 
     let loaded = null;
     let loadFailed = false;
@@ -119,6 +138,7 @@ export function setUpPlayerTile(host) {
     scrim.hidden = true;
     setBackgroundInert(false);
     closePicker();
+    tooltip.hide();
     document.title = pageTitle;
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     trigger = null;
@@ -138,27 +158,53 @@ export function setUpPlayerTile(host) {
     return rows.sort((a, b) => b.season.localeCompare(a.season) || (a.seasonType === 'po' ? -1 : 1));
   }
 
+  // The photo starts loading together with the player file (the id is known from the address), so the slot is there from
+  // the first frame. A player that does not exist, or whose file failed, gets no photo.
+  function renderHeadshot() {
+    if (status === 'loading' || status === 'ready') showHeadshot($('tile'), openId); else removeHeadshot($('tile'));
+  }
+
+  // "PLAYER CARD · PF · LAST TEAM PHI · AGE 42" (the capitals come from the stylesheet). A part the player has no value for is left
+  // out, never printed blank. The age is shown only for a player in the current season: for anyone else it would be a past age.
+  // "Last team" is spelled out on wide screens and dropped on phones (.kicker-long).
+  function kickerHtml(position, team, age) {
+    const parts = ['Player card'];
+    if (position) parts.push(escapeHtml(position));
+    if (team) parts.push(`<span class="kicker-long">Last team </span>${escapeHtml(team)}`);
+    if (age !== null) parts.push(`Age ${escapeHtml(age)}`);
+    return parts.join(' · ');
+  }
+
+  // "24 regular seasons and 19 playoff runs, 2003-04 to 2026-27." The counts are the seasons in the site's data. With no playoff
+  // run the second part reads "no playoff runs"; a player with no regular season above the minutes floor gets only the playoff part.
+  function deckText(regularSeasons, playoffRuns, firstSeason, lastSeason) {
+    const counted = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+    const playoffs = playoffRuns === 0 ? 'no playoff runs' : counted(playoffRuns, 'playoff run');
+    const joiner = playoffRuns === 0 ? ', ' : ' and ';
+    const counts = regularSeasons === 0 ? playoffs : `${counted(regularSeasons, 'regular season')}${joiner}${playoffs}`;
+    const span = firstSeason === lastSeason ? firstSeason : `${firstSeason} to ${lastSeason}`;
+    return `${counts}, ${span}.`;
+  }
+
   function renderHeader() {
     const message = { loading: 'Loading…', 'not-found': 'Player not found', error: 'Could not load this player' }[status];
     $('tile-name').textContent = message ?? '';
-    $('tile-facts').innerHTML = '';
+    $('tile-kicker').innerHTML = kickerHtml(null, null, null);
+    $('tile-deck').textContent = '';
     $('tile-copy').hidden = status !== 'ready';
     if (status !== 'ready') return;
 
     const rows = rowsNewestFirst();
     const latest = (key) => {
       const row = rows.find(({ seasonType, index }) => player[seasonType].cols[key][index] !== null);
-      return row ? player[row.seasonType].cols[key][row.index] : BLANK_MARK;
+      return row ? player[row.seasonType].cols[key][row.index] : null;
     };
+    const currentSeasonRow = rows.find(({ seasonType, season }) => season === host.manifest.in_progress[seasonType]);
+    const ageNow = currentSeasonRow ? player[currentSeasonRow.seasonType].cols.Age[currentSeasonRow.index] : null;
     const seasonCount = (seasonType) => player[seasonType]?.seasons.length ?? 0;
     $('tile-name').textContent = latest('Player');
-    $('tile-facts').innerHTML = [
-      ['Last team', latest('Team')],
-      ['Pos', latest('Pos')],
-      ['Age', latest('Age')],
-      ['Seasons', `${rows[rows.length - 1].season} to ${rows[0].season}`],
-      ['Played', `${seasonCount('rs')} RS, ${seasonCount('po')} PO`],
-    ].map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+    $('tile-kicker').innerHTML = kickerHtml(latest('Pos'), latest('Team'), ageNow);
+    $('tile-deck').textContent = deckText(seasonCount('rs'), seasonCount('po'), rows[rows.length - 1].season, rows[0].season);
     document.title = `${$('tile-name').textContent} – Atlantic Hoops`;
   }
 
@@ -170,13 +216,27 @@ export function setUpPlayerTile(host) {
     for (const button of scrim.querySelectorAll('[data-tile-mode]')) button.setAttribute('aria-pressed', String(button.dataset.tileMode === host.rankMode()));
     renderPicker();
     const labels = host.rankMode() === 'percentile' ? PERCENTILE_LEGEND : RANK_LEGEND;
-    $('tile-legend').innerHTML = `<span class="muted">${host.rankMode() === 'percentile' ? 'Percentile' : 'Rank'} among all players that season:</span>` +
+    $('tile-legend').innerHTML = `<span>${host.rankMode() === 'percentile' ? 'Percentile' : 'Rank'} among all players that season:</span>` +
       labels.map((label, index) => `<span class="rank r${index + 1}">${label}</span>`).join('');
+  }
+
+  // The stamp bar at the bottom of the card, so a screenshot of it carries its own context and link. It shows only for a player that has loaded.
+  function renderStamp() {
+    $('tile-stamp').hidden = status !== 'ready';
+    if (status !== 'ready') return;
+    $('tile-stamp-id').textContent = openId;
+    $('tile-stamp-state').textContent = playerStampText({
+      playerName: $('tile-name').textContent,
+      tabName: tab,
+      typeName: SEASON_TYPE_NAME[type],
+      percentile: host.rankMode() === 'percentile',
+      exportedAt: host.manifest.exported_at,
+    });
   }
 
   function renderPicker() {
     const tabDefinition = findTab(host.manifest, tab);
-    $('tile-picker-body').innerHTML = pickerHtml(tabDefinition, host.picksOf(tab), host.infoColumns, host.infoPicksOf(tab), NO_EMPTY_COLUMNS, host.columnsByKey, host.bannerTitles);
+    $('tile-picker-body').innerHTML = pickerHtml(tabDefinition, host.picksOf(tab), host.infoColumns, host.infoPicksOf(tab), NO_EMPTY_COLUMNS, host.columnsByKey, NO_GROUP_TITLES);
     $('tile-picker-btn').textContent = pickerLabel(tabDefinition, host.picksOf(tab), NO_EMPTY_COLUMNS);
   }
 
@@ -186,13 +246,13 @@ export function setUpPlayerTile(host) {
     fitPickerToTile();
   }
 
-  // The tile clips what sticks out of it, so the open picker may be no taller than the room left under the Columns button
-  // (it scrolls inside if its list is longer). On a phone the picker is a bottom sheet with its own limit in site.css.
+  // The tile clips what sticks out of it, so the open picker may be no taller than the room left under the Columns button, down to the
+  // stamp bar (it scrolls inside if its list is longer). On a phone the picker is a bottom sheet with its own limit in player-tile.css.
   function fitPickerToTile() {
     const picker = $('tile-picker');
     picker.style.maxHeight = '';
     if (picker.hidden || host.isPhone()) return;
-    const roomBelowButton = $('tile').getBoundingClientRect().bottom - $('tile-picker-btn').getBoundingClientRect().bottom - PICKER_GAP_PX - PICKER_BOTTOM_MARGIN_PX;
+    const roomBelowButton = $('tile-main').getBoundingClientRect().bottom - $('tile-picker-btn').getBoundingClientRect().bottom - PICKER_GAP_PX - PICKER_BOTTOM_MARGIN_PX;
     picker.style.maxHeight = `${Math.max(PICKER_MIN_HEIGHT_PX, Math.floor(roomBelowButton))}px`;
   }
 
@@ -203,7 +263,8 @@ export function setUpPlayerTile(host) {
     const block = player[type];
     const typeName = SEASON_TYPE_NAME[type];
     const seasonCount = block?.seasons.length ?? 0;
-    $('tile-count').textContent = `${seasonCount} ${SEASON_COUNT_WORD[type]}${seasonCount === 1 ? '' : 's'}. Ranks compare the player with everyone above the minutes floor that season.`;
+    tooltip.hide();   // the table is drawn again: a tooltip may point at a header that is gone
+    $('tile-meta').hidden = seasonCount === 0;
     $('tile-empty').hidden = seasonCount > 0;
     $('tile-table-wrap').hidden = seasonCount === 0;
     $('tile-note').hidden = true;
@@ -219,13 +280,37 @@ export function setUpPlayerTile(host) {
     const statKeys = findTab(host.manifest, tab).columns.map((column) => column.key).filter((key) => statPicks.has(key));
     const columns = [SEASON_KEY, ...infoKeys, ...statKeys].map((key) => host.columnsByKey.get(key));
     if (sort && !columns.some((column) => column.key === sort.key)) sort = null;   // the sorted column was unticked
+    // Without a sort the seasons come newest first, which is the Season column's order.
+    $('tile-count').textContent = `Sorted by ${host.columnsByKey.get(sort?.key ?? SEASON_KEY).name}. Ranks compare the player with everyone above the minutes floor that season.`;
     const hasAnyValue = statKeys.some((key) => block.cols[key].some((value) => value !== null));
     $('tile-note').textContent = NO_VALUES_NOTICE;
     $('tile-note').hidden = hasAnyValue || statKeys.length === 0;
 
     const seasonsAsRows = block.seasons.map((unused, index) => index);   // already newest first
     const rows = sort ? sortRows(seasonsAsRows, block, host.columnsByKey.get(sort.key), sort.direction) : seasonsAsRows;
-    $('tile-grid').innerHTML = playerTableHtml({ columns, block, rows, sort, mode: host.rankMode(), inProgressSeason: host.manifest.in_progress[type] });
+    tableView = {
+      columns, infoKeys: new Set(infoKeys), season: block, rows, sort, rankMode: host.rankMode(), rankDigits: cardRankDigits(columns, block, rows, host.rankMode()),
+      inProgressSeason: host.manifest.in_progress[type], bannerTitles: NO_GROUP_TITLES, glossary: headerGlossary,
+    };
+    $('tile-grid').innerHTML = playerTableHtml(tableView);
+    fitTable();
+  }
+
+  // Column widths and spacing by the stats table's rule (measure.js): the columns that fit are spread over the box; when even the tightest
+  // spacing does not fit, the box scrolls sideways and its right edge fades. A phone keeps the stylesheet's spacing and automatic widths.
+  function fitColumns() {
+    const grid = $('tile-grid');
+    const wrap = $('tile-table-wrap');
+    if (host.isPhone()) { grid.removeAttribute('style'); return; }
+    const plan = planColumns(wrap, wrap, tableView, false);   // no frame around the box: it is its own
+    applyColumns(grid, wrap, plan);
+    if (!plan.decision.scrolls) { grid.style.removeProperty('width'); wrap.style.removeProperty('width'); }   // the table takes the box's width
+  }
+
+  // The columns first, then the table's height: wrapped headers change it.
+  function fitTable() {
+    if (status !== 'ready' || $('tile-table-wrap').hidden) return;   // before a card has loaded there is no table to measure
+    fitColumns();
     fitTableFloor();
   }
 
@@ -289,9 +374,10 @@ export function setUpPlayerTile(host) {
       drawnChartLayout = null;
       return;
     }
-    $('tile-chart').innerHTML = `<div class="c-head"><h3>${escapeHtml(column.name)} by season</h3>` +
-      `<span class="c-sub">${SEASON_TYPE_NAME[type]}, all players above the minutes floor</span>` +
-      '<button type="button" class="link-btn" data-hide-chart>Hide chart</button></div>' +
+    const subtitle = chartSubtitle({ playerName: $('tile-name').textContent, column, glossaryEntry: host.glossary.entries[column.key], mode: host.rankMode() });
+    $('tile-chart').innerHTML = `<div class="c-head"><h3>${escapeHtml(column.name)}, season by season</h3>` +
+      `<p class="c-sub">${subtitle}</p>` +
+      '<button type="button" class="btn c-hide" data-hide-chart>Hide chart</button></div>' +
       '<div class="c-plot" id="tile-plot"></div><div class="c-key" id="tile-key"></div>';
 
     let boxes;
@@ -317,7 +403,7 @@ export function setUpPlayerTile(host) {
       noRank: column.rank === 'none',
       noLeagueSeasons: withoutLeagueData > 0 ? { count: withoutLeagueData, of: entries.length } : null,
     });
-    fitTableFloor();
+    fitTable();   // the chart can make the body scroll, which takes room from the table
   }
 
   // What the drawing depends on: its width, and on wide screens the window height too. A resize that changes neither keeps the chart.
@@ -330,21 +416,33 @@ export function setUpPlayerTile(host) {
   }
 
   // ---------- rendering ----------
+  // The panel that stands in for the table until the player has loaded, or when it cannot be shown. The name is known while loading only
+  // when the card was opened from a name in the table.
+  function statePanelHtml() {
+    const name = nameFromTable ?? 'this player';
+    return {
+      loading: `<h3>Loading ${escapeHtml(name)}…</h3><div>The header is already here; the seasons table follows.</div>`,
+      'not-found': '<h3>Player not found</h3><div>There is no player with this id. Close this and pick a player from the table.</div>',
+      error: '<h3>Could not load this player</h3><div>Check your connection and try again.</div><button type="button" class="btn" data-retry>Retry</button>',
+    }[status] ?? '';
+  }
+
   function render() {
+    renderHeadshot();
     renderHeader();
     const ready = status === 'ready';
     $('tile-main').hidden = !ready;
-    $('tile-state').hidden = ready || status === 'loading';
-    $('tile-state').innerHTML = {
-      'not-found': '<h3>Player not found</h3><div>There is no player with this id. Close this and pick a player from the table.</div>',
-      error: '<h3>Could not load this player</h3><div>Check your connection and open the player again.</div>',
-    }[status] ?? '';
-    if (ready) refresh();
+    $('tile-state').hidden = ready;
+    $('tile-state').classList.toggle('is-error', status === 'error');
+    $('tile-state').setAttribute('aria-busy', String(status === 'loading'));
+    $('tile-state').innerHTML = statePanelHtml();
+    if (ready) refresh(); else renderStamp();
   }
 
   // Everything below the header, after any choice in the tile.
   function refresh() {
     renderControls();
+    renderStamp();
     renderTable();
     // The chart is drawn after its data arrives and the tile (content-height in tall windows) grows with it, so the picker is
     // fitted once that has happened; fitting earlier would measure the tile while the chart is still empty and too short.
@@ -360,15 +458,19 @@ export function setUpPlayerTile(host) {
     refresh();
   }
 
+  // The answer replaces the button's label for a moment. Both labels share one grid cell (index.html), so the button never changes
+  // width; both answers are no longer than "Copy link".
   async function copyLink() {
     const button = $('tile-copy');
     try {
       await navigator.clipboard.writeText(location.href);   // not available on a page without a secure connection
-      button.textContent = 'Link copied';
+      $('tile-copy-result').textContent = 'Copied';
     } catch (error) {
-      button.textContent = 'Could not copy';
+      $('tile-copy-result').textContent = 'Failed';
     }
-    setTimeout(() => { button.textContent = 'Copy link'; }, COPIED_MESSAGE_MS);
+    button.classList.add('has-result');
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => button.classList.remove('has-result'), COPIED_MESSAGE_MS);
   }
 
   function selectTab(name) {
@@ -379,6 +481,8 @@ export function setUpPlayerTile(host) {
 
   function onClick(event) {
     const target = event.target;
+    // A phone's Columns sheet dims the card behind it, so it acts like a dialog: a tap anywhere outside it only closes it.
+    if (host.isPhone() && !$('tile-picker').hidden && !target.closest('#tile-picker')) return closePicker();
     if (target === scrim || target.closest('#tile-close')) return close();
     if (target.closest('#tile-copy')) return copyLink();
     if (target.closest('#tile-picker-btn')) return setPickerOpen($('tile-picker').hidden);
@@ -387,13 +491,14 @@ export function setUpPlayerTile(host) {
     const tabButton = target.closest('[data-tab]');
     const typeButton = target.closest('[data-tile-type]');
     const modeButton = target.closest('[data-tile-mode]');
-    const sortButton = target.closest('[data-sort]');
+    const headerCell = target.closest('thead th[data-key]');
     const pickAction = target.closest('[data-pick-action]');
     if (tabButton) selectTab(tabButton.dataset.tab);
     else if (typeButton) { type = typeButton.dataset.tileType; refresh(); }
     else if (modeButton) { host.setRankMode(modeButton.dataset.tileMode); refresh(); }   // one choice for the stats page and the tile
-    else if (sortButton) sortBy(sortButton.dataset.sort);
+    else if (headerCell && !target.closest('.info')) sortBy(headerCell.dataset.key);   // anywhere in the header cell sorts, except on its "i" button
     else if (target.closest('[data-hide-chart]')) { sort = null; refresh(); }
+    else if (target.closest('[data-retry]')) { $('tile').focus(); loadOpenPlayer(); }   // the Retry button is replaced by the loading panel, so focus moves to the card
     else if (pickAction) { host.pickColumns(pickAction.dataset.pickAction, tab); refresh(); }
   }
 
@@ -410,8 +515,9 @@ export function setUpPlayerTile(host) {
     }
   }
 
+  // Runs before the tooltip's own Escape handler (capture phase, see below): while a tooltip is open the key closes only the tooltip.
   function onKeydown(event) {
-    if (openId === null || event.key !== 'Escape') return;
+    if (openId === null || event.key !== 'Escape' || !$('tile-tip').hidden) return;
     event.preventDefault();
     if ($('tile-picker').hidden) { close(); return; }
     closePicker();
@@ -420,15 +526,24 @@ export function setUpPlayerTile(host) {
 
   buildTabs($('tile-tabs'), $('tile-tab-select'), host.manifest.tabs, 'tile-tab');
   wireTabKeys($('tile-tabs'), host.manifest.tabs, () => tab, selectTab);
+  // The card's own tooltip element sits inside the scrim, above the card; the stats page's one is behind the scrim and inert while the card is open.
+  const tooltip = setUpTooltip($('tile-tip'), $('tile-grid'), host.describeColumn);
+  $('tile-table-wrap').addEventListener('scroll', tooltip.hide);
+  markWhileHiddenOnRight($('tile-table-wrap'), $('tile-table-wrap'), 'has-more-columns', [$('tile-grid')]);   // the box fades at its right edge while columns are out of sight
   scrim.addEventListener('click', onClick);
   scrim.addEventListener('change', onChange);
-  document.addEventListener('keydown', onKeydown);
+  document.addEventListener('keydown', onKeydown, true);
   window.addEventListener('popstate', showFromUrl);
   let resizeTimer;
   window.addEventListener('resize', () => {
+    tooltip.hide();
     clearTimeout(resizeTimer);
     // The picker is fitted once a redrawn chart has settled the tile's height (see refresh).
-    resizeTimer = setTimeout(async () => { const redrawn = redrawChartIfLayoutChanged(); fitTableFloor(); await redrawn; fitPickerToTile(); }, RESIZE_DELAY_MS);
+    resizeTimer = setTimeout(async () => { const redrawn = redrawChartIfLayoutChanged(); fitTable(); await redrawn; fitPickerToTile(); }, RESIZE_DELAY_MS);
+  });
+  document.fonts.addEventListener('loadingdone', () => {   // the web font changes the widths of the names: measure again
+    forgetMeasurements();
+    fitTable();
   });
 
   return {

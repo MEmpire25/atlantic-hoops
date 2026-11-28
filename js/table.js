@@ -2,6 +2,7 @@
 //
 // view = {
 //   columns:      manifest entries to show, in order (Player first),
+//   infoKeys:     Set of the keys of the context columns among them (Team, Pos, Age, GP, MP; Seasons in Multi),
 //   season:       the loaded season file, or in Multi mode the aggregated one (see multi.js),
 //   rows:         row indexes in display order,
 //   rankTables:   Map key -> rank table (columns without one show no rank),
@@ -12,11 +13,11 @@
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=a8a25cf21f';
-import { formatValue } from './format.js?v=a8a25cf21f';
-import { colorStep, shownNumber } from './ranks.js?v=a8a25cf21f';
-import { sourceTag } from './columns.js?v=a8a25cf21f';
-import { multiCellNote } from './multi.js?v=a8a25cf21f';
+import { escapeHtml } from './text.js?v=c98423371a';
+import { formatValue } from './format.js?v=c98423371a';
+import { colorStep, shownNumber } from './ranks.js?v=c98423371a';
+import { sourceTag } from './columns.js?v=c98423371a';
+import { multiCellNote } from './multi.js?v=c98423371a';
 
 export const BLANK_MARK = '–';
 
@@ -34,10 +35,6 @@ export function headerPieces(name) {
   return name.replace(/([a-z]{2})(?=[A-Z])|[/:]|\s/g, (breakPoint) => `${breakPoint}\u0000`).split('\u0000').filter((piece) => piece !== '');
 }
 
-export function headerNameHtml(name) {
-  return headerPieces(name).map(escapeHtml).join('<wbr>');
-}
-
 // Source tag under a third-party column's header. When any shown column has one, the others get an empty tag line, so
 // all names and tools lines in the row line up.
 export function creditTagHtml(column, view) {
@@ -47,26 +44,60 @@ export function creditTagHtml(column, view) {
   return view.columns.some((shown) => shown.source) ? '<span class="credit-tag" aria-hidden="true">&nbsp;</span>' : '';
 }
 
-function headerCellHtml(column, view) {
+// The header's name as it is drawn, at most two lines. The pieces are joined by <wbr>, so the name may break there. The last piece, the
+// sort triangle (sorted column only) and the "i" button are one group that never breaks: the triangle and the button therefore always
+// sit beside the last line of the name, never above it and never on a line of their own. measure.js builds the same markup to measure it.
+export function headerContentHtml(name, hasTriangle, infoButton) {
+  const pieces = headerPieces(name);
+  const last = pieces.pop();
+  const beforeLast = pieces.map((piece) => `${escapeHtml(piece)}<wbr>`).join('');
+  const triangle = hasTriangle ? '<i class="tri" aria-hidden="true"></i>' : '';
+  return `<div class="th-in"><span class="nt">${beforeLast}<span class="lw">${escapeHtml(last)}${triangle}${infoButton}</span></span></div>`;
+}
+
+export function infoButtonHtml(column) {
+  return `<button type="button" class="info" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(column.name)}" aria-expanded="false">i</button>`;
+}
+
+// Keys of the columns that start a group of stat columns: the first stat column, and the first column under each banner. They get the
+// wider left gutter. The frozen first column (Player here, Season in the player card) and the context columns (view.infoKeys) are not stat columns.
+export function groupStartKeys(view) {
+  const starts = new Set();
+  let previousTitle = null;
+  let seenStatColumn = false;
+  for (const [index, column] of view.columns.entries()) {
+    if (index === 0 || view.infoKeys.has(column.key)) continue;
+    const title = view.bannerTitles.get(column.key) ?? null;
+    if (!seenStatColumn || (title !== null && title !== previousTitle)) starts.add(column.key);
+    seenStatColumn = true;
+    previousTitle = title;
+  }
+  return starts;
+}
+
+// Classes every cell of a column shares, header and body: context columns are quieter, a group's first column has the wide gutter.
+export function placementClasses(column, view, groupStarts) {
+  return `${view.infoKeys.has(column.key) ? ' context' : ''}${groupStarts.has(column.key) ? ' gutter' : ''}`;
+}
+
+function headerCellHtml(column, view, groupStarts) {
   const isSorted = view.sort.key === column.key;
   const ariaSort = isSorted ? (view.sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
-  const classes = [column.format === 'text' ? 'txt' : '', column.key === 'Player' ? 'player' : ''].join(' ');
   const hasTooltip = view.glossary.entries[column.key]?.tooltip;
-  const infoButton = hasTooltip
-    ? `<button type="button" class="info" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(column.name)}" aria-expanded="false">i</button>`
-    : '';
+  const infoButton = hasTooltip ? infoButtonHtml(column) : '';
+  const classes = `${column.format === 'text' ? 'txt' : ''}${column.key === 'Player' ? ' player' : ''}${placementClasses(column, view, groupStarts)}`.trim();
 
-  // The info button sits beside the name, at the bottom of its last line (a flex row, see .th-in). The
-  // sort marker is drawn by CSS in the cell's top edge and takes no room, so sorting never changes how a header wraps,
-  // and headers in a row line up at the bottom.
-  return `<th scope="col" class="${classes}" data-key="${escapeHtml(column.key)}" aria-sort="${ariaSort}"><div class="th-in">` +
-    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}">${headerNameHtml(column.name)}</button>${infoButton}</div>` +
+  // The sort button covers the whole cell, so a click anywhere in the header sorts and the keyboard has one control to reach. The name
+  // is drawn above it (see .th-in); the "i" button is part of that drawing and takes the click for itself.
+  return `<th scope="col" class="${classes}" data-key="${escapeHtml(column.key)}" aria-sort="${ariaSort}">` +
+    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(column.name)}"></button>` +
+    `${headerContentHtml(column.name, isSorted, infoButton)}` +
     `${creditTagHtml(column, view)}</th>`;
 }
 
 // Banner row above runs of grouped columns. The frozen Player cell must stay a single cell, so a blank run that
 // starts at the first column is split in two.
-function bannerRowHtml(view) {
+function bannerRowHtml(view, groupStarts) {
   const titleOf = (column) => view.bannerTitles.get(column.key) ?? null;
   if (!view.columns.some((column) => titleOf(column))) return '';
 
@@ -79,7 +110,8 @@ function bannerRowHtml(view) {
     const span = end - start;
 
     if (title) {
-      cells += `<th scope="colgroup" class="group" colspan="${span}">${escapeHtml(title)}</th>`;
+      const gutter = groupStarts.has(view.columns[start].key) ? ' gutter' : '';
+      cells += `<th scope="colgroup" class="group${gutter}" colspan="${span}">${escapeHtml(title)}</th>`;
     } else if (start === 0) {
       cells += '<th class="group-blank player"></th>';
       if (span > 1) cells += `<th class="group-blank" colspan="${span - 1}"></th>`;
@@ -108,9 +140,9 @@ function pickBoxHtml(row, name, view) {
   return `<label class="pick"><input type="checkbox" class="pick-input" data-id="${entityId}" aria-label="Select ${escapeHtml(name)} to compare"${checked}><span class="pick-box" aria-hidden="true"></span></label>`;
 }
 
-function cellHtml(row, column, view) {
+function cellHtml(row, column, view, placement) {
   const value = view.season.cols[column.key][row];
-  const sortedClass = view.sort.key === column.key ? ' is-sorted' : '';
+  const columnClass = `${placement}${view.sort.key === column.key ? ' is-sorted' : ''}`;
 
   if (column.key === 'Player') {
     // The name is a real link: a plain click opens the player tile (main.js), a middle click or copied link opens the same tile on a fresh page.
@@ -119,14 +151,14 @@ function cellHtml(row, column, view) {
       `<a class="player-link" href="?player=${entityId}" data-player="${entityId}">${escapeHtml(value)}</a></th>`;
   }
   if (column.format === 'text') {
-    return `<td class="txt${sortedClass}">${value === null ? '' : escapeHtml(value)}</td>`;
+    return `<td class="txt${columnClass}">${value === null ? '' : escapeHtml(value)}</td>`;
   }
   if (value === null) {
-    return `<td class="num blank${sortedClass}"><span class="value">${BLANK_MARK}</span></td>`;
+    return `<td class="num blank${columnClass}"><span class="value">${BLANK_MARK}</span></td>`;
   }
   // Multi mode: some cells carry a tooltip, and values built from fewer seasons than the player has are shown muted.
   const note = view.season.contributed ? multiCellNote(view.season, column, row) : null;
-  const noteClasses = `${sortedClass}${note?.fewer ? ' fewer' : ''}`;
+  const noteClasses = `${columnClass}${note?.fewer ? ' fewer' : ''}`;
   const noteAttribute = note ? ` data-tip="${escapeHtml(note.text)}"` : '';
   const rankTable = view.rankTables.get(column.key);
   if (!rankTable) return `<td class="num${noteClasses}"${noteAttribute}><span class="value">${formatValue(value, column)}</span></td>`;
@@ -135,11 +167,13 @@ function cellHtml(row, column, view) {
 }
 
 export function tableHtml(view) {
+  const groupStarts = groupStartKeys(view);
   const colgroup = `<colgroup>${view.columns.map(() => '<col>').join('')}</colgroup>`;
-  const bannerRow = bannerRowHtml(view);
-  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view)).join('')}</tr>`;
+  const bannerRow = bannerRowHtml(view, groupStarts);
+  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groupStarts)).join('')}</tr>`;
+  const placements = view.columns.map((column) => placementClasses(column, view, groupStarts));
   const bodyRows = view.rows
-    .map((row) => `<tr>${view.columns.map((column) => cellHtml(row, column, view)).join('')}</tr>`)
+    .map((row) => `<tr>${view.columns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`)
     .join('');
   return { hasBanner: bannerRow !== '', html: `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>` };
 }

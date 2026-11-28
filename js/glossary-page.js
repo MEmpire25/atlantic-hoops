@@ -1,20 +1,33 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=a8a25cf21f';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=a8a25cf21f';
-import { escapeHtml, columnAnchorId } from './text.js?v=a8a25cf21f';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=a8a25cf21f';
+import { loadManifest, loadGlossary } from './data.js?v=c98423371a';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=c98423371a';
+import { escapeHtml, columnAnchorId } from './text.js?v=c98423371a';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=c98423371a';
+import { setUpSectionIndex } from './glossary-index.js?v=c98423371a';
+
+// The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
+// is listed here; any other credit stays plain text.
+const CREDIT_LINKS = {
+  'Cleaning the Glass': 'https://cleaningtheglass.com/',
+  'Ben Taylor (Thinking Basketball)': 'https://www.thinkingbasketball.net/',
+};
 
 const byName = (a, b) => a.name.localeCompare(b.name);
 
+function creditHtml(credit) {
+  const url = CREDIT_LINKS[credit];
+  return url ? `<a href="${url}" target="_blank" rel="noopener">${escapeHtml(credit)}</a>` : escapeHtml(credit);
+}
+
 function entryHtml(column, text, bannerTitle) {
   return `<article class="entry" id="${columnAnchorId(column.key)}">` +
-    `<h3>${escapeHtml(column.name)}${bannerTitle ? `<span class="group-name">${escapeHtml(bannerTitle)}</span>` : ''}</h3>` +
-    `<p>${escapeHtml(text.glossary)}</p>` +
-    (text.how_to_read ? `<p class="read"><b>How to read:</b> ${escapeHtml(text.how_to_read)}</p>` : '') +
-    (text.credit ? `<p class="credit"><b>Source:</b> ${escapeHtml(text.credit)}</p>` : '') +
-    '</article>';
+    `<h3 class="term">${escapeHtml(column.name)}${bannerTitle ? `<span class="group-name">${escapeHtml(bannerTitle)}</span>` : ''}</h3>` +
+    `<div class="def"><p>${escapeHtml(text.glossary)}</p>` +
+    (text.how_to_read ? `<p class="read"><b>How to read</b> ${escapeHtml(text.how_to_read)}</p>` : '') +
+    (text.credit ? `<p class="read credit"><b>Source</b> ${creditHtml(text.credit)}</p>` : '') +
+    '</div></article>';
 }
 
 function compactItemHtml(column, text) {
@@ -24,8 +37,8 @@ function compactItemHtml(column, text) {
 function sectionHtml(id, title, tabName, columns, glossary, bannerTitles) {
   const withEntry = columns.filter((column) => glossary.entries[column.key].glossary).sort(byName);
   const withoutEntry = columns.filter((column) => !glossary.entries[column.key].glossary).sort(byName);
-  const statsLink = tabName ? `<a href="index.html?tab=${encodeURIComponent(tabName)}">View on the stats page</a>` : '';
-  return `<section id="${id}"><h2>${escapeHtml(title)}${statsLink}</h2>` +
+  const statsLink = tabName ? `<a href="index.html?tab=${encodeURIComponent(tabName)}">View on the stats page \u2192</a>` : '';
+  return `<section class="glossary-section" id="${id}"><h2>${escapeHtml(title)}${statsLink}</h2>` +
     withEntry.map((column) => entryHtml(column, glossary.entries[column.key], bannerTitles.get(column.key))).join('') +
     (withoutEntry.length
       ? `<h3 class="compact-title">Also in this section</h3><ul class="compact">${withoutEntry.map((column) => compactItemHtml(column, glossary.entries[column.key])).join('')}</ul>`
@@ -36,20 +49,26 @@ function sectionHtml(id, title, tabName, columns, glossary, bannerTitles) {
 // The Multi mode text, after the column sections. Not a column entry: the Multi switch tooltip and the Seasons header
 // tooltip link to its anchor.
 function multiGlossaryHtml() {
-  return `<div class="multi-glossary" id="${MULTI_ANCHOR}"><h2>${escapeHtml(MULTI_GLOSSARY.title)}</h2>` +
+  return `<div class="multi-glossary glossary-section" id="${MULTI_ANCHOR}"><h2>${escapeHtml(MULTI_GLOSSARY.title)}</h2>` +
     MULTI_GLOSSARY.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') +
     '</div>';
 }
 
 // Jump to the entry named in the link and highlight it. The browser only does this itself for ids that exist when the
 // page loads (and its :target highlight is unreliable then), but the entries are created after the data arrives.
-// The web font changes the height of everything above the entry when it arrives, so the page scrolls again then.
-function scrollToLinkedEntry() {
+// The web fonts change the height of everything above the entry when they arrive, so the page scrolls again then. The first
+// scroll comes first on purpose: it forces the layout that starts the font downloads, which makes fonts.ready wait for them.
+// When the link names a section, the index keeps it marked, as after a click on the index.
+function scrollToLinkedEntry(holdSectionAfterLanding) {
   const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (!linked) return;
   linked.classList.add('is-linked');
-  linked.scrollIntoView();
-  document.fonts.ready.then(() => linked.scrollIntoView());
+  const scrollToLinked = () => {
+    linked.scrollIntoView();
+    holdSectionAfterLanding(linked.id);
+  };
+  scrollToLinked();
+  document.fonts.ready.then(scrollToLinked);
 }
 
 async function start() {
@@ -71,13 +90,11 @@ async function start() {
     columns: manifest.base_columns.map((key) => columnsByKey.get(key)),
   });
 
-  document.getElementById('section-nav').innerHTML = sections
-    .map((section) => `<li><a href="#${section.id}">${escapeHtml(section.title)}</a></li>`).join('') +
-    `<li><a href="#${MULTI_ANCHOR}">${escapeHtml(MULTI_GLOSSARY.title)}</a></li>`;
   document.getElementById('sections').innerHTML = sections
     .map((section) => sectionHtml(section.id, section.title, section.tabName, section.columns, glossary, bannerTitles)).join('') +
     multiGlossaryHtml();
-  scrollToLinkedEntry();
+  const holdSectionAfterLanding = setUpSectionIndex([...sections, { id: MULTI_ANCHOR, title: MULTI_GLOSSARY.title }]);
+  scrollToLinkedEntry(holdSectionAfterLanding);
 }
 
 start().catch(() => {

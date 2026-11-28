@@ -1,12 +1,13 @@
 // Filter state and the filtering step: season file + filters -> indexes of the rows to show (source order).
 // Ranks are computed over exactly this set.
-import { normalizeForSearch } from './text.js?v=a8a25cf21f';
+import { normalizeForSearch } from './text.js?v=c98423371a';
 
 export function emptyFilters() {
   return { pos: '', team: '', minSeasons: 1, minMp: null, minGp: null, ageMin: null, ageMax: null, search: '' };   // minSeasons: Multi mode only
 }
 
-// Names of the filters that are currently narrowing the table. Drives the chips and the "Filters (n)" button.
+// Names of the filters that are currently narrowing the table. Drives the highlighted fields, the phone chips, the
+// "Filters (n)" button and the deck.
 export function activeFilterNames(filters) {
   const names = [];
   if (filters.pos) names.push('pos');
@@ -32,7 +33,7 @@ export function chipLabel(name, filters) {
   }
 }
 
-function ageRangeText({ ageMin, ageMax }) {
+export function ageRangeText({ ageMin, ageMax }) {
   if (ageMin !== null && ageMax !== null) return `${ageMin}–${ageMax}`;
   return ageMin !== null ? `${ageMin} or older` : `${ageMax} or younger`;
 }

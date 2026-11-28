@@ -13,42 +13,55 @@
 //   marker:    null, or { value, rank, percentile, number, step }: the player's value, and the rank or percentile to show
 //              (`number`, colored by `step`) which is null for columns without a rank direction,
 // }
-import { formatValue } from './format.js?v=a8a25cf21f';
-import { escapeHtml } from './text.js?v=a8a25cf21f';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=a8a25cf21f';
+//
+// Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
+// line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
+import { formatValue } from './format.js?v=c98423371a';
+import { escapeHtml } from './text.js?v=c98423371a';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=c98423371a';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
 const AXIS_TICKS_WANTED = 5;
 const FAR_OUTLIER_SHARE = 0.45;   // if the whiskers span less than this much of the full range, far outliers are clipped to edge arrows
 const AXIS_PADDING_SHARE = 0.05;
+const MARKER_RADIUS = 3.8;
+const MARKER_RADIUS_LIVE = 4.6;   // the season in progress
+const OUTLIER_RADIUS = 1.4;
 
 // Standing boxes
 const AXIS_WIDTH = 46;            // the value axis on the left stays put while the seasons scroll
 const RIGHT_PADDING = 10;         // empty space after the newest season, so its label never touches the edge
 const MIN_SLOT = 44;              // narrowest column of one season; the label above a marker needs this much
 const MAX_SLOT = 72;
-const PLOT_TOP = 54;              // room for the tallest label (35 above its marker) with a margin
-const PLOT_BOTTOM = 44;           // season label and "in progress"
-const PLOT_HEIGHT_MIN = 260;
-const PLOT_HEIGHT_MAX = 400;      // reached in a window about 1050px tall
-const PLOT_HEIGHT_SHARE = 0.38;   // of the window height, between the two limits above
-const BOX_WIDTH_MAX = 24;
-const BOX_WIDTH_SHARE = 0.46;     // of a season's slot
+const PLOT_TOP = 32;              // room for the tallest label (the value, 29 px above its marker with its halo)
+const PLOT_BOTTOM = 38;           // season label and "in progress"
+const PLOT_BOTTOM_LABEL_RISE = 22;   // those two texts' baselines, measured up from the bottom of the chart
+const PLOT_BOTTOM_LIVE_RISE = 9;
+const PLOT_HEIGHT_MIN = 240;
+const PLOT_HEIGHT_MAX = 400;
+const PLOT_HEIGHT_SHARE = 0.36;   // of the window height, between the two limits above
+const BOX_WIDTH_MAX = 16;
+const BOX_WIDTH_SHARE = 0.36;     // of a season's slot
 const SNAP_DELAY_MS = 140;
+// Labels above a marker, as distances from its center to the text's baseline: the rank number just above the marker, the value
+// above that. A column without a rank shows the value alone, in the rank number's place.
+const RANK_RISE = 8.5;
+const VALUE_RISE = 20;
+const VALUE_ONLY_RISE = 9;
 
 // Rows (phone)
 const ROW_HEIGHT = 26;
 const ROW_LABEL_WIDTH = 96;
-// Row end, right to left: 4 px margin, chip column (28 px), 4 px gap, value column (50 px, right-aligned), 8 px gap, then the plot.
-// The widest chip (3 digits, boxed) is 24 px and the widest value ("−100.0%") about 46 px, so nothing is clipped.
+// Row end, right to left: 4 px margin, rank column (28 px, right-aligned), 4 px gap, value column (50 px, right-aligned), 8 px gap,
+// then the plot. The widest rank (3 digits) is about 19 px and the widest value ("−100.0%") about 46 px, so nothing is clipped.
 const ROW_END_MARGIN = 4;
-const ROW_CHIP_WIDTH = 28;
+const ROW_RANK_WIDTH = 28;
 const ROW_VALUE_WIDTH = 50;
 const ROW_GAP = 4;
 const ROW_PLOT_GAP = 8;
 const ROW_PLOT_MIN_WIDTH = 60;
-const ROW_BOX_HEIGHT = 12;
+const ROW_BOX_HEIGHT = 10;
 
 // Coordinates are written with one decimal: precise enough for the screen, short in the markup.
 const px = (number) => number.toFixed(1);
@@ -115,16 +128,30 @@ function tipText(entry, column) {
   return `${entry.season}${live}: ${marker}${league}`;
 }
 
-// The rank or percentile as SVG: colored digits in rank mode, a boxed chip in percentile mode. `anchor` is 'middle' or 'start'.
-function chipSvg(x, centerY, number, step, anchor, mode) {
-  const width = Math.max(16, String(number).length * 6 + 6);
-  const textY = (centerY + 3.3).toFixed(1);
-  if (mode === 'percentile') {
-    const left = anchor === 'middle' ? x - width / 2 : x;
-    return `<rect class="chip-box cb${step}" x="${px(left)}" y="${px(centerY - 7)}" width="${width}" height="14" rx="3"/>` +
-      `<text class="chip-num chip-num-boxed" x="${px(left + width / 2)}" y="${textY}" text-anchor="middle">${number}</text>`;
+// The player's value, as a label with a halo (its color is the page's text color).
+function valueLabelSvg(x, baselineY, marker, column, anchor) {
+  return `<text class="tv lab" x="${px(x)}" y="${px(baselineY)}" text-anchor="${anchor}">${escapeHtml(formatValue(marker.value, column))}</text>`;
+}
+
+// The rank (or the percentile, in Percentile mode) in its rank color, as plain digits like the table's.
+function rankLabelSvg(x, baselineY, marker, anchor) {
+  return `<text class="rank-num lab rk${marker.step}" x="${px(x)}" y="${px(baselineY)}" text-anchor="${anchor}">${marker.number}</text>`;
+}
+
+// The player's line: one polyline for each run of seasons that have a marker, so the line breaks where a season has none.
+// `points` holds one [x, y] per season, or null for a season without a marker. A run of one season has nothing to join.
+function playerLineHtml(points) {
+  const runs = [[]];
+  for (const point of points) {
+    if (point) runs[runs.length - 1].push(point);
+    else if (runs[runs.length - 1].length > 0) runs.push([]);
   }
-  return `<text class="chip-num rk${step}" x="${px(x)}" y="${textY}" text-anchor="${anchor}">${number}</text>`;
+  return runs.filter((run) => run.length > 1)
+    .map((run) => `<polyline class="pl" points="${run.map(([x, y]) => `${px(x)},${px(y)}`).join(' ')}"/>`).join('');
+}
+
+function markerRadius(entry) {
+  return entry.live ? MARKER_RADIUS_LIVE : MARKER_RADIUS;
 }
 
 function slotOpen(entry, column, x, y, width, height) {
@@ -137,16 +164,14 @@ function edgeArrowHtml(points) {
 
 // ---------- standing boxes ----------
 function standingBoxHtml(box, centerX, y, boxWidth, live) {
-  const cap = boxWidth * 0.5;
-  return `<path class="bx-wh" d="M${centerX} ${px(y(box.hi))}V${px(y(box.q3))}M${centerX} ${px(y(box.q1))}V${px(y(box.lo))}` +
-    `M${px(centerX - cap / 2)} ${px(y(box.hi))}h${cap}M${px(centerX - cap / 2)} ${px(y(box.lo))}h${cap}"/>` +
+  return `<path class="bx-wh" d="M${centerX} ${px(y(box.hi))}V${px(y(box.q3))}M${centerX} ${px(y(box.q1))}V${px(y(box.lo))}"/>` +
     `<rect class="bx-box${live ? ' bx-live' : ''}" x="${px(centerX - boxWidth / 2)}" y="${px(y(box.q3))}" width="${px(boxWidth)}" height="${px(Math.max(1, y(box.q1) - y(box.q3)))}"/>` +
     `<line class="bx-med" x1="${px(centerX - boxWidth / 2)}" x2="${px(centerX + boxWidth / 2)}" y1="${px(y(box.med))}" y2="${px(y(box.med))}"/>`;
 }
 
 function standingOutliersHtml(box, centerX, y, domain) {
   return box.out.map((value) => {
-    if (value <= domain.max && value >= domain.min) return `<circle class="bx-out" cx="${px(centerX)}" cy="${px(y(value))}" r="1.8"/>`;
+    if (value <= domain.max && value >= domain.min) return `<circle class="bx-out" cx="${px(centerX)}" cy="${px(y(value))}" r="${OUTLIER_RADIUS}"/>`;
     const above = value > domain.max;
     const edgeY = y(above ? domain.max : domain.min);
     const tipDirection = above ? 5 : -5;
@@ -154,22 +179,18 @@ function standingOutliersHtml(box, centerX, y, domain) {
   }).join('');
 }
 
-// The value and the rank above the player's marker.
-function standingMarkerHtml(marker, centerX, y, slot, column, mode) {
-  const markerY = y(marker.value);
-  const valueText = formatValue(marker.value, column);
+// The marker with its value and rank above it, always on the same side of the line (above the marker): since every label is
+// narrower than its season's column, no label meets another label or another season's marker.
+function standingMarkerHtml(entry, centerX, markerY, column) {
+  const { marker } = entry;
   const hasNumber = marker.number !== null;
-  const tagWidth = Math.min(slot - 4, Math.max(valueText.length * 6, hasNumber ? String(marker.number).length * 6 + 10 : 0) + 10);
-  const tagHeight = hasNumber ? 28 : 16;
-  const tagTop = markerY - 7 - tagHeight;
-  return `<circle class="mk" cx="${px(centerX)}" cy="${px(markerY)}" r="4.6"/>` +
-    `<rect class="tag${hasNumber ? ` t${marker.step}` : ''}" x="${px(centerX - tagWidth / 2)}" y="${px(tagTop)}" width="${px(tagWidth)}" height="${tagHeight}" rx="3"/>` +
-    `<text class="tv" x="${px(centerX)}" y="${px(tagTop + 11.5)}" text-anchor="middle">${escapeHtml(valueText)}</text>` +
-    (hasNumber ? chipSvg(centerX, tagTop + tagHeight - 8, marker.number, marker.step, 'middle', mode) : '');
+  return `<g class="pt" data-season="${entry.season}"><circle class="mk" cx="${px(centerX)}" cy="${px(markerY)}" r="${markerRadius(entry)}"/>` +
+    valueLabelSvg(centerX, markerY - (hasNumber ? VALUE_RISE : VALUE_ONLY_RISE), marker, column, 'middle') +
+    (hasNumber ? rankLabelSvg(centerX, markerY - RANK_RISE, marker, 'middle') : '') + '</g>';
 }
 
 // Returns the markup and the width of one season's column (the caller snaps the scrolling to whole columns).
-function standingChart(entries, domain, column, mode, width) {
+function standingChart(entries, domain, column, width) {
   const count = entries.length;
   const widestLabel = Math.max(2, ...entries.map(({ marker }) => (marker ? formatValue(marker.value, column).length : 2)));
   const minSlot = Math.max(MIN_SLOT, widestLabel * 6 + 14);
@@ -184,17 +205,21 @@ function standingChart(entries, domain, column, mode, width) {
   const boxWidth = Math.min(BOX_WIDTH_MAX, slot * BOX_WIDTH_SHARE);
 
   const axisLabels = domain.ticks.map((tick) => `<text class="ax" x="${AXIS_WIDTH - 6}" y="${px(y(tick) + 3)}" text-anchor="end">${tickLabel(tick, domain.step, column)}</text>`).join('');
-  let seasons = domain.ticks.map((tick) => `<line class="grid" x1="0" x2="${slot * count}" y1="${px(y(tick))}" y2="${px(y(tick))}"/>`).join('');
+  let seasons = domain.ticks.map((tick) => `<line class="grid${tick === 0 ? ' zero' : ''}" x1="0" x2="${slot * count}" y1="${px(y(tick))}" y2="${px(y(tick))}"/>`).join('');
+  const points = [];
+  let markers = '';
   entries.forEach((entry, index) => {
     const centerX = index * slot + slot / 2;
     seasons += slotOpen(entry, column, index * slot, 0, slot, height);
     if (entry.box) seasons += standingBoxHtml(entry.box, centerX, y, boxWidth, entry.live) + standingOutliersHtml(entry.box, centerX, y, domain);
-    if (entry.marker) seasons += standingMarkerHtml(entry.marker, centerX, y, slot, column, mode);
-    seasons += `<text class="ax" x="${px(centerX)}" y="${height - 24}" text-anchor="middle">${entry.season.slice(2)}</text>`;
+    seasons += `<text class="ax${entry.live ? ' now' : ''}" x="${px(centerX)}" y="${height - PLOT_BOTTOM_LABEL_RISE}" text-anchor="middle">${entry.season.slice(2)}</text>`;
     // "in progress" is wider than a slot, so it ends at the slot's right edge and runs left over empty space (it is always the newest season)
-    if (entry.live) seasons += `<text class="live" x="${px((index + 1) * slot - 1)}" y="${height - 11}" text-anchor="end">${IN_PROGRESS_LABEL}</text>`;
+    if (entry.live) seasons += `<text class="live" x="${px((index + 1) * slot - 1)}" y="${height - PLOT_BOTTOM_LIVE_RISE}" text-anchor="end">${IN_PROGRESS_LABEL}</text>`;
     seasons += '</g>';
+    points.push(entry.marker ? [centerX, y(entry.marker.value)] : null);
+    if (entry.marker) markers += standingMarkerHtml(entry, centerX, y(entry.marker.value), column);
   });
+  seasons += playerLineHtml(points) + `<g class="marks">${markers}</g>`;
 
   const html = `<div class="cv"><svg class="chart cv-axis" width="${AXIS_WIDTH}" height="${height}" aria-hidden="true">${axisLabels}</svg>` +
     `<div class="cv-scroll" tabindex="0" aria-label="Box plots by season (scrolls sideways)"><svg class="chart" width="${px(slot * count + RIGHT_PADDING)}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${seasons}</svg></div></div>` +
@@ -219,12 +244,12 @@ function settleScrolling(plot, slot, count) {
 
 // ---------- rows (phone) ----------
 function rowBoxHtml(box, centerY, x, domain, live) {
-  let html = `<path class="bx-wh" d="M${px(x(box.lo))} ${centerY}H${px(x(box.q1))}M${px(x(box.q3))} ${centerY}H${px(x(box.hi))}M${px(x(box.lo))} ${centerY - 3}v6M${px(x(box.hi))} ${centerY - 3}v6"/>` +
+  let html = `<path class="bx-wh" d="M${px(x(box.lo))} ${centerY}H${px(x(box.q1))}M${px(x(box.q3))} ${centerY}H${px(x(box.hi))}"/>` +
     `<rect class="bx-box${live ? ' bx-live' : ''}" x="${px(x(box.q1))}" y="${centerY - ROW_BOX_HEIGHT / 2}" width="${px(Math.max(1, x(box.q3) - x(box.q1)))}" height="${ROW_BOX_HEIGHT}"/>` +
     `<line class="bx-med" x1="${px(x(box.med))}" x2="${px(x(box.med))}" y1="${centerY - ROW_BOX_HEIGHT / 2}" y2="${centerY + ROW_BOX_HEIGHT / 2}"/>`;
   for (const value of box.out) {
     if (value <= domain.max && value >= domain.min) {
-      html += `<circle class="bx-out" cx="${px(x(value))}" cy="${centerY}" r="1.8"/>`;
+      html += `<circle class="bx-out" cx="${px(x(value))}" cy="${centerY}" r="${OUTLIER_RADIUS}"/>`;
     } else {
       const above = value > domain.max;
       const edgeX = x(above ? domain.max : domain.min);
@@ -235,37 +260,45 @@ function rowBoxHtml(box, centerY, x, domain, live) {
   return html;
 }
 
+// A row's marker on the plot, and its value and rank at the row's end (the same labels as the standing boxes, side by side).
+function rowMarkerHtml(entry, centerX, centerY, column, valueX, rankX) {
+  const { marker } = entry;
+  const baselineY = centerY + 3.4;
+  return `<g class="pt" data-season="${entry.season}"><circle class="mk" cx="${px(centerX)}" cy="${px(centerY)}" r="${markerRadius(entry)}"/>` +
+    valueLabelSvg(valueX, baselineY, marker, column, 'end') +
+    (marker.number !== null ? rankLabelSvg(rankX, baselineY, marker, 'end') : '') + '</g>';
+}
+
 function rowChart(entries, domain, column, mode, width) {
   const newestFirst = entries.slice().reverse();   // like the table
-  const chipX = width - ROW_END_MARGIN - ROW_CHIP_WIDTH;
-  const valueX = chipX - ROW_GAP;
+  const rankX = width - ROW_END_MARGIN;
+  const valueX = rankX - ROW_RANK_WIDTH - ROW_GAP;
   const plotLeft = ROW_LABEL_WIDTH;
   const plotRight = Math.max(plotLeft + ROW_PLOT_MIN_WIDTH, valueX - ROW_VALUE_WIDTH - ROW_PLOT_GAP);
   const x = (value) => plotLeft + (plotRight - plotLeft) * (value - domain.min) / (domain.max - domain.min);
   const height = newestFirst.length * ROW_HEIGHT;
 
   const columnHeads = `<text class="ax" x="${valueX}" y="12" text-anchor="end">Value</text>` +
-    (column.rank === 'none' ? '' : `<text class="ax" x="${chipX}" y="12">${mode === 'percentile' ? 'Pctl' : 'Rank'}</text>`);
+    (column.rank === 'none' ? '' : `<text class="ax" x="${rankX}" y="12" text-anchor="end">${mode === 'percentile' ? 'Pctl' : 'Rank'}</text>`);
   const axis = `<svg class="chart ch-axis" width="${width}" height="20" aria-hidden="true">` +
     domain.ticks.map((tick) => `<text class="ax" x="${px(x(tick))}" y="12" text-anchor="middle">${tickLabel(tick, domain.step, column)}</text>`).join('') +
-    `${columnHeads}<line class="grid" x1="0" x2="${width}" y1="19.5" y2="19.5"/></svg>`;
+    `${columnHeads}<line class="grid rule" x1="0" x2="${width}" y1="19.5" y2="19.5"/></svg>`;
 
-  let rows = domain.ticks.map((tick) => `<line class="grid" x1="${px(x(tick))}" x2="${px(x(tick))}" y1="0" y2="${height}"/>`).join('');
+  let rows = domain.ticks.map((tick) => `<line class="grid${tick === 0 ? ' zero' : ''}" x1="${px(x(tick))}" x2="${px(x(tick))}" y1="0" y2="${height}"/>`).join('');
+  const points = [];
+  let markers = '';
   newestFirst.forEach((entry, index) => {
     const centerY = index * ROW_HEIGHT + ROW_HEIGHT / 2;
     const live = entry.live ? `<tspan class="live" dx="5">${IN_PROGRESS_LABEL}</tspan>` : '';
     rows += slotOpen(entry, column, 0, index * ROW_HEIGHT, width, ROW_HEIGHT);
-    rows += `<text class="ax" x="2" y="${px(centerY + 3.4)}">${entry.season.slice(2)}${live}</text>`;
+    rows += `<text class="ax${entry.live ? ' now' : ''}" x="2" y="${px(centerY + 3.4)}">${entry.season.slice(2)}${live}</text>`;
     if (entry.box) rows += rowBoxHtml(entry.box, centerY, x, domain, entry.live);
-    if (entry.marker) {
-      rows += `<circle class="mk" cx="${px(x(entry.marker.value))}" cy="${centerY}" r="4.6"/>` +
-        `<text class="tv" x="${valueX}" y="${px(centerY + 3.6)}" text-anchor="end">${escapeHtml(formatValue(entry.marker.value, column))}</text>`;
-      if (entry.marker.number !== null) rows += chipSvg(chipX, centerY, entry.marker.number, entry.marker.step, 'start', mode);
-    } else {
-      rows += `<text class="gap" x="${valueX}" y="${px(centerY + 3.6)}" text-anchor="end">&ndash;</text>`;
-    }
+    if (!entry.marker) rows += `<text class="gap" x="${valueX}" y="${px(centerY + 3.6)}" text-anchor="end">&ndash;</text>`;
     rows += '</g>';
+    points.push(entry.marker ? [x(entry.marker.value), centerY] : null);
+    if (entry.marker) markers += rowMarkerHtml(entry, x(entry.marker.value), centerY, column, valueX, rankX);
   });
+  rows += playerLineHtml(points) + `<g class="marks">${markers}</g>`;
   return `<div class="ch-scroll">${axis}<svg class="chart" width="${width}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${rows}</svg></div>`;
 }
 
@@ -282,7 +315,7 @@ export function drawBoxChart(plot, entries, column, { mode, phone }) {
       plot.innerHTML = rowChart(entries, domain, column, mode, width);
       return plot.querySelector('.ch-scroll').clientWidth;
     }
-    const { html, slot } = standingChart(entries, domain, column, mode, width);
+    const { html, slot } = standingChart(entries, domain, column, width);
     plot.innerHTML = html;
     settleScrolling(plot, slot, entries.length);
     return Math.floor(plot.clientWidth);
@@ -293,6 +326,23 @@ export function drawBoxChart(plot, entries, column, { mode, phone }) {
   return true;
 }
 
+// The glossary says "0 is league average" (or "0 is average", "0 = league average") in the entries of columns that are centered on the
+// league: only those get that clause in the subtitle.
+const ZERO_IS_AVERAGE = /\b0 (?:is|=) (?:league )?average/i;
+
+function glossaryCentersOnZero(entry) {
+  return [entry.tooltip, entry.glossary, entry.how_to_read].some((text) => ZERO_IS_AVERAGE.test(text ?? ''));
+}
+
+// The sentence under the chart's title. `glossaryEntry` is the column's entry in the glossary file. The last clause is left
+// out for a column without a rank direction, which has no number under its values.
+export function chartSubtitle({ playerName, column, glossaryEntry, mode }) {
+  const league = `Each box is every player above the minutes floor that season${glossaryCentersOnZero(glossaryEntry) ? '; 0 is league average' : ''}.`;
+  const line = `The orange line is ${escapeHtml(playerName)}`;
+  if (column.rank === 'none') return `${league} ${line}.`;
+  return `${league} ${line}; the number under each value is the player's ${mode === 'percentile' ? 'percentile' : 'rank'} that season.`;
+}
+
 function keyIcon(shapes) {
   return `<svg viewBox="0 0 16 16" aria-hidden="true" class="chart">${shapes}</svg>`;
 }
@@ -301,9 +351,9 @@ function keyIcon(shapes) {
 export function chartKeyHtml({ noRank, noLeagueSeasons }) {
   return [
     `<span>${keyIcon('<rect class="bx-box" x="4" y="4" width="8" height="8"/><line class="bx-med" x1="4" x2="12" y1="8" y2="8"/>')}Box: middle half of players, line = median</span>`,
-    `<span>${keyIcon('<path class="bx-wh" d="M8 1V4M8 12V15M5 1h6M5 15h6"/>')}Whiskers: 1.5&times;IQR</span>`,
-    `<span>${keyIcon('<circle class="bx-out" cx="8" cy="8" r="2.4"/>')}Dots: outliers</span>`,
-    `<span>${keyIcon('<circle class="mk" cx="8" cy="8" r="4.6"/>')}This player</span>`,
+    `<span>${keyIcon('<path class="bx-wh" d="M8 1V15"/>')}Whiskers: 1.5&times;IQR</span>`,
+    `<span>${keyIcon(`<circle class="bx-out" cx="8" cy="8" r="${OUTLIER_RADIUS}"/>`)}Dots: outliers</span>`,
+    `<span>${keyIcon(`<line class="pl" x1="0" x2="16" y1="8" y2="8"/><circle class="mk" cx="8" cy="8" r="${MARKER_RADIUS}"/>`)}This player: the line joins the seasons</span>`,
     `<span>${keyIcon('<rect class="bx-box bx-live" x="3" y="4" width="10" height="8"/>')}Dashed: season in progress</span>`,
     `<span>${keyIcon('<rect class="bx-box" x="3" y="4" width="10" height="8"/>')}Box without a marker: below the minutes floor</span>`,
     noRank ? '<span>No rank for this column: value only</span>' : '',

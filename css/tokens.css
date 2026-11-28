@@ -1,69 +1,88 @@
 /* Style tokens for the whole site: every color, font size, spacing and table size lives here.
    Change a value here and both pages follow. site.css only uses these names and holds no raw colors or sizes.
-   Identity "Hardwood": walnut and maple, ball orange as the accent, court markings as the signature, with a
-   blue -> gray -> rose rank scale. */
+   Identity "warm ink": near-black brown and newsprint surfaces, one ball-orange accent that only marks where you are,
+   a blue -> gray -> rose rank scale, Newsreader for words and Inter for the table. */
 
-/* ---------- colors: dark theme (default; walnut) ---------- */
+/* ---------- colors: dark theme (default) ---------- */
 :root,
 html[data-theme="dark"] {
-  --bg: #15110D;
-  --panel: #1E1812;
-  --row: #15110D;
-  --line: #2E251C;          /* decorative dividers only */
-  --ctl: #7A6D5E;           /* borders of inputs and buttons (needs 3:1) */
-  --hover: #2A2118;
-  --sorted: #2B2015;        /* cells of the sorted column ("the painted lane") */
-  --text: #F1E8DB;
-  --text2: #B7AA98;
-  --text3: #9E927F;         /* middle gray: units, blanks, dimmed text */
-  --accent: #F59A4A;        /* ball orange: links, chips, banner, markers */
-  --accent-fill: #F59A4A;   /* orange fill (pressed toggle) */
-  --ink: #1A1109;           /* text on --accent-fill */
-  --err: #FF5C7A;
-  --shadow: 0 8px 24px rgba(0, 0, 0, .45);
-  --scrim: rgba(8, 6, 4, .66);   /* dims the stats page behind the player tile */
+  --bg: #13100E;            /* the page and the table rows */
+  --panel: #1A1714;         /* player tile, inactive tabs, fields */
+  --hover: #201D1A;         /* hovered row; pressed-button fill */
+  --line: #292623;          /* decorative dividers and hairlines only */
+  --ctl: #706B66;           /* borders of inputs and buttons, the double rule (needs 3:1) */
+  --rule: #D3CDC4;          /* the 2px rules of the table */
+  --text: #EFE9DE;
+  --text2: #BCB5AB;
+  --text3: #969087;         /* middle gray: units, blanks, dimmed text */
+  --accent: #FF9446;        /* ball orange: markers, "in progress", focus ring */
+  --brand: #FF9446;         /* "Hoops" in the wordmark */
+  --sorted-tint: 7%;        /* how much ball orange the sorted column's lane shows */
+  --sorted: color-mix(in oklab, #FF9446 var(--sorted-tint), var(--bg));   /* bright ball orange in both themes: the light theme's text accent is too dark for a tint */
+  --chart-line: #FF9446;    /* the player's line and markers in the box-plot chart */
+  --chart-line-opacity: .85;   /* the line is a little quieter than the markers */
+  --chart-box-fill: #221F1C;
+  --chart-whisker: #4A4541;
+  --chart-grid: #2B2724;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  --scrim: rgba(10, 8, 6, .66);  /* dims the stats page behind the player tile */
+  --headshot-glow-near: 57%;     /* how much of --headshot-glow the tight and the wide glow around a player's photo show */
+  --headshot-glow-far: 29%;
 
-  /* rank scale, best (1) to worst (5) */
-  --r1: #5CB0FF;
-  --r2: #9CC7EE;
-  --r3: #9E927F;
-  --r4: #F0A0B0;
-  --r5: #FF5C7A;
+  /* rank scale, best (1) to worst (5); r5 is also the error color */
+  --r1: #67B3FF;
+  --r2: #A8CAEB;
+  --r3: #969087;
+  --r4: #F2A2AF;
+  --r5: #FF6177;
 }
 
-/* ---------- colors: light theme (maple) ---------- */
+/* ---------- colors: light theme (newsprint) ---------- */
 html[data-theme="light"] {
-  --bg: #F4EBDC;
-  --panel: #FBF6EC;
-  --row: #FBF6EC;
-  --line: #E2D4BC;
-  --ctl: #8A7A66;
-  --hover: #F5EDDD;
-  --sorted: #F8EAD4;
-  --text: #2A1F14;
-  --text2: #4A3F32;
-  --text3: #6B5E4E;
-  --accent: #9C4A0A;        /* text-safe burnt orange on maple */
-  --accent-fill: #F59A4A;
-  --ink: #1A1109;
-  --err: #B3003B;
-  --shadow: 0 8px 24px rgba(60, 40, 20, .18);
-  --scrim: rgba(42, 31, 20, .5);
+  --bg: #F5F1E8;
+  --panel: #FDFBF7;
+  --hover: #ECE6DD;
+  --line: #DED8CE;
+  --ctl: #857F75;
+  --rule: #25211D;
+  --text: #1E1A16;
+  --text2: #47413C;
+  --text3: #625D56;
+  --accent: #A44C06;        /* text-safe burnt orange on newsprint */
+  --brand: #C25A0A;
+  --sorted-tint: 8%;
+  --chart-line: #E06A0A;
+  --chart-line-opacity: .95;   /* .85 would leave the line at 2.7:1 on the panel; .95 keeps it above 3:1 */
+  --chart-box-fill: #F1ECE3;
+  --chart-whisker: #B5AEA4;
+  --chart-grid: #E3DDD3;
+  --shadow: 0 8px 24px rgba(30, 26, 22, .2);
+  --scrim: rgba(30, 26, 22, .5);
+  --headshot-glow-near: 75%;     /* orange on newsprint is weaker than on ink, so the glow is stronger here */
+  --headshot-glow-far: 44%;
 
-  --r1: #0D47A1;
-  --r2: #35699A;
-  --r3: #6B5E4E;
-  --r4: #B0455A;
-  --r5: #B3003B;
+  --r1: #0D4FA8;
+  --r2: #2F5F8C;
+  --r3: #625D56;
+  --r4: #9A3C50;
+  --r5: #B0103C;
 }
-
 /* ---------- type ---------- */
 :root {
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --fs-wordmark: 16px;
-  --wordmark-weight: 800;
-  --wordmark-tracking: .16em;
-  --fs-page-title: 19px;    /* the glossary page's heading */
+  --font-serif: Newsreader, Georgia, serif;   /* words: wordmark, captions, names, glossary text. The table stays Inter. */
+  --fs-wordmark: 30px;      /* the masthead's wordmark */
+  --fs-wordmark-phone: 22px;
+  --wordmark-serif-weight: 600;
+  --wordmark-italic-weight: 500;   /* "Hoops" */
+  --wordmark-tracking: -.012em;
+  --fs-update-line: 9.5px;  /* "UPDATED MON 23 NOV 2026" under the wordmark */
+  --fs-update-line-phone: 8.5px;
+  --update-line-weight: 650;
+  --update-line-tracking: .12em;
+  --update-line-tracking-phone: .1em;
+  --fs-owner-line: 13px;    /* the owner's line, right of the update line */
+  --fs-nav-phone: 12.5px;
   --fs-panel-title: 15px;
   --fs-body: 13px;
   --fs-phone-control: 14px;
@@ -72,10 +91,32 @@ html[data-theme="light"] {
   --fs-value: 11.5px;       /* table values */
   --fs-head: 10.5px;        /* column headers */
   --fs-rank: 9.5px;         /* rank numbers, credit tags, sort arrows */
+  --rank-weight: 600;       /* rank numbers in the player tile's table */
+  --rank-weight-table: 650; /* rank numbers in the stats table */
+  --fs-tip-title: 15px;     /* the column name at the top of a header tooltip, in the serif italic */
+  --tip-title-weight: 700;
   --fs-info-glyph: 8px;     /* the "i" inside the header info button */
+  --fs-field-label: 9.5px;  /* the small capital labels above the controls: Season type, Season */
+  --field-label-weight: 650;
+  --field-label-tracking: .08em;
+  --fs-chip-x: 14px;        /* the "x" that removes a filter, inside its chip */
+  --fs-caption-title: 22px; /* the caption above the table: the tab name, then the season and type, then the deck */
+  --fs-caption-season: 18px;
+  --caption-title-weight: 600;
+  --caption-title-tracking: -.008em;
+  --caption-title-line: 1.1;
+  --fs-deck: 14px;
+  --fs-deck-phone: 13px;
+  --fs-filter-placeholder: 13.5px;   /* "Search name" in the Player field */
+  --filter-label-tracking: .1em;     /* the capital labels of the filter bar and its legend */
+  --fs-clear-x: 13px;               /* the x that clears one filter field */
+  --fs-legend-phone: 10.5px;
+  --pressed-weight: 650;    /* the label of a pressed, selected or open control */
+  --switch-label-weight: 500;   /* "Multi" while the switch is off */
   --head-weight: 650;       /* column headers */
-  --tab-weight: 500;
-  --tab-active-weight: 700;
+  --nav-current-weight: 650;
+  --tab-weight: 400;
+  --tab-active-weight: 650;
 }
 
 /* ---------- spacing and sizes ---------- */
@@ -86,9 +127,57 @@ html[data-theme="light"] {
   --theme-btn-size: var(--control-height);   /* the sun/moon button: same height as the old text button, so the header keeps its height */
   --theme-icon-size: 16px;
   --phone-control-height: 36px;
+  --masthead-pad-top: 12px;
+  --masthead-pad-top-phone: 10px;
+  --flag-gap: 18px;         /* between the wordmark and the navigation, when they wrap */
+  --flag-gap-phone: 10px;
+  --nav-gap: 16px;
+  --nav-gap-phone: 12px;
+  --nav-underline-offset: 4px;   /* the accent line under the current page's link */
+  --masthead-gap: 8px;      /* between the wordmark row and the update line */
+  --masthead-gap-phone: 6px;
+  --dateline-gap: 4px 16px;
+  --dateline-pad-bottom: 6px;
+  --dateline-pad-bottom-phone: 5px;
+  --double-rule-height: 5px;   /* the rule under the masthead: two 1px lines, this tall in all */
+  --focus-ring-inset: -2px;   /* a focus ring drawn inside its element, where something clips the usual outside ring */
+  --tab-pad-y: 7px;
+  --tab-pad-x: 11px;
+  --tab-gap: 3px;
+  --tab-row-top: 14px;      /* space above the folder tabs */
+  --tab-row-top-phone: 10px;   /* the phone picker's row: space above, below and between the picker and the Filters button */
+  --tab-row-bottom-phone: 8px;
+  --tab-row-gap-phone: 8px;
+  --tab-fade-width: 16px;   /* fade at the right end of the tab row while more tabs are hidden */
+  --tabsel-gap: 8px;        /* phone category picker: between its (screen-reader-only) label and the select */
+  --phone-select-padding: 2px 8px 2px 12px;   /* inside the phone category picker */
+  --phone-picker-marker: 3px;   /* the accent bar at the left of the phone category picker */
+  /* scroll bars: thin, no arrow buttons, a thumb in the control gray. The tab row's bar shows only while tabs are hidden; the bar of a table box
+     or of a small box (column lists, season list, player tile) shows only while the pointer is over the box (its room stays reserved); the
+     page's own bar is always shown. */
+  --scroll-size: 8px;
+  --scroll-thumb: var(--ctl);
+  --scroll-thumb-hover: var(--text3);
+  --scroll-track-hover: color-mix(in oklab, var(--text) 4%, transparent);   /* a faint tint, so the track is barely there */
+  --scroll-fade: .15s;                 /* how fast a table box's bar fades in and out (Firefox only: Chromium cannot transition a custom scroll bar) */
+  --table-fade-width: 24px;            /* fade at the right edge of the stats table while columns are hidden to the right */
+  --table-fade-color: var(--bg);       /* the colour that fade ends in: the surface behind the table (the player card sets its own) */
+  /* stamp bar under the stats table */
+  --fs-stamp: 10px;                    /* its right-hand text */
+  --fs-stamp-phone: 9px;
+  --fs-stamp-name: 13px;               /* its signature, Atlantic Hoops */
+  --fs-stamp-name-phone: 12px;
+  --stamp-name-weight: 600;
+  --stamp-name-italic-weight: 500;
+  --stamp-pad: 6px 8px 7px;
+  --stamp-gap: 2px 16px;               /* between its lines and between its two sides */
+  --fs-owner-line-end: 11px;           /* the owner's line at the bottom of a phone page */
+  --owner-line-end-pad: 14px var(--gutter-phone) 22px;
+  --credit-tag-pad: 0 3px;             /* the source tag under a header and in the column picker (CtG, BBall Index, ...) */
+  --control-fill: var(--panel);   /* the fill of buttons, segmented buttons and phone pickers; the player card's toolbar sets --bg, one step darker than its surface */
   --radius: 4px;
   --radius-small: 3px;
-  --table-radius: 2px;      /* the table box is nearly square, like a scorer's table */
+  --table-radius: 2px;      /* the table box is nearly square */
 
   /* table density. JS reads the numbers below to size the columns; keep them plain px values. */
   --cell-pad-x: 2px;
@@ -100,30 +189,105 @@ html[data-theme="light"] {
   --player-width-phone: 110px;   /* 100px plus the 10px the always-visible compare checkbox adds to the name's left padding, so phone names wrap as before */
   --info-size: 12px;        /* the "i" button in a header */
   --info-gap: 3px;          /* space between a header name and its "i" button (plain px, read by JS) */
-  --sort-marker-width: 7px; /* the small triangle in the top edge of the sorted column's header; it takes no room */
+  --sort-marker-width: 7px; /* the small triangle after the last word of the sorted column's header */
   --sort-marker-height: 4px;
-  --sort-marker-right: 3px;
   --group-row-height: 22px; /* banner row above grouped columns */
-  --table-max-height: 76vh;
+  --sort-marker-gap: 3px;   /* between the last word of the sorted header and its triangle */
+  --spanner-tracking: .1em; /* the capital title over a group of columns */
+  --rule-thickness: 2px;    /* the rules above the header and below the body of the stats table */
+  --row-line: color-mix(in oklab, var(--text) 6%, transparent);          /* the faint line under every row */
+  --row-line-fifth: color-mix(in oklab, var(--text) 17%, transparent);   /* the stronger line under every fifth visible row */
+
+  /* Spacing of the stats table. These are today's compact values, which phones keep; on a desktop window measure.js sets the
+     roomiest of its spacing steps that fits (STEPS there) on the table itself, over these. */
+  --table-pad-left: var(--cell-pad-x);
+  --table-pad-right: var(--cell-pad-x);
+  --table-pad-y: var(--cell-pad-y);
+  --table-gutter: var(--cell-pad-x);   /* left padding of the first column of a group of stat columns */
+  --head-pad-bottom: 3px;
+  --table-max-height: 76vh;   /* phones, and the player tile's own table; on a computer the stats table takes the height the window leaves */
+  --table-min-height: 240px;   /* the least height of the stats table on a computer: a very short window scrolls the page instead */
+  --page-bottom-gap: 10px;     /* under the stats table's frame, so its stamp bar does not touch the window's edge */
   --table-max-height-phone-collapsed: 84vh;
   --tooltip-width: 260px;
   --picker-width: 290px;
 
   /* Multi seasons mode: the "Multi" switch, the season button and its checklist (popover; bottom sheet on a phone) */
-  --label-row-height: 1lh;        /* every field's label line is as tall as one line of label text, so the Multi switch's track does not make one field taller */
+  --label-row-height: 16px;       /* every field's label line is as tall as the Multi switch's track, so the switch does not make one field taller */
+  --field-label-gap: 3px;         /* between a field's label line and its control */
+  --controls-gap: 8px 14px;       /* the control row */
+  --controls-gap-phone: 8px;
+  --controls-pad-top: 12px;
+  --controls-pad-bottom: 6px;
+  --controls-pad-top-phone: 8px;
+  --caption-gap: 2px 12px;        /* between the heading and the deck when they wrap */
+  --caption-pad-top: 14px;
+  --caption-pad-top-phone: 8px;
+  --hairline: 1px;                /* the filter bar's rule and its value underlines */
+  --filters-row-gap: 8px;        /* the filter bar: between lines of fields */
+  --filters-column-gap: 8px;      /* between the end of one field (its underline, the x inside it) and the next label; tight enough that the legend stays on the bar's line at 1366 px */
+  --filters-column-gap-phone: 14px;
+  --filters-margin-top: 8px;
+  --filters-margin-top-phone: 6px;
+  --filters-pad: 8px 0 10px;
+  --filters-pad-phone: 6px 0 8px;
+  --filter-field-gap: 7px;        /* between a field's label and its value */
+  --filter-value-min-width: 40px;
+  --filter-select-min-width: 74px;   /* a select's text, the caret and the x all fit (a team code like BOS needs clear room before the caret) */
+  --filter-value-pad-right: 2px;
+  --filter-value-pad: 0 2px 2px;
+  --filter-value-pad-bottom-set: 1px;   /* a set field's underline is 1px thicker, so it gives up 1px of padding */
+  --filter-search-width: 112px;
+  --filter-number-width: 68px;    /* Min MP, Min GP */
+  --filter-age-width: 54px;
+  --pair-gap: 3px;                /* between the two Age boxes and their dash */
+  --clear-x-size: 16px;           /* the x that clears one field */
+  --clear-x-hit-phone: -6px;      /* a phone's tap area reaches this far beyond the x, about 28px square */
+  --legend-gap: 6px;
+  --legend-gap-phone: 7px;
+  --chips-gap: 6px;
+  --chips-margin: 2px var(--gutter) 4px;
+  --tools-gap: 8px 10px;          /* Rank | Percentile, Compare, Columns */
+  --tools-gap-phone: 4px;         /* tight enough that the three controls share one row from 360px up */
+  --tool-pad-x-phone: 5px;        /* side padding inside Rank, Percentile, Compare and Columns on a phone */
   --switch-track-width: 28px;
   --switch-track-height: 16px;
-  --switch-knob: 12px;
-  --switch-knob-inset: 2px;
+  --switch-track-border: 1px;
+  --switch-knob: 10px;
+  --switch-knob-inset: 2px;       /* from the track's inner edge */
+  --switch-on-tint: 22%;          /* how much accent colour the track shows while the switch is on */
   --switch-hit: 24px;             /* invisible click area height (reaches up into the padding above the label line) */
   --switch-hit-phone: 32px;
-  --season-btn-width: 150px;
+  --disabled-opacity: .45;        /* a disabled switch */
+  --season-select-width: 92px;    /* the Season select's minimum width */
+  --season-btn-width: 150px;      /* the Season button's minimum width in Multi mode */
+  --caret-size: 4px;              /* the triangle on selects and the Season button; it is 2 x this wide */
+  --caret-inset: 7px;             /* its distance from the right edge of a select */
+  --caret-gap: 8px;               /* between the Season button's label and its triangle */
+  --select-caret-room: 22px;      /* right padding of a select, so text never runs under the triangle */
+  --filter-chip-height: 26px;
+  --filter-chip-pad: 0 6px 0 9px;
+  --filter-chip-gap: 6px;
+  --link-underline-offset: 3px;   /* text links (Reset, Cancel) */
+  --name-underline-offset: 3px;   /* a player's name while its row is hovered */
   --popover-width: 250px;
   --sheet-row-height: 44px;
   --sheet-max-height: 78vh;
+  --sheet-action-pad-x: 12px;       /* side padding of Default / All / None in the phone Columns sheets */
+  --state-button-gap: 12px;         /* between the text of a message panel and its button (Retry) */
+
+  /* checkboxes in the column picker and the season list. The tick is drawn from ratios of the box size, so a bigger phone box keeps its look. */
+  --check-size: 13px;
+  --check-size-phone: 20px;
+  --check-radius: 2px;
+  --check-tick-left: .27;
+  --check-tick-top: .04;
+  --check-tick-width: .23;
+  --check-tick-height: .54;
+  --check-tick-stroke: 2px;
 
   /* compare checkbox before each player name (drawn inside the Player cell's left padding) */
-  --pick-left: 5px;        /* clears the orange hover edge (--hover-edge, 3px) with a 2px gap */
+  --pick-left: 5px;        /* distance from the Player cell's left edge */
   --pick-size: 9px;
   --pick-radius: 2px;
   --pick-hit: -9px -1px;    /* the tap area reaches this far beyond the square (top/bottom, left/right) */
@@ -152,31 +316,144 @@ html[data-theme="light"] {
   --tile-margin: 20px;           /* the dimmed page that stays visible around the tile */
   --tile-radius: 8px;
   --tile-pad: 16px;
-  --fs-tile-name: 22px;
-  --fs-tile-name-phone: 19px;
+  /* Header of the player card: kicker, serif name, italic deck, buttons, and the photo standing on the double rule. The name steps down
+     as the window narrows (css/player-tile.css says where and why). */
+  --tile-head-min-height: 160px;      /* the header grows past this for a long name; it is never fixed */
+  --tile-head-min-height-short: 124px;   /* windows 700px tall or less */
+  --tile-head-pad-x: 18px;
+  --tile-head-pad-top: 14px;
+  --tile-head-pad-top-short: 10px;
+  --tile-head-gap: 22px;              /* between the photo and the name */
+  --tile-rule-gap: 3px;               /* between the header's two rules */
+  --tile-id-pad-bottom: 14px;         /* the deck's distance from the rule */
+  --tile-id-pad-bottom-short: 10px;
+  --tile-id-pad-bottom-phone: 10px;
+  --tile-head-pad-x-phone: 10px;
+  --headshot-edge-gap-phone: 4px;     /* the photo's distance from the right edge of a phone's header */
+  --fs-kicker: 9.5px;
+  --kicker-weight: 650;
+  --kicker-tracking: .12em;
+  --tile-name-margin: 4px 0 5px;       /* kicker above, deck below */
+  --tile-name-margin-phone: 3px 0 4px;
+  --tile-actions-gap: 8px;            /* between Copy link and Close */
+  --fs-tile-name: 42px;
+  --fs-tile-name-medium: 34px;        /* windows 721-900px wide */
+  --fs-tile-name-small: 30px;         /* windows 641-720px wide, and phones */
+  --fs-tile-name-narrow: 26px;        /* phones 380px wide or less */
+  --fs-tile-name-tiny: 24px;          /* phones 340px wide or less */
+  --tile-name-weight: 600;
+  --tile-name-tracking: -.015em;
+  --fs-tile-deck: 16px;
+  --fs-tile-deck-small: 14px;         /* windows 641-720px wide, and short windows */
+  --fs-tile-deck-phone: 13.5px;
   --tile-close-size: 32px;
   --tile-close-size-phone: 36px;
-  --tile-table-height: clamp(200px, 60vh, 640px);   /* the season table's own scroll area, without and with the chart below it */
+  --tile-phone-actions-offset: 8px;   /* Copy link and Close from the top and right edge of a phone's header */
+  --tile-stamp-room: 34px;   /* the room the stamp bar takes at the bottom of the card; taken off the table heights below, so the body fits as it did without the bar */
+  --tile-table-height: clamp(200px, calc(60vh - var(--tile-stamp-room)), 640px);   /* the season table's own scroll area, without and with the chart below it */
   --tile-table-height-chart: clamp(150px, 24vh, 280px);
-  --tile-table-height-tall: clamp(200px, 64vh, 860px);   /* the cap without a chart in a window 900px tall or more; with a chart the table takes what is left */
+  --tile-table-height-tall: clamp(200px, calc(64vh - var(--tile-stamp-room)), 860px);   /* the cap without a chart in a window 900px tall or more; with a chart the table takes what is left */
   --tile-picker-width: min(660px, calc(100vw - 60px));   /* the tile's 3-column picker; in window units because its parent is only as wide as the Columns button */
   --tile-table-height-phone: 52vh;
   --tile-table-height-chart-phone: 38vh;
-  --fs-chart-tag: 10px;
-  --fs-chart-live: 9px;
+  --headshot-glow: #FF9446;          /* ball orange in both themes: the brand orange of the light theme is too dark to glow */
+  --headshot-glow-near-blur: 2.5px;  /* the tight and the wide halo */
+  --headshot-glow-far-blur: 9.5px;
+  --headshot-glow-reach: 24px;       /* how far the glow may spill above and beside the slot; it is cut at the rule */
+  --headshot-saturation: .8;         /* the photo is in colour, a little muted */
+  --headshot-width: 160px;           /* the photo's slot: the picture is 260:190, so 160 x 117 */
+  --headshot-height: 117px;
+  --headshot-width-short: 120px;     /* windows 700px tall or less */
+  --headshot-height-short: 88px;
+  --headshot-width-phone: 150px;
+  --headshot-height-phone: 110px;
+  --headshot-width-narrow: 132px;    /* phones 380px wide or less */
+  --headshot-height-narrow: 96px;
+  --ball-orange: #FF9446;            /* the sorted column's tint on the card's --panel surface: the same orange in both themes, like --sorted on the page */
+  /* The card's seasons table is spaced by the stats table's rule on a computer (measure.js picks the spacing step that fits), except that
+     its rows keep their own height at every step. On a phone it keeps the stats table's compact step. */
+  --tile-cell-pad-y: var(--cell-pad-y);
+  /* The row with the line above the table: 2px above it and 7px between it and the table's top rule; the line is 1.4 times its size high. */
+  --tile-meta-pad-top: 2px;
+  --tile-meta-pad-bottom: 7px;
+  --tile-meta-line-height: 1.4;
+  --tile-cell-pad-left-phone: 2px;
+  --tile-cell-pad-right-phone: 2px;
+  --tile-rank-gap-phone: 2px;
+  --tile-chip-gap-phone: 1px;
+  --tile-chip-pad-phone: 1px;
+  /* Stamp bar at the bottom of the card: its text lines up with the header's. */
+  --tile-stamp-pad: 7px var(--tile-head-pad-x) 8px;
+  --tile-stamp-pad-phone: 7px var(--tile-head-pad-x-phone) 10px;
+  /* The card's chart (css/player-tile.css, js/box-chart.js). Its colours are --chart-* above. */
+  --fs-chart-title: 20px;             /* "<Column>, season by season" in the serif */
+  --fs-chart-sub: 14px;               /* the sentence under it, serif italic */
+  --chart-title-line-height: 1.3;
+  --chart-sub-margin-top: 1px;
+  --chart-margin-top: 14px;           /* between the seasons table and the chart's title */
+  --fs-chart-value: 10px;             /* the player's value at each season; the rank under it is --fs-rank */
+  --fs-chart-axis: 10px;              /* value ticks and season labels */
+  --fs-chart-key: 10px;               /* the key under the chart */
+  --chart-key-icon: 14px;
+  --chart-key-margin-top: 6px;
+  --fs-chart-live: 9px;               /* "in progress" under the newest season */
   --fs-chart-gap: 11px;
+  --chart-line-width: 1.6px;
+  --chart-marker-edge: 1.4px;         /* the panel-coloured ring around a marker */
+  --chart-halo-width: 3.5px;          /* the panel-coloured outline that keeps a label readable over the line and the boxes */
 }
 
-/* ---------- Hardwood: court markings ---------- */
+/* ---------- glossary page ---------- */
 :root {
-  --header-rule: 2px;       /* the baseline under the header */
-  --seam-gap: 46px;         /* plank seams across the header */
-  --seam-strength: 7%;
-  --deco-left: 230px;       /* where the half-court drawing starts */
-  --deco-strength: .4;
-  --deco-stroke: 1.4;
-  --tab-marker: 3px;        /* lane marker above the active tab */
-  --lane-edge: 35%;         /* edge lines of the sorted column */
-  --hover-edge: 3px;        /* marker on a hovered row's player cell */
-  --sorted-edge: inset 0 -2px 0 var(--accent);   /* under the sorted column's header */
+  /* type: serif for the title, section heads, terms and definitions; Inter for the labels and small notes */
+  --fs-glossary-title: 46px;
+  --fs-glossary-title-phone: 36px;
+  --glossary-title-tracking: -.015em;
+  --fs-glossary-intro: 17px;           /* the italic line under the title */
+  --fs-glossary-intro-phone: 15px;
+  --fs-glossary-section: 30px;
+  --fs-glossary-section-phone: 26px;
+  --fs-glossary-term: 19px;
+  --fs-glossary-term-phone: 18px;
+  --glossary-heading-weight: 600;      /* title, section heads and terms */
+  --fs-glossary-def: 16.5px;
+  --fs-glossary-def-phone: 15.5px;
+  --glossary-def-line-height: 1.5;
+  --glossary-def-measure: 62ch;        /* the longest line of a definition */
+  --fs-glossary-read: 13px;            /* "How to read", "Source" and the compact list */
+  --glossary-read-line-height: 1.45;
+  --fs-glossary-group: 9px;            /* the group name under a term (1-YEAR RAPM MEASURES) */
+  --fs-glossary-index: 13.5px;
+  --glossary-index-current-weight: 600;
+  --glossary-index-pad: 12px;      /* the gap between the index's line and its text */
+  --fs-stats-link: 12px;               /* "View on the stats page" */
+  --stats-link-weight: 500;
+  --jump-label-tracking: .1em;         /* "JUMP TO" on a phone */
+
+  /* layout: a sticky index, then the content; on a phone the index becomes a sticky "Jump to" bar */
+  --glossary-index-width: 190px;
+  --glossary-content-max: 860px;
+  --glossary-columns-gap: 48px;
+  --glossary-pad-top: 28px;
+  --glossary-pad-top-phone: 16px;
+  --glossary-pad-bottom: 48px;
+  --glossary-index-top: 16px;          /* the index's distance from the window's top while it sticks */
+  --glossary-section-gap: 30px;        /* above a section head */
+  --glossary-term-width: 200px;
+  --glossary-term-gap: 24px;           /* between the term and its definition */
+  --glossary-entry-pad: 14px 0 15px;
+  --glossary-entry-pad-phone: 12px 0;
+  --glossary-compact-pad: 6px 0;
+  --jump-bar-pad-y: 8px;
+  --jump-bar-height: calc(var(--phone-control-height) + 2 * var(--jump-bar-pad-y) + var(--hairline));
+  --jump-picker-pad-left: 12px;
+  --glossary-anchor-offset: 12px;      /* room kept above a linked entry or a section */
+  --glossary-anchor-offset-phone: calc(var(--jump-bar-height) + 12px);   /* a phone also clears its sticky "Jump to" bar */
+  --glossary-linked-pad: 10px;         /* the highlighted entry's fill reaches this far beyond its text */
+}
+
+/* ---------- markers: where you are ---------- */
+:root {
+  --marker-thickness: 2px;  /* the accent line on the current tab and under the sorted column's header */
+  --accent-underline: inset 0 calc(var(--marker-thickness) * -1) 0 var(--accent);   /* the pressed and sorted marker: a line under the element, inside its box */
 }

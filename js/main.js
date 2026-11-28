@@ -1,27 +1,31 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons } from './data.js?v=a8a25cf21f';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=a8a25cf21f';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits } from './ranks.js?v=a8a25cf21f';
-import { naturalSortDirection, sortRows } from './sorting.js?v=a8a25cf21f';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons } from './data.js?v=c98423371a';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=c98423371a';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits } from './ranks.js?v=c98423371a';
+import { naturalSortDirection, sortRows } from './sorting.js?v=c98423371a';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
-  newestSeasonWithData, splitPickedColumns, sourceTag,
-} from './columns.js?v=a8a25cf21f';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=a8a25cf21f';
-import { tableHtml } from './table.js?v=a8a25cf21f';
-import { fitColumns } from './measure.js?v=a8a25cf21f';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=a8a25cf21f';
-import { pickerHtml, pickerLabel } from './picker.js?v=a8a25cf21f';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=a8a25cf21f';
-import { setUpTooltip } from './tooltip.js?v=a8a25cf21f';
-import { setUpHint } from './hint.js?v=a8a25cf21f';
-import { aggregateSeasons } from './multi.js?v=a8a25cf21f';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=a8a25cf21f';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip } from './season-list.js?v=a8a25cf21f';
-import { escapeHtml } from './text.js?v=a8a25cf21f';
-import { setUpPlayerTile } from './player-tile.js?v=a8a25cf21f';
+  newestSeasonWithData, splitPickedColumns,
+} from './columns.js?v=c98423371a';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=c98423371a';
+import { tableHtml } from './table.js?v=c98423371a';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=c98423371a';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=c98423371a';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=c98423371a';
+import { markWhilePointerOver } from './scroll-hover.js?v=c98423371a';
+import { pickerHtml, pickerLabel } from './picker.js?v=c98423371a';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=c98423371a';
+import { setUpTooltip } from './tooltip.js?v=c98423371a';
+import { setUpHint } from './hint.js?v=c98423371a';
+import { aggregateSeasons } from './multi.js?v=c98423371a';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=c98423371a';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=c98423371a';
+import { captionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=c98423371a';
+import { stampText } from './stamp.js?v=c98423371a';
+import { escapeHtml } from './text.js?v=c98423371a';
+import { setUpPlayerTile } from './player-tile.js?v=c98423371a';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -67,6 +71,7 @@ let emptyKeys = new Set(); // columns with no data in the season(s) on screen
 let shownRows = [];        // indexes passing the filters, source order
 let rankPoolRows = [];     // indexes the ranks are computed over (see rankPool)
 let view = null;           // what the table currently shows, null while a message panel is shown
+let lastFit = null;        // what the width rule decided for it on a desktop window (null on a phone), for the test hook
 let latestRequest = 0;
 let seasonDraft = new Set();   // seasons ticked in the open checklist, not applied yet
 let tooltip;
@@ -141,6 +146,8 @@ async function showSelection() {
 
   const loadingTimer = setTimeout(() => {
     status = 'loading';
+    renderCaption();
+    renderStamp();
     if (keepOldTable) showBusy(busyHtml(state.ticked.length), false); else showPanel(loadingHtml());
   }, LOADING_DELAY_MS);
   try {
@@ -152,6 +159,8 @@ async function showSelection() {
   } catch (error) {
     if (request !== latestRequest) return;
     status = 'error';
+    renderCaption();
+    renderStamp();
     if (keepOldTable) showBusy(busyErrorHtml(), true); else showPanel(errorHtml(state.multi ? 'the selected seasons' : `${state.type}/${state.season}.json`));
   } finally {
     clearTimeout(loadingTimer);
@@ -216,7 +225,8 @@ function renderResults() {
   renderLegend();
   renderNotice();
   renderMain();
-  renderCredits();
+  renderCaption();   // after renderMain: the deck names the sorted column only when a table is on screen
+  renderStamp();
 }
 
 // While a name is searched or the compare view is on, ranks are computed over the default view: no filters, so the
@@ -274,7 +284,7 @@ function renderFilterState() {
     field.classList.toggle('is-set', names.includes(field.dataset.filter));
   }
   const chip = (name, label, removeText) =>
-    `<button type="button" class="chip" data-clear="${name}">${escapeHtml(label)} &times;<span class="sr-only"> (${removeText})</span></button>`;
+    `<button type="button" class="chip" data-clear="${name}">${escapeHtml(label)}<span class="chip-x" aria-hidden="true">&times;</span><span class="sr-only"> (${removeText})</span></button>`;
   const compareChip = state.compare ? [chip('compare', `Comparing ${state.selected.size} players`, 'leave compare view')] : [];
   $('chips').innerHTML = [...compareChip, ...names.map((name) => chip(name, chipLabel(name, state.filters), 'remove filter'))].join('');
 
@@ -282,12 +292,48 @@ function renderFilterState() {
   filtersButton.textContent = `Filters${names.length ? ` (${names.length})` : ''}`;
   filtersButton.classList.toggle('is-set', names.length > 0);
 
-  const active = [];
-  if (state.compare) active.push('compare view');
-  if (names.length) active.push(`${names.length} filter${names.length > 1 ? 's' : ''} active`);
-  const multiText = state.multi ? ` &middot; ${state.ticked.length} season${state.ticked.length > 1 ? 's' : ''} (Multi)` : '';
-  $('count').innerHTML = `<b>${shownRows.length}</b> of ${season.n} players${multiText}` +
-    (active.length ? ` &middot; ${active.join(' &middot; ')} <button type="button" class="link" data-reset>Reset</button>` : '');
+  // Reset always keeps its place in the bar, so the fields never move when it appears.
+  $('reset').classList.toggle('is-idle', names.length === 0 && !state.compare);
+}
+
+// ---------- the caption: heading and deck ----------
+function renderCaption() {
+  const typeName = state.type === 'po' ? 'Playoffs' : 'Regular Season';
+  const seasonLabel = state.multi ? seasonSpanLabel(manifest.seasons[state.type], state.ticked) : state.season;
+  $('caption-title').innerHTML = captionTitleHtml(state.tab, seasonLabel, typeName);
+
+  let phase = 'players';
+  if (status !== 'ready') phase = status;
+  else if (tabIsEmpty(currentTab(), emptyKeys)) phase = 'empty-tab';
+  $('deck').innerHTML = deckHtml({
+    phase,
+    lead: seasonAndTypeText(seasonLabel, typeName),
+    season: state.season,
+    multi: state.multi,
+    seasonCount: state.ticked.length,
+    shown: shownRows.length,
+    poolSize: season?.n,
+    floor: minMpFloor(),
+    filters: state.filters,
+    compare: state.compare,
+    sortName: view ? columnsByKey.get(state.sort.key).name : null,
+  });
+}
+
+// The stamp bar under the table. It follows the state, so it also changes while a season loads or fails to load.
+function renderStamp() {
+  $('stamp-state').textContent = stampText({
+    tabName: state.tab,
+    seasonLabel: state.multi ? seasonSpanLabel(manifest.seasons[state.type], state.ticked) : state.season,
+    typeName: state.type === 'po' ? 'Playoffs' : 'Regular Season',
+    multi: state.multi,
+    seasonCount: state.ticked.length,
+    filters: state.filters,
+    floor: minMpFloor(),
+    compare: state.compare,
+    comparedCount: status === 'ready' ? shownRows.length : null,
+    exportedAt: manifest.exported_at,
+  });
 }
 
 // The Compare button: needs two ticked players to start, and always works as "Show all" while the compare view is on.
@@ -312,15 +358,16 @@ function renderSelectionNote(hiddenByFilters) {
 }
 
 // The legend names the five color steps for the current mode and says which players the numbers are over (see rankPool).
+// "among rows shown" is the usual case and is dropped on a phone to save room; the all-players wording stays, because
+// there the numbers are not over the rows on screen.
 function renderLegend() {
   const everyone = state.multi ? 'all players in the selected seasons' : 'all players this season';
-  const scope = state.compare ? `${everyone} (compare view)`
-    : state.filters.search.trim() ? `${everyone} (name search)` : 'rows shown';
+  const overAllPlayers = state.compare || state.filters.search.trim() !== '';
+  const scope = overAllPlayers ? `${everyone} (${state.compare ? 'compare view' : 'name search'})` : 'rows shown';
   const percentile = state.rankMode === 'percentile';
-  const labels = percentile ? ['90\u2013100', '70\u201389', '30\u201369', '10\u201329', '0\u20139'] : ['top', 'upper', 'middle', 'lower', 'bottom'];
-  $('legend').innerHTML = `<span>${percentile ? 'Percentile' : 'Rank'} among ${scope}:</span>` +
+  const labels = percentile ? ['90+', '70\u201389', '30\u201369', '10\u201329', '0\u20139'] : ['top', 'upper', 'middle', 'lower', 'bottom'];
+  $('legend').innerHTML = `<em>${percentile ? 'Percentile' : 'Rank'}</em><span class="legend-scope${overAllPlayers ? '' : ' is-usual'}">among ${scope}:</span>` +
     labels.map((label, index) => `<span class="rank r${index + 1}">${label}</span>`).join('') +
-    '<span class="muted">&nbsp;&middot; no color = not ranked</span>' +
     (state.multi ? '<span class="fewer-key">italic = fewer seasons</span>' : '');
 }
 
@@ -391,14 +438,18 @@ function renderTable(tab) {
   const rows = sortRows(shownRows, season, columnsByKey.get(state.sort.key), state.sort.direction);
   const rankTables = buildRankTables(columns, season, rankPoolRows);
   const rankDigits = new Map([...rankTables].map(([key, rankTable]) => [key, widestNumberDigits(rankTable, state.rankMode)]));
-  view = { columns, season, rows, rankTables, rankMode: state.rankMode, rankDigits, selected: state.selected, sort: state.sort, bannerTitles, glossary };
+  view = { columns, infoKeys: new Set(shownInfoKeys), season, rows, rankTables, rankMode: state.rankMode, rankDigits, selected: state.selected, sort: state.sort, bannerTitles, glossary };
 
+  // The columns are measured before the new rows go in: the browser then styles and lays out those thousands of cells once, with their
+  // final spacing and widths, instead of once with the old ones and again with the new.
+  $('state-panel').hidden = true;
+  $('table-wrap').hidden = false;
+  const plan = planColumns($('table-wrap'), $('table-wrap').parentElement, view, phone.matches);
   const { hasBanner, html } = tableHtml(view);
   $('grid').className = hasBanner ? 'has-group' : '';
   $('grid').innerHTML = html;
-  $('state-panel').hidden = true;
-  $('table-wrap').hidden = false;
-  fitCurrentTable();
+  applyColumns($('grid'), $('table-wrap'), plan);
+  lastFit = plan.decision;
 }
 
 // Keeps the sort if its column is still on screen, otherwise sorts by the tab's first shown stat column (MP when the
@@ -409,21 +460,12 @@ function ensureSortColumn(columns, shownStatKeys) {
   state.sort = { key: first.key, direction: naturalSortDirection(first) };
 }
 
+// After a resize or when the web font arrives: measure the table on screen again.
 function fitCurrentTable() {
-  if (view) fitColumns($('grid'), $('table-wrap'), view, phone.matches);
-}
-
-function renderCredits() {
-  const namesBySource = new Map();
-  for (const column of view ? view.columns : []) {
-    if (!column.source) continue;
-    if (!namesBySource.has(column.source)) namesBySource.set(column.source, []);
-    namesBySource.get(column.source).push(column.name);
-  }
-  const parts = [...namesBySource].map(([source, names]) =>
-    `<b>${escapeHtml(source)}</b> (${escapeHtml(sourceTag(source))}): ${escapeHtml(names.join(', '))}`);
-  $('credits').innerHTML = parts.length ? `<b>Credits.</b> ${parts.join(' &middot; ')}` : '';
-  $('credits').hidden = parts.length === 0;
+  if (!view) return;
+  const plan = planColumns($('table-wrap'), $('table-wrap').parentElement, view, phone.matches);
+  applyColumns($('grid'), $('table-wrap'), plan);
+  lastFit = plan.decision;
 }
 
 function renderPicker() {
@@ -630,6 +672,7 @@ function sortBy(key, direction) {
   const flipped = state.sort && state.sort.direction === 'asc' ? 'desc' : 'asc';
   state.sort = { key, direction: direction ?? (sameColumn ? flipped : naturalSortDirection(column)) };
   renderMain();
+  renderCaption();
   $('grid').querySelector(`[data-sort="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });   // the header was re-rendered
 }
 
@@ -689,26 +732,37 @@ function wireToolbar() {
   $('filters-btn').addEventListener('click', () => setFiltersOpen(!state.filtersOpen));
   $('compare-btn').addEventListener('click', () => { if (state.compare) showAll(); else setCompare(true); });
 
-  $('toolbar').addEventListener('input', (event) => {
-    const name = FILTER_OF_INPUT[event.target.id];
+  // A field that is hidden in the current mode (Team and Age in Multi, Min seasons in a single season) must not change
+  // the filters: the data on screen has no such column, and the value would linger into the next mode.
+  const filterFor = (target) => (target.closest('[data-filter][hidden]') ? undefined : FILTER_OF_INPUT[target.id]);
+  $('filters').addEventListener('input', (event) => {
+    const name = filterFor(event.target);
     if (!name) return;
     // While typing, wait until the minutes value is valid; the change event below snaps it back otherwise.
     if (name === 'minMp' && event.target.value !== '' && Number(event.target.value) < minMpFloor()) return;
     setFilter(name, event.target.value);
   });
-  $('toolbar').addEventListener('change', (event) => {
-    const name = FILTER_OF_INPUT[event.target.id];
+  $('filters').addEventListener('change', (event) => {
+    const name = filterFor(event.target);
     if (!name) return;
     setFilter(name, event.target.value);
     syncFilterInputs(true);
   });
 
-  $('chips').addEventListener('click', (event) => {
-    const chip = event.target.closest('[data-clear]');
-    if (chip) clearFilter(chip.dataset.clear);
-  });
+  // A phone chip and a field's "x" both remove one filter.
+  for (const id of ['chips', 'filters']) {
+    $(id).addEventListener('click', (event) => {
+      const remover = event.target.closest('[data-clear]');
+      if (remover) clearFilter(remover.dataset.clear);
+    });
+  }
   document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-reset]')) resetFilters();
+    const resetControl = event.target.closest('[data-reset]');
+    if (!resetControl) return;
+    resetFilters();
+    // The bar's Reset hides itself once nothing is set. A keyboard press (a click with detail 0) would drop focus to the page,
+    // so it moves to the first field instead; a mouse click leaves focus alone.
+    if (resetControl === $('reset') && event.detail === 0) $('f-q').focus({ preventScroll: true });
   });
   $('flash').addEventListener('click', (event) => {
     if (event.target.closest('[data-dismiss-flash]')) hideFlash();
@@ -778,8 +832,8 @@ function wireTable() {
     if (inCompareView) $('table-wrap').focus({ preventScroll: true });   // the ticked row was re-rendered away
   });
   $('grid').addEventListener('click', (event) => {
-    const header = event.target.closest('[data-sort]');
-    if (header) sortBy(header.dataset.sort);
+    const headerCell = event.target.closest('thead th[data-key]');   // anywhere in the header cell sorts, except on its "i" button
+    if (headerCell && !event.target.closest('.info')) sortBy(headerCell.dataset.key);
     const playerLink = event.target.closest('[data-player]');
     const opensNewTab = event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0;
     if (playerLink && !opensNewTab) {
@@ -794,6 +848,8 @@ function wireTable() {
     if (event.target.closest('[data-fix-min-seasons]')) setFilter('minSeasons', 1);   // Min seasons was the only reason nobody matched
   });
   $('table-wrap').addEventListener('scroll', () => tooltip.hide());
+  markWhileHiddenOnRight($('table-wrap'), $('table-wrap'), 'has-more-columns', [$('grid')]);   // the box fades at its right edge while columns are out of sight
+  document.querySelectorAll('.table-wrap, .quiet-box').forEach(markWhilePointerOver);   // the tables, the column lists, the season list and the player tile: their scroll bars show on hover
 
   let resizeTimer;
   window.addEventListener('resize', () => {
@@ -801,7 +857,10 @@ function wireTable() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(fitCurrentTable, RESIZE_DELAY_MS);
   });
-  document.fonts.addEventListener('loadingdone', fitCurrentTable);   // measure again once the web font has arrived
+  document.fonts.addEventListener('loadingdone', () => {   // measure again once the web font has arrived
+    forgetMeasurements();
+    fitCurrentTable();
+  });
 }
 
 // ---------- test hook for QA (documented in README.md) ----------
@@ -831,6 +890,7 @@ function installTestHook() {
     pickColumns,
     visibleRows: () => (view ? view.rows.map((row) => season.id[row]) : []),
     visibleColumns: () => (view ? view.columns.map((column) => column.key) : []),
+    lastFit: () => lastFit,
     setRankMode,
     select: (entityId, on = true) => toggleSelected(entityId, season.cols.Player[season.id.indexOf(entityId)], on),   // a player of the season on screen
     setCompare,
@@ -875,11 +935,12 @@ async function start() {
   buildTabs($('tabs'), $('tab-select'), manifest.tabs, 'tab');
   $('panel').setAttribute('aria-labelledby', `tab-${manifest.tabs.findIndex((tab) => tab.name === state.tab)}`);
 
-  tooltip = setUpTooltip($('tip'), $('grid'), (key) => ({
+  const describeColumn = (key) => ({
     column: columnsByKey.get(key),
     tooltip: glossary.entries[key].tooltip,
     link: glossary.entries[key].link,
-  }));
+  });
+  tooltip = setUpTooltip($('tip'), $('grid'), describeColumn);
   wireTabs();
   hint = setUpHint($('hint'));
   wireToolbar();
@@ -889,7 +950,8 @@ async function start() {
   playerTile = setUpPlayerTile({
     manifest,
     columnsByKey,
-    bannerTitles,
+    glossary,
+    describeColumn,
     infoColumns: singleInfoColumns,
     isPhone: () => phone.matches,
     // The tile opens on the tab and season type the visitor is looking at, and shares the rank mode and the column choice.
