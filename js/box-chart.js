@@ -16,9 +16,9 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=c98423371a';
-import { escapeHtml } from './text.js?v=c98423371a';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=c98423371a';
+import { formatValue } from './format.js?v=fc16d480f5';
+import { escapeHtml } from './text.js?v=fc16d480f5';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=fc16d480f5';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -38,9 +38,10 @@ const PLOT_TOP = 32;              // room for the tallest label (the value, 29 p
 const PLOT_BOTTOM = 38;           // season label and "in progress"
 const PLOT_BOTTOM_LABEL_RISE = 22;   // those two texts' baselines, measured up from the bottom of the chart
 const PLOT_BOTTOM_LIVE_RISE = 9;
-const PLOT_HEIGHT_MIN = 240;
-const PLOT_HEIGHT_MAX = 400;
-const PLOT_HEIGHT_SHARE = 0.36;   // of the window height, between the two limits above
+// The chart's height is chosen by the card (player-tile.js) from the room its body has left. Below the first height the lines
+// can no longer be read, so the card scrolls instead of squeezing; below the second one the gridlines are thinned out.
+export const MIN_CHART_HEIGHT = 220;
+export const COMFORTABLE_CHART_HEIGHT = 260;
 const BOX_WIDTH_MAX = 16;
 const BOX_WIDTH_SHARE = 0.36;     // of a season's slot
 const SNAP_DELAY_MS = 140;
@@ -189,8 +190,16 @@ function standingMarkerHtml(entry, centerX, markerY, column) {
     (hasNumber ? rankLabelSvg(centerX, markerY - RANK_RISE, marker, 'middle') : '') + '</g>';
 }
 
+// Keeps every second tick (the zero line is always kept: ticks are whole multiples of the step), so a short chart has fewer gridlines.
+// Only while at least three gridlines remain: with fewer the scale can no longer be read, so the axis keeps all of them.
+function everyOtherTick(axis) {
+  const thinned = axis.ticks.filter((tick) => Math.round(tick / axis.step) % 2 === 0);
+  return thinned.length >= 3 ? { ticks: thinned, step: axis.step * 2 } : axis;
+}
+
 // Returns the markup and the width of one season's column (the caller snaps the scrolling to whole columns).
-function standingChart(entries, domain, column, width) {
+// `height` is the whole drawing, including the room for the labels above and under the boxes.
+function standingChart(entries, domain, column, width, height) {
   const count = entries.length;
   const widestLabel = Math.max(2, ...entries.map(({ marker }) => (marker ? formatValue(marker.value, column).length : 2)));
   const minSlot = Math.max(MIN_SLOT, widestLabel * 6 + 14);
@@ -199,13 +208,13 @@ function standingChart(entries, domain, column, width) {
   // When the seasons do not all fit, stretch the slots so a whole number of them fills the view: the first visible season is never cut in half.
   if (slot * count > available + 0.5) slot = available / Math.floor(available / slot);
 
-  const plotHeight = Math.round(Math.max(PLOT_HEIGHT_MIN, Math.min(PLOT_HEIGHT_MAX, window.innerHeight * PLOT_HEIGHT_SHARE)));
-  const height = PLOT_TOP + plotHeight + PLOT_BOTTOM;
+  const plotHeight = height - PLOT_TOP - PLOT_BOTTOM;
+  const axis = height < COMFORTABLE_CHART_HEIGHT ? everyOtherTick(domain) : domain;
   const y = (value) => PLOT_TOP + plotHeight * (1 - (value - domain.min) / (domain.max - domain.min));
   const boxWidth = Math.min(BOX_WIDTH_MAX, slot * BOX_WIDTH_SHARE);
 
-  const axisLabels = domain.ticks.map((tick) => `<text class="ax" x="${AXIS_WIDTH - 6}" y="${px(y(tick) + 3)}" text-anchor="end">${tickLabel(tick, domain.step, column)}</text>`).join('');
-  let seasons = domain.ticks.map((tick) => `<line class="grid${tick === 0 ? ' zero' : ''}" x1="0" x2="${slot * count}" y1="${px(y(tick))}" y2="${px(y(tick))}"/>`).join('');
+  const axisLabels = axis.ticks.map((tick) => `<text class="ax" x="${AXIS_WIDTH - 6}" y="${px(y(tick) + 3)}" text-anchor="end">${tickLabel(tick, axis.step, column)}</text>`).join('');
+  let seasons = axis.ticks.map((tick) => `<line class="grid${tick === 0 ? ' zero' : ''}" x1="0" x2="${slot * count}" y1="${px(y(tick))}" y2="${px(y(tick))}"/>`).join('');
   const points = [];
   let markers = '';
   entries.forEach((entry, index) => {
@@ -303,9 +312,9 @@ function rowChart(entries, domain, column, mode, width) {
 }
 
 // ---------- drawing ----------
-// Draws the chart into `plot`: the standing boxes, or the rows when `phone`. Returns false (and draws nothing) when no
-// season has any value for the column.
-export function drawBoxChart(plot, entries, column, { mode, phone }) {
+// Draws the chart into `plot`: the standing boxes at `height` pixels, or the rows (as tall as their seasons) when `phone`.
+// Returns false (and draws nothing) when no season has any value for the column.
+export function drawBoxChart(plot, entries, column, { mode, phone, height }) {
   const domain = chartDomain(entries);
   if (!domain) return false;
 
@@ -315,7 +324,7 @@ export function drawBoxChart(plot, entries, column, { mode, phone }) {
       plot.innerHTML = rowChart(entries, domain, column, mode, width);
       return plot.querySelector('.ch-scroll').clientWidth;
     }
-    const { html, slot } = standingChart(entries, domain, column, width);
+    const { html, slot } = standingChart(entries, domain, column, width, height);
     plot.innerHTML = html;
     settleScrolling(plot, slot, entries.length);
     return Math.floor(plot.clientWidth);

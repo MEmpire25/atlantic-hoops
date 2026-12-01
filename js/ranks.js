@@ -51,6 +51,16 @@ function rankColorStep(rank, total) {
   return 5;
 }
 
+// The five steps as the legend and the margin note name them, best first: the word (rank mode), the percentile range (percentile mode) and
+// the share of the rows it covers. Keep in step with the cut points of the two functions above and below.
+export const COLOR_STEPS = [
+  { word: 'top', percentiles: '90+', share: 'best 10%' },
+  { word: 'upper', percentiles: '70–89', share: 'next 20%' },
+  { word: 'middle', percentiles: '30–69', share: 'middle 40%' },
+  { word: 'lower', percentiles: '10–29', share: 'next 20%' },
+  { word: 'bottom', percentiles: '0–9', share: 'worst 10%' },
+];
+
 function percentileColorStep(percentile) {
   if (percentile >= 90) return 1;
   if (percentile >= 70) return 2;

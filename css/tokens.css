@@ -35,6 +35,7 @@ html[data-theme="dark"] {
   --r3: #969087;
   --r4: #F2A2AF;
   --r5: #FF6177;
+  --dot-mid: #6F6A64;       /* the swarm's middle step: a step quieter than the rank digits' gray, so the ends of the swarm lead */
 }
 
 /* ---------- colors: light theme (newsprint) ---------- */
@@ -66,6 +67,7 @@ html[data-theme="light"] {
   --r3: #625D56;
   --r4: #9A3C50;
   --r5: #B0103C;
+  --dot-mid: #8C857B;
 }
 /* ---------- type ---------- */
 :root {
@@ -209,6 +211,26 @@ html[data-theme="light"] {
   --table-min-height: 240px;   /* the least height of the stats table on a computer: a very short window scrolls the page instead */
   --page-bottom-gap: 10px;     /* under the stats table's frame, so its stamp bar does not touch the window's edge */
   --table-max-height-phone-collapsed: 84vh;
+  --table-block-min-width: 900px;   /* the table block (controls, caption, filters, table) is never narrower than this on a computer, so a narrow table keeps its controls together */
+  --margin-note-width: 230px;       /* the note right of the table block on a wide window */
+  --margin-note-gap: 28px;          /* between the table's right edge and the note when the window has room to spare; the note shows whenever its width is free */
+  --margin-note-pad-top: 4px;
+  --margin-note-section-gap: 12px;  /* above each small capital heading of the note */
+  --margin-note-tight-gap: 6px;     /* between a heading, the name and the text under it */
+  --margin-note-link-gap: 8px;      /* above the Glossary link and the rank key */
+  --margin-note-keys-gap: 3px 10px; /* rows and columns of the rank key */
+  --fs-margin-note-title: 19px;     /* the sorted column's name, in the serif italic like the tooltip's title but larger */
+  --margin-note-title-line: 1.2;
+  --fs-margin-note-text: 15px;
+  --margin-note-line: 1.45;
+  --fs-margin-note-keys: 10.5px;
+  --margin-note-swarm-gap: 16px;    /* above the swarm's head line */
+  --margin-note-fade-height: 30px;  /* the note fades out over this much at its bottom edge while more is below */
+  --fs-swarm-axis: 10px;            /* tick labels, and (a half point smaller) the "best" label */
+  --fs-swarm-small: 9.5px;
+  --fs-swarm-name: 11px;
+  --swarm-halo-width: 3.5px;        /* the page-coloured outline that keeps the marker's name readable over the dots */
+  --swarm-ring-width: 1.4px;        /* the ring of a dot to point out (name search, compare) */
   --tooltip-width: 260px;
   --picker-width: 290px;
 
@@ -264,6 +286,7 @@ html[data-theme="light"] {
   --caret-size: 4px;              /* the triangle on selects and the Season button; it is 2 x this wide */
   --caret-inset: 7px;             /* its distance from the right edge of a select */
   --caret-gap: 8px;               /* between the Season button's label and its triangle */
+  --caret-gap-phone: 4px;         /* the same gap on a phone, where the longest Multi label has to fit beside Season type at 375px */
   --select-caret-room: 22px;      /* right padding of a select, so text never runs under the triangle */
   --filter-chip-height: 26px;
   --filter-chip-pad: 0 6px 0 9px;
@@ -350,9 +373,8 @@ html[data-theme="light"] {
   --tile-close-size-phone: 36px;
   --tile-phone-actions-offset: 8px;   /* Copy link and Close from the top and right edge of a phone's header */
   --tile-stamp-room: 34px;   /* the room the stamp bar takes at the bottom of the card; taken off the table heights below, so the body fits as it did without the bar */
-  --tile-table-height: clamp(200px, calc(60vh - var(--tile-stamp-room)), 640px);   /* the season table's own scroll area, without and with the chart below it */
-  --tile-table-height-chart: clamp(150px, 24vh, 280px);
-  --tile-table-height-tall: clamp(200px, calc(64vh - var(--tile-stamp-room)), 860px);   /* the cap without a chart in a window 900px tall or more; with a chart the table takes what is left */
+  --tile-table-height: clamp(200px, calc(60vh - var(--tile-stamp-room)), 640px);   /* the season table's own scroll area without the chart (with the chart on a computer, player-tile.js sets it) */
+  --tile-table-height-tall: clamp(200px, calc(64vh - var(--tile-stamp-room)), 860px);   /* the cap without a chart in a window 900px tall or more */
   --tile-picker-width: min(660px, calc(100vw - 60px));   /* the tile's 3-column picker; in window units because its parent is only as wide as the Columns button */
   --tile-table-height-phone: 52vh;
   --tile-table-height-chart-phone: 38vh;

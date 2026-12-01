@@ -1,11 +1,11 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=c98423371a';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=c98423371a';
-import { escapeHtml, columnAnchorId } from './text.js?v=c98423371a';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=c98423371a';
-import { setUpSectionIndex } from './glossary-index.js?v=c98423371a';
+import { loadManifest, loadGlossary } from './data.js?v=fc16d480f5';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=fc16d480f5';
+import { escapeHtml, columnAnchorId } from './text.js?v=fc16d480f5';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=fc16d480f5';
+import { setUpSectionIndex } from './glossary-index.js?v=fc16d480f5';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.
@@ -13,8 +13,6 @@ const CREDIT_LINKS = {
   'Cleaning the Glass': 'https://cleaningtheglass.com/',
   'Ben Taylor (Thinking Basketball)': 'https://www.thinkingbasketball.net/',
 };
-
-const byName = (a, b) => a.name.localeCompare(b.name);
 
 function creditHtml(credit) {
   const url = CREDIT_LINKS[credit];
@@ -34,9 +32,10 @@ function compactItemHtml(column, text) {
   return `<li id="${columnAnchorId(column.key)}"><b>${escapeHtml(column.name)}</b> ${escapeHtml(text.tooltip)}</li>`;
 }
 
+// The columns arrive in the order of the stats table's tab, so each section opens with its headline metric. Filtering keeps that order.
 function sectionHtml(id, title, tabName, columns, glossary, bannerTitles) {
-  const withEntry = columns.filter((column) => glossary.entries[column.key].glossary).sort(byName);
-  const withoutEntry = columns.filter((column) => !glossary.entries[column.key].glossary).sort(byName);
+  const withEntry = columns.filter((column) => glossary.entries[column.key].glossary);
+  const withoutEntry = columns.filter((column) => !glossary.entries[column.key].glossary);
   const statsLink = tabName ? `<a href="index.html?tab=${encodeURIComponent(tabName)}">View on the stats page \u2192</a>` : '';
   return `<section class="glossary-section" id="${id}"><h2>${escapeHtml(title)}${statsLink}</h2>` +
     withEntry.map((column) => entryHtml(column, glossary.entries[column.key], bannerTitles.get(column.key))).join('') +
@@ -58,14 +57,15 @@ function multiGlossaryHtml() {
 // page loads (and its :target highlight is unreliable then), but the entries are created after the data arrives.
 // The web fonts change the height of everything above the entry when they arrive, so the page scrolls again then. The first
 // scroll comes first on purpose: it forces the layout that starts the font downloads, which makes fonts.ready wait for them.
-// When the link names a section, the index keeps it marked, as after a click on the index.
+// The index keeps marked the section that holds the linked entry (or the linked section itself), as after a click on the index:
+// an entry in the last stretch of the page would otherwise be marked as a later section, because the page ends before it.
 function scrollToLinkedEntry(holdSectionAfterLanding) {
   const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (!linked) return;
   linked.classList.add('is-linked');
   const scrollToLinked = () => {
     linked.scrollIntoView();
-    holdSectionAfterLanding(linked.id);
+    holdSectionAfterLanding(linked.closest('.glossary-section').id);
   };
   scrollToLinked();
   document.fonts.ready.then(scrollToLinked);

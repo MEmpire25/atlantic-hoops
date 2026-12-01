@@ -1,4 +1,4 @@
-﻿/* Layout and components for both pages. Colors and sizes come from tokens.css; do not add raw values here. */
+/* Layout and components for both pages. Colors and sizes come from tokens.css; do not add raw values here. */
 
 /* Inter, self-hosted (no request to another site). One variable font file per character range covers every font-weight.
    font-display: swap shows text at once in the system font and swaps when Inter arrives. */
@@ -132,6 +132,8 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 .fld > span:first-child, #label-type { font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking); text-transform: uppercase; color: var(--text3); }
 .fld select { height: var(--control-height); min-width: 0; padding: 2px 6px; background-color: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius-small); color: var(--text); }
 .fld select:hover { border-color: var(--text2); }
+/* The field's 11px belongs to its label line (the Multi switch); the controls below it are body size, like Rank / Percentile and Columns. */
+.fld .seg, .fld select, .fld .btn { font-size: var(--fs-body); }
 /* A select draws its own caret (a 4px triangle in --text2 made of two gradients) so it matches the buttons in both themes. */
 .fld select, .filter-field select { appearance: none; padding-right: var(--select-caret-room); cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(135deg, var(--text2) 50%, transparent 50%);
@@ -225,10 +227,12 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 4px var(--gutter); color: var(--text2); font-size: var(--fs-note); }
 .meta b { color: var(--text); }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-/* The stats page's legend sits at the right end of the filter bar: a capital word, what the numbers are over, then the five steps. */
-.filters .legend { align-items: baseline; gap: var(--legend-gap); margin-left: auto; font-size: var(--fs-label); color: var(--text3); }
-.filters .legend em { font-style: normal; font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--filter-label-tracking); text-transform: uppercase; }
-.filters .legend .rank, body.percentile-mode .filters .legend .rank { margin-left: 0; font-size: var(--fs-label); }   /* the gap between steps comes from the legend's own gap */
+/* The stats page's legend (main.js puts it on the caption line, right-aligned; on a phone it has its own line in the filter bar): a capital
+   word, what the numbers are over, then the five steps. The margin note's rank key replaces it while the note is shown. */
+#legend { align-items: baseline; gap: var(--legend-gap); margin-left: auto; font-size: var(--fs-label); color: var(--text3); }
+#legend em { font-style: normal; font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--filter-label-tracking); text-transform: uppercase; }
+#legend .rank, body.percentile-mode #legend .rank { margin-left: 0; font-size: var(--fs-label); }   /* the gap between steps comes from the legend's own gap */
+.has-margin-note #legend { display: none; }
 
 /* ---------- table ---------- */
 /* Fixed layout: measure.js measures every column and writes the widths and the spacing (see width-rule.js for the rule), so the default
@@ -252,24 +256,99 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 :is(#table-wrap, #tile-table-wrap) { display: flex; align-items: flex-start; }
 :is(#grid, #tile-grid) { flex: none; }
 :is(#table-wrap, #tile-table-wrap).has-more-columns::after { content: ""; position: sticky; right: 0; z-index: 6; flex: none; align-self: stretch; width: var(--table-fade-width); margin-left: calc(-1 * var(--table-fade-width)); pointer-events: none; background: linear-gradient(to right, transparent, var(--table-fade-color)); }
-/* The frame around the stats table holds the table box (or a message in its place) and the stamp bar. It is as wide as the table box, so the
-   stamp bar keeps that width when the table scrolls sideways; a message takes the full width. */
-.table-frame { margin: 0 var(--gutter); width: fit-content; max-width: calc(100% - 2 * var(--gutter)); }
-.table-frame:has(> #state-panel:not([hidden])) { width: auto; }
+/* The frame around the stats table holds the table box (or a message in its place) and the stamp bar. It is as wide as the table block, and the
+   table box inside it as wide as the table (measure.js sets that width), so the stamp bar keeps the block's width when the table scrolls
+   sideways or is narrower than the block's minimum. */
+.table-frame { margin: 0 var(--gutter); }
 /* On a computer the stats page is one window tall: the frame (table box + stamp bar) takes what the masthead, tabs, controls, filters and notices
-   leave, so the stamp bar is in view on first load whatever is above it. The panel, the frame and the table box may each shrink (flex-shrink;
-   min-height 0, or their content would hold them open); only the table box has a floor. A table with fewer rows keeps its own height. In a
-   window too short for the floor the content runs past the bottom and the page scrolls. Phones scroll as a normal page.
-   The floor applies once the table has ten rows, which is taller than the floor: a floor on a table of two rows would stretch its box. */
+   leave, so the stamp bar is in view on first load whatever is above it. The block, the panel, the frame and the table box may each shrink
+   (flex-shrink; min-height 0, or their content would hold them open); only the table box has a floor. A table with fewer rows keeps its own
+   height. In a window too short for the floor the content runs past the bottom and the page scrolls. Phones scroll as a normal page.
+   The floor applies once the table has ten rows, which is taller than the floor: a floor on a table of two rows would stretch its box.
+   The table block (control row, caption, filter bar and table frame) is as wide as the table box, at least --table-block-min-width, and never
+   wider than the window; main.js sets --table-width from the width rule's decision, and leaves it unset while the columns fill the window.
+   The panel is a row so the margin note can stand beside the frame, outside the block's width. */
 @media (min-width: 641px) {
   .stats-fit { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; padding-bottom: var(--page-bottom-gap); }
   .stats-fit > * { flex: none; }
-  .stats-fit > #panel { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .table-frame { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .stats-fit > .table-block { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0;
+    width: calc(max(var(--table-width, 100%), var(--table-block-min-width)) + 2 * var(--gutter)); max-width: 100%; }
+  .table-block > * { flex: none; }
+  .table-block > #panel { flex: 0 1 auto; display: flex; min-height: 0; }
+  /* With the margin note the block and its panel take the whole height the window leaves, so a short table (a filter with a few hits) does
+     not shorten the note: it always reaches down to where the stamp bar ends under a full table. The table box and the stamp bar keep their
+     own heights and stay together at the top; only empty room is added under them. */
+  .stats-fit > .table-block.has-margin-note, .table-block.has-margin-note > #panel { flex: 1 1 auto; }
+  .table-frame { flex: none; display: flex; flex-direction: column; width: calc(100% - 2 * var(--gutter)); min-height: 0; }
   #table-wrap { flex: 0 1 auto; max-height: none; }
   .table-frame:has(#grid tbody tr:nth-child(10)) #table-wrap { min-height: var(--table-min-height); }
   .stamp { flex: none; }
 }
+
+/* The margin note: the sorted column in words, in the free space right of the table block. Its top rule lines up with the table's own.
+   Its distance from the block (margin-left) is set by main.js. */
+.margin-note { position: relative; display: flex; flex-direction: column; flex: none; align-self: stretch; box-sizing: border-box; width: var(--margin-note-width); min-height: 0; border-top: var(--rule-thickness) solid var(--rule); }
+.margin-note[hidden] { display: none; }
+/* The note scrolls on its own, with two resting places: the top, and the swarm's head line just under the pinned "Sorted by" head. */
+.mn-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
+.mn-head { position: sticky; top: 0; z-index: 3; padding: var(--margin-note-pad-top) 0 var(--margin-note-tight-gap); background: var(--bg); scroll-snap-align: start; }
+.mn-scroll.is-scrolled .mn-head { box-shadow: 0 1px 0 var(--line); }
+.mn-swarm-head { margin-top: var(--margin-note-swarm-gap); padding-top: 7px; border-top: 1px solid var(--line); scroll-snap-align: start; scroll-margin-top: var(--mn-head-height); }
+.mn-swarm-head .mn-kicker { margin-top: 0; }
+.mn-fade { position: absolute; left: 0; right: 0; bottom: 0; height: var(--margin-note-fade-height); pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg)); opacity: 0; transition: opacity .15s; }
+.mn-fade.is-on { opacity: 1; }
+/* Shown while the row under the pointer has its dot out of view: at the note's bottom edge, or under the head when the dot is above. */
+.mn-tag { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 4; display: flex; align-items: baseline; gap: 6px; padding: 5px 6px 5px 4px; overflow: hidden; white-space: nowrap; background: var(--panel); border: 1px solid var(--ctl); border-radius: 3px; font-size: var(--fs-note); color: var(--text2); cursor: pointer; }
+.mn-tag[hidden] { display: none; }
+.mn-tag.is-above { top: var(--mn-head-height); bottom: auto; }
+.mn-tag .arr { font-size: var(--fs-swarm-axis); color: var(--chart-line); }
+.mn-tag b { overflow: hidden; text-overflow: ellipsis; font-weight: var(--field-label-weight); color: var(--text); }
+.mn-tag .v { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text); }
+.mn-tag .tag-rank { font-size: var(--fs-swarm-small); font-weight: var(--field-label-weight); }
+.margin-note .mn-kicker { margin-top: var(--margin-note-section-gap); font-size: var(--fs-kicker); font-weight: var(--kicker-weight); letter-spacing: var(--kicker-tracking); text-transform: uppercase; color: var(--text3); }
+.margin-note h3 { margin: var(--margin-note-tight-gap) 0; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-margin-note-title); font-weight: var(--tip-title-weight); line-height: var(--margin-note-title-line); color: var(--text); }
+.margin-note p { margin: 0; font-family: var(--font-serif); font-size: var(--fs-margin-note-text); line-height: var(--margin-note-line); color: var(--text2); }
+.margin-note .mn-small { margin-top: var(--margin-note-tight-gap); font-family: var(--font); font-size: var(--fs-note); }
+.margin-note a { display: inline-block; margin-top: var(--margin-note-link-gap); font-size: var(--fs-note); color: var(--accent); text-decoration: underline; text-underline-offset: var(--link-underline-offset); }
+/* The rank key: two columns (top, upper, middle | lower, bottom), each name with a dot of the swarm's color in front, so it doubles as the swarm's legend. */
+.mn-keys { display: grid; grid-template-columns: auto auto; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: space-between; gap: var(--margin-note-keys-gap); margin-top: var(--margin-note-link-gap); font-size: var(--fs-margin-note-keys); color: var(--text3); }
+.mn-keys > span { white-space: nowrap; }
+.mn-keys b { margin-right: 4px; font-weight: var(--field-label-weight); }
+.mn-keys b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; vertical-align: 1px; border-radius: 50%; background: currentColor; }
+.mn-keys b.r3::before { background: var(--dot-mid); }
+
+/* The swarm. Dot colors are the table's rank steps; "s0" is a column with no better or worse, "hidden" a row the filters hide. */
+svg.swarm { display: block; margin-top: 4px; overflow: visible; font-family: var(--font); font-variant-numeric: tabular-nums; cursor: default; }
+.swarm .sw-tick { fill: var(--text3); font-size: var(--fs-swarm-axis); }
+.swarm .sw-direction { font-size: var(--fs-swarm-small); }
+.swarm .sw-grid { stroke: var(--chart-grid); stroke-width: 1; stroke-dasharray: 1 3; }
+.swarm .sw-zero { stroke: var(--ctl); stroke-dasharray: none; }
+.swarm .bx-box { fill: var(--chart-box-fill); stroke: var(--ctl); stroke-width: 1; }
+.swarm .bx-wh { stroke: var(--chart-whisker); stroke-width: 1; fill: none; }
+.swarm .bx-med { stroke: var(--text2); stroke-width: 1.4; }
+.sw-dot { stroke: none; }
+.sw-dot.s1 { fill: var(--r1); } .sw-dot.s2 { fill: var(--r2); } .sw-dot.s3 { fill: var(--dot-mid); } .sw-dot.s4 { fill: var(--r4); } .sw-dot.s5 { fill: var(--r5); }
+.sw-dot.s0 { fill: var(--text3); }
+.sw-dot.hidden { fill: none; stroke: var(--text3); stroke-width: .9; opacity: .38; }
+.sw-dot.ringed { stroke: var(--chart-line); stroke-width: var(--swarm-ring-width); }
+.swarm .sw-marker { pointer-events: none; }
+.sw-leader { stroke: var(--chart-line); stroke-width: 1; opacity: .7; }
+.sw-chip { fill: var(--chart-line); }
+.sw-chip-value { fill: var(--bg); font-size: var(--fs-swarm-axis); font-weight: 700; }
+.sw-marker-ring { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.sw-marker-dot { fill: var(--chart-line); stroke: var(--bg); stroke-width: 2; }
+.sw-name, .sw-rank { paint-order: stroke; stroke: var(--bg); stroke-width: var(--swarm-halo-width); stroke-linejoin: round; }
+.sw-name { fill: var(--text); font-size: var(--fs-swarm-name); font-weight: var(--field-label-weight); }
+.sw-rank { font-size: var(--fs-swarm-small); font-weight: var(--field-label-weight); }
+.sw-rank.r1 { fill: var(--r1); } .sw-rank.r2 { fill: var(--r2); } .sw-rank.r3 { fill: var(--r3); } .sw-rank.r4 { fill: var(--r4); } .sw-rank.r5 { fill: var(--r5); }
+.mn-foot { display: grid; gap: 4px; margin: 8px 0 14px; font-size: var(--fs-margin-note-keys); line-height: 1.35; color: var(--text3); }
+.mn-foot > span { display: flex; gap: 6px; align-items: flex-start; }
+.mn-foot svg { flex: none; width: var(--chart-key-icon); height: var(--chart-key-icon); margin-top: 1px; }
+.mn-foot .bx-box { fill: var(--chart-box-fill); stroke: var(--ctl); }
+.mn-foot .bx-med { stroke: var(--text2); stroke-width: 1.4; }
+
+/* The table row that belongs to the dot under the pointer. */
+tbody tr.is-linked > * { background: var(--hover); }
 #state-panel > :is(.panel-msg, .skeleton) { margin: 0; }
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--fs-value); font-variant-numeric: tabular-nums; }
 th, td { padding: var(--cell-pad-y) var(--cell-pad-x); background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -558,9 +637,11 @@ td[data-tip] { cursor: help; }
   /* Season type and Season share the first row; Rank | Percentile, Compare and Columns take a second, full-width row. */
   .toolbar { gap: var(--controls-gap-phone); padding-top: var(--controls-pad-top-phone); }
   .right-tools { flex: 1 1 100%; gap: var(--tools-gap-phone); margin-left: 0; }
-  .right-tools .btn, .right-tools .seg { height: var(--phone-control-height); }
+  .right-tools .btn, .right-tools .seg, .fld .seg, .fld select, .fld .btn { height: var(--phone-control-height); }
   .right-tools .btn { padding: 0 var(--tool-pad-x-phone); }
-  .right-tools .seg button { padding: 0 var(--tool-pad-x-phone); }
+  .right-tools .seg button, .fld .seg button { padding: 0 var(--tool-pad-x-phone); }
+  .fld .btn { padding: 0 var(--tool-pad-x-phone); }   /* the Multi season button: same narrow padding, so Season type and Season stay on one row */
+  .selbtn { gap: var(--caret-gap-phone); }
   /* Caption: no heading on a phone; the deck starts with the season and drops its "sorted by" part. */
   .caption { padding-top: var(--caption-pad-top-phone); }
   .caption h1, .deck-sort { display: none; }
@@ -568,7 +649,7 @@ td[data-tip] { cursor: help; }
   .deck-lead { display: inline; }
   /* Filter bar: the fields appear when Filters is pressed; the legend always has its own full-width line. */
   .filters { margin-top: var(--filters-margin-top-phone); padding: var(--filters-pad-phone); column-gap: var(--filters-column-gap-phone); }
-  .filters .legend { width: 100%; margin-left: 0; gap: var(--legend-gap-phone); font-size: var(--fs-legend-phone); }
+  #legend { width: 100%; margin-left: 0; gap: var(--legend-gap-phone); font-size: var(--fs-legend-phone); }
   .legend-scope.is-usual { display: none; }
   .clear-x::after { content: ""; position: absolute; inset: var(--clear-x-hit-phone); }
   body.filters-closed .chips:not(:empty) { display: flex; }
@@ -578,7 +659,7 @@ td[data-tip] { cursor: help; }
   .pk-item { min-height: var(--sheet-row-height); padding: 0; font-size: var(--fs-phone-control); }
   .pk-item input { --check-size: var(--check-size-phone); }
   .table-wrap, .panel-msg, .skeleton { margin: 0 var(--gutter-phone); }
-  .table-frame { width: auto; max-width: none; margin: 0 var(--gutter-phone); }
+  .table-frame { margin: 0 var(--gutter-phone); }
   .stamp { font-size: var(--fs-stamp-phone); }
   .stamp-name { font-size: var(--fs-stamp-name-phone); }
   .stamp-state { flex-basis: 100%; text-align: left; }   /* the signature takes the first line, the state the second */

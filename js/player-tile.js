@@ -9,21 +9,21 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=c98423371a';
-import { findTab } from './columns.js?v=c98423371a';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=c98423371a';
-import { pickerHtml, pickerLabel } from './picker.js?v=c98423371a';
-import { naturalSortDirection, sortRows } from './sorting.js?v=c98423371a';
-import { playerCellRanking } from './ranks.js?v=c98423371a';
-import { escapeHtml } from './text.js?v=c98423371a';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=c98423371a';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=c98423371a';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=c98423371a';
-import { drawBoxChart, chartKeyHtml, chartSubtitle } from './box-chart.js?v=c98423371a';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=c98423371a';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=c98423371a';
-import { setUpTooltip } from './tooltip.js?v=c98423371a';
-import { playerStampText } from './stamp.js?v=c98423371a';
+import { loadPlayer, loadBoxes } from './data.js?v=fc16d480f5';
+import { findTab } from './columns.js?v=fc16d480f5';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=fc16d480f5';
+import { pickerHtml, pickerLabel } from './picker.js?v=fc16d480f5';
+import { naturalSortDirection, sortRows } from './sorting.js?v=fc16d480f5';
+import { playerCellRanking } from './ranks.js?v=fc16d480f5';
+import { escapeHtml } from './text.js?v=fc16d480f5';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=fc16d480f5';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=fc16d480f5';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=fc16d480f5';
+import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=fc16d480f5';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=fc16d480f5';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=fc16d480f5';
+import { setUpTooltip } from './tooltip.js?v=fc16d480f5';
+import { playerStampText } from './stamp.js?v=fc16d480f5';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
@@ -32,7 +32,9 @@ const COPIED_MESSAGE_MS = 1500;
 const PICKER_GAP_PX = 4;              // the picker sits this far under the Columns button (site.css)
 const PICKER_BOTTOM_MARGIN_PX = 12;   // and stops this far above the stamp bar
 const PICKER_MIN_HEIGHT_PX = 160;
-const TABLE_FLOOR_PX = 200;           // the least height the table is squeezed to beside the chart in tall windows
+const CHART_TABLE_SEASONS = 5;        // with the chart open on a computer the table shows this many seasons; the rest scroll inside it
+const SHORT_WINDOW_HEIGHT_PX = 700;   // a window this tall or less gets the short header whatever is on the card
+const SHORT_HEADER_CLASS = 'short-head';
 const NO_EMPTY_COLUMNS = new Set();   // the tile shows every column the visitor picked, with dashes where the player has no value
 const NO_GROUP_TITLES = new Map();    // the tile has no group headings, in its picker or over its table
 
@@ -230,7 +232,7 @@ export function setUpPlayerTile(host) {
       tabName: tab,
       typeName: SEASON_TYPE_NAME[type],
       percentile: host.rankMode() === 'percentile',
-      exportedAt: host.manifest.exported_at,
+      dataDate: host.manifest.data_date ?? host.manifest.exported_at,   // see main.js: an older cached manifest has no data date
     });
   }
 
@@ -311,22 +313,20 @@ export function setUpPlayerTile(host) {
   function fitTable() {
     if (status !== 'ready' || $('tile-table-wrap').hidden) return;   // before a card has loaded there is no table to measure
     fitColumns();
-    fitTableFloor();
+    capTableForChart();
   }
 
-  // In tall windows with the chart shown, the table may shrink to 200px to leave room for the chart; a table that needs less
-  // keeps its own height, or its frame would show blank rows (the floor is read in player-tile.css). What the frame needs is
-  // the rows plus what surrounds them: its border and, in a narrow window, the horizontal scrollbar (offsetHeight minus
-  // clientHeight; a vertical scrollbar does not count). That sum is only right when the layout has settled: a frame that
-  // shrinks to a too-small floor gains a horizontal scrollbar and scrolls inside itself, so the floor is raised once by what
-  // the frame then misses. It runs again once the chart is drawn, because the chart is what makes the frame short.
-  function fitTableFloor() {
+  // On a computer with the chart open the table is only as tall as its header and its first few seasons, so the chart gets the rest of
+  // the card. Its frame needs those rows plus what surrounds them: its border and, in a narrow window, the horizontal scrollbar
+  // (offsetHeight minus clientHeight; a vertical scrollbar does not count). Without the chart, and on a phone, the stylesheet's
+  // heights apply.
+  function capTableForChart() {
     const frame = $('tile-table-wrap');
-    if (frame.hidden) return;
-    const setFloor = (pixels) => frame.style.setProperty('--table-floor', `${Math.min(TABLE_FLOOR_PX, pixels)}px`);
-    const floor = $('tile-grid').offsetHeight + frame.offsetHeight - frame.clientHeight;
-    setFloor(floor);
-    setFloor(floor + Math.max(0, frame.scrollHeight - frame.clientHeight));   // reading the sizes applies the first floor
+    if (host.isPhone() || !chartColumn()) { frame.style.removeProperty('--table-max-height'); return; }
+    const rows = $('tile-grid').tBodies[0].rows;
+    const lastShownRow = rows[Math.min(rows.length, CHART_TABLE_SEASONS) - 1];
+    const rowsHeight = lastShownRow.offsetTop + lastShownRow.offsetHeight;   // from the top of the table, so the header is included
+    frame.style.setProperty('--table-max-height', `${rowsHeight + frame.offsetHeight - frame.clientHeight}px`);
   }
 
   // ---------- chart ----------
@@ -372,6 +372,7 @@ export function setUpPlayerTile(host) {
     if (!column) {
       $('tile-chart').innerHTML = '';
       drawnChartLayout = null;
+      setShortHeader(isShortWindow());
       return;
     }
     const subtitle = chartSubtitle({ playerName: $('tile-name').textContent, column, glossaryEntry: host.glossary.entries[column.key], mode: host.rankMode() });
@@ -391,20 +392,45 @@ export function setUpPlayerTile(host) {
 
     const entries = chartEntries(column, boxes);
     const phone = host.isPhone();
-    const drawn = drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone });
+    const withoutLeagueData = entries.filter((entry) => entry.box === null).length;
+    // The key goes in before the drawing: its height is part of what the chart's room is measured against.
+    $('tile-key').innerHTML = chartKeyHtml({
+      noRank: column.rank === 'none',
+      noLeagueSeasons: withoutLeagueData > 0 ? { count: withoutLeagueData, of: entries.length } : null,
+    });
+    const drawn = phone ? drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone }) : drawChartInRoom(entries, column);
     drawnChartLayout = chartLayout(phone);
     if (!drawn) {
       $('tile-plot').innerHTML = `<div class="panel-msg"><h3>No league data for this column</h3><div>None of ${escapeHtml($('tile-name').textContent)}'s ${SEASON_TYPE_NAME[type]} seasons has data for ${escapeHtml(column.name)}.</div></div>`;
       $('tile-key').hidden = true;
       return;
     }
-    const withoutLeagueData = entries.filter((entry) => entry.box === null).length;
-    $('tile-key').innerHTML = chartKeyHtml({
-      noRank: column.rank === 'none',
-      noLeagueSeasons: withoutLeagueData > 0 ? { count: withoutLeagueData, of: entries.length } : null,
-    });
-    fitTable();   // the chart can make the body scroll, which takes room from the table
+    fitTable();   // the chart can make the body scroll, and its scrollbar takes width from the table's columns
   }
+
+  // Draws the standing boxes as tall as the card body allows: what is left under the table, the title and the subtitle, and above the
+  // key. Never under MIN_CHART_HEIGHT; when the room is smaller the body scrolls. Where the room is under COMFORTABLE_CHART_HEIGHT the
+  // header gives up height first, by changing to its short form.
+  function drawChartInRoom(entries, column) {
+    const draw = (height) => drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone: false, height });
+    setShortHeader(isShortWindow());
+    if (!draw(MIN_CHART_HEIGHT)) return false;   // a first drawing at the floor shows how much of the body the rest of the card uses
+    if (roomForChart(MIN_CHART_HEIGHT) < COMFORTABLE_CHART_HEIGHT) setShortHeader(true);
+    draw(Math.max(MIN_CHART_HEIGHT, roomForChart(MIN_CHART_HEIGHT)));
+    return true;
+  }
+
+  // How tall the chart's drawing could be: the body's height minus everything in the body that is not the drawing. `drawnHeight` is
+  // the drawing's height now. The scroll hint and sideways scrollbar under the boxes count as "not the drawing".
+  function roomForChart(drawnHeight) {
+    const body = $('tile-body');
+    const contentHeight = $('tile-chart').getBoundingClientRect().bottom - body.getBoundingClientRect().top + body.scrollTop +
+      parseFloat(getComputedStyle(body).paddingBottom);
+    return Math.floor(body.clientHeight - (contentHeight - drawnHeight));
+  }
+
+  const isShortWindow = () => window.innerHeight <= SHORT_WINDOW_HEIGHT_PX;
+  const setShortHeader = (isShort) => $('tile').classList.toggle(SHORT_HEADER_CLASS, isShort);
 
   // What the drawing depends on: its width, and on wide screens the window height too. A resize that changes neither keeps the chart.
   function chartLayout(phone) {
@@ -428,6 +454,7 @@ export function setUpPlayerTile(host) {
   }
 
   function render() {
+    setShortHeader(isShortWindow());   // a chart that needs the room may change this once the card has loaded (see drawChartInRoom)
     renderHeadshot();
     renderHeader();
     const ready = status === 'ready';
@@ -444,9 +471,8 @@ export function setUpPlayerTile(host) {
     renderControls();
     renderStamp();
     renderTable();
-    // The chart is drawn after its data arrives and the tile (content-height in tall windows) grows with it, so the picker is
-    // fitted once that has happened; fitting earlier would measure the tile while the chart is still empty and too short.
-    // This also covers the toolbar wrapping differently after a choice, which moves the Columns button.
+    // The chart is drawn after its data arrives, and drawing it can change the header's size (see drawChartInRoom), so the picker is
+    // fitted once that has happened. This also covers the toolbar wrapping differently after a choice, which moves the Columns button.
     renderChart().then(fitPickerToTile);
   }
 
@@ -539,7 +565,7 @@ export function setUpPlayerTile(host) {
     tooltip.hide();
     clearTimeout(resizeTimer);
     // The picker is fitted once a redrawn chart has settled the tile's height (see refresh).
-    resizeTimer = setTimeout(async () => { const redrawn = redrawChartIfLayoutChanged(); fitTable(); await redrawn; fitPickerToTile(); }, RESIZE_DELAY_MS);
+    resizeTimer = setTimeout(async () => { if (drawnChartLayout === null) setShortHeader(isShortWindow()); const redrawn = redrawChartIfLayoutChanged(); fitTable(); await redrawn; fitPickerToTile(); }, RESIZE_DELAY_MS);
   });
   document.fonts.addEventListener('loadingdone', () => {   // the web font changes the widths of the names: measure again
     forgetMeasurements();

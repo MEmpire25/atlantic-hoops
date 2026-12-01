@@ -1,12 +1,12 @@
 // The stamp bar under the stats table and at the bottom of the player card: it says what the table on screen shows, so a screenshot of it
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made.
-import { ageRangeText } from './filters.js?v=c98423371a';
-import { seasonAndTypeText } from './caption.js?v=c98423371a';
+import { ageRangeText } from './filters.js?v=fc16d480f5';
+import { seasonAndTypeText } from './caption.js?v=fc16d480f5';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 
-const updatedText = (exportedAt) => `updated ${UPDATED_FORMAT.format(new Date(exportedAt))}`;
+const updatedText = (dataDate) => `updated ${UPDATED_FORMAT.format(new Date(dataDate))}`;   // dataDate: "YYYY-MM-DD", the day the data was taken
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -25,7 +25,7 @@ function filterParts(filters, multi) {
 
 // The right-hand text of the stamp bar, as plain text. `s`: tabName, seasonLabel (one season, or Multi's span or "N seasons"),
 // typeName, multi, seasonCount, filters, floor (the data's minutes floor: the minimum when no Min MP filter is set), compare,
-// comparedCount (null until the table is ready), exportedAt.
+// comparedCount (null until the table is ready), dataDate.
 export function stampText(s) {
   const parts = [s.tabName];
   if (s.multi) {
@@ -38,15 +38,15 @@ export function stampText(s) {
   parts.push(...filterParts(s.filters, s.multi));
   // In the compare view the data's own floor is not worth a mention: the players were picked, not filtered.
   if (s.filters.minMp !== null || !s.compare) parts.push(`min ${s.filters.minMp ?? s.floor} MP${s.multi ? ' in total' : ''}`);
-  parts.push(updatedText(s.exportedAt));
+  parts.push(updatedText(s.dataDate));
   return parts.join(' · ');
 }
 
 // The right-hand text of the player card's stamp bar: "LeBron James · Impact · Regular Season · updated 23 Nov 2026", with "percentiles"
-// before the date while the numbers beside the values are percentiles. `s`: playerName, tabName, typeName, percentile (true or false), exportedAt.
+// before the date while the numbers beside the values are percentiles. `s`: playerName, tabName, typeName, percentile (true or false), dataDate.
 export function playerStampText(s) {
   const parts = [s.playerName, s.tabName, s.typeName];
   if (s.percentile) parts.push('percentiles');
-  parts.push(updatedText(s.exportedAt));
+  parts.push(updatedText(s.dataDate));
   return parts.join(' · ');
 }

@@ -1,31 +1,36 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons } from './data.js?v=c98423371a';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=c98423371a';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits } from './ranks.js?v=c98423371a';
-import { naturalSortDirection, sortRows } from './sorting.js?v=c98423371a';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=fc16d480f5';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=fc16d480f5';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=fc16d480f5';
+import { formatValue } from './format.js?v=fc16d480f5';
+import { naturalSortDirection, sortRows } from './sorting.js?v=fc16d480f5';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=c98423371a';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=c98423371a';
-import { tableHtml } from './table.js?v=c98423371a';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=c98423371a';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=c98423371a';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=c98423371a';
-import { markWhilePointerOver } from './scroll-hover.js?v=c98423371a';
-import { pickerHtml, pickerLabel } from './picker.js?v=c98423371a';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=c98423371a';
-import { setUpTooltip } from './tooltip.js?v=c98423371a';
-import { setUpHint } from './hint.js?v=c98423371a';
-import { aggregateSeasons } from './multi.js?v=c98423371a';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=c98423371a';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=c98423371a';
-import { captionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=c98423371a';
-import { stampText } from './stamp.js?v=c98423371a';
-import { escapeHtml } from './text.js?v=c98423371a';
-import { setUpPlayerTile } from './player-tile.js?v=c98423371a';
+} from './columns.js?v=fc16d480f5';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=fc16d480f5';
+import { tableHtml } from './table.js?v=fc16d480f5';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=fc16d480f5';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=fc16d480f5';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=fc16d480f5';
+import { markWhilePointerOver } from './scroll-hover.js?v=fc16d480f5';
+import { pickerHtml, pickerLabel } from './picker.js?v=fc16d480f5';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=fc16d480f5';
+import { setUpTooltip } from './tooltip.js?v=fc16d480f5';
+import { setUpHint } from './hint.js?v=fc16d480f5';
+import { aggregateSeasons } from './multi.js?v=fc16d480f5';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=fc16d480f5';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=fc16d480f5';
+import { captionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=fc16d480f5';
+import { stampText } from './stamp.js?v=fc16d480f5';
+import { escapeHtml, glossaryLink } from './text.js?v=fc16d480f5';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=fc16d480f5';
+import { layoutSwarm } from './swarm-layout.js?v=fc16d480f5';
+import { swarmHtml } from './swarm.js?v=fc16d480f5';
+import { setUpSwarmNote } from './swarm-note.js?v=fc16d480f5';
+import { setUpPlayerTile } from './player-tile.js?v=fc16d480f5';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -77,6 +82,11 @@ let seasonDraft = new Set();   // seasons ticked in the open checklist, not appl
 let tooltip;
 let hint;
 let playerTile;
+let swarmNote;
+let noteColumnKey = null;  // the column the margin note was last written for: a new column starts the note at its top
+let noteRankPool = new Set();   // the rows the margin note's ranks are over (rankPoolRows as a set)
+const swarmCache = new WeakMap();   // season file -> { rows: its default view, layouts: swarm layouts by column and width }
+const boxFiles = new Map();         // "rs/Score" -> the column's box file, null while asked for or when it could not be loaded
 
 // ---------- small lookups ----------
 const typeWord = () => (state.type === 'po' ? 'playoffs' : 'regular season');
@@ -332,7 +342,7 @@ function renderStamp() {
     floor: minMpFloor(),
     compare: state.compare,
     comparedCount: status === 'ready' ? shownRows.length : null,
-    exportedAt: manifest.exported_at,
+    dataDate: manifest.data_date ?? manifest.exported_at,   // a manifest cached from before the data date existed has only the export time
   });
 }
 
@@ -361,14 +371,162 @@ function renderSelectionNote(hiddenByFilters) {
 // "among rows shown" is the usual case and is dropped on a phone to save room; the all-players wording stays, because
 // there the numbers are not over the rows on screen.
 function renderLegend() {
+  const { modeName, scope, overAllPlayers } = legendWording();
+  const percentile = state.rankMode === 'percentile';
+  $('legend').innerHTML = `<em>${modeName}</em><span class="legend-scope${overAllPlayers ? '' : ' is-usual'}">among ${scope}:</span>` +
+    COLOR_STEPS.map((step, index) => `<span class="rank r${index + 1}">${percentile ? step.percentiles : step.word}</span>`).join('') +
+    (state.multi ? '<span class="fewer-key">italic = fewer seasons</span>' : '');
+}
+
+// Which numbers sit beside the values and over which rows: the legend and the margin note's rank key say the same.
+function legendWording() {
   const everyone = state.multi ? 'all players in the selected seasons' : 'all players this season';
   const overAllPlayers = state.compare || state.filters.search.trim() !== '';
-  const scope = overAllPlayers ? `${everyone} (${state.compare ? 'compare view' : 'name search'})` : 'rows shown';
-  const percentile = state.rankMode === 'percentile';
-  const labels = percentile ? ['90+', '70\u201389', '30\u201369', '10\u201329', '0\u20139'] : ['top', 'upper', 'middle', 'lower', 'bottom'];
-  $('legend').innerHTML = `<em>${percentile ? 'Percentile' : 'Rank'}</em><span class="legend-scope${overAllPlayers ? '' : ' is-usual'}">among ${scope}:</span>` +
-    labels.map((label, index) => `<span class="rank r${index + 1}">${label}</span>`).join('') +
-    (state.multi ? '<span class="fewer-key">italic = fewer seasons</span>' : '');
+  return {
+    modeName: state.rankMode === 'percentile' ? 'Percentile' : 'Rank',
+    scope: overAllPlayers ? `${everyone} (${state.compare ? 'compare view' : 'name search'})` : 'rows shown',
+    overAllPlayers,
+  };
+}
+
+// On a computer the legend is the table's key on the caption line; on a phone it keeps its own line under the filter fields.
+function placeLegend() {
+  (phone.matches ? $('filters') : $('caption')).append($('legend'));
+}
+
+// The margin note replaces the legend while the window leaves room for it (desktop only; the table block's width is already set).
+// It is written again whenever the table is, so it keeps its scroll position unless the sorted column changed.
+function renderMarginNote() {
+  const note = $('margin-note');
+  const spareRoom = marginNoteSpareRoom($('table-block'));
+  const shown = view !== null && !phone.matches && spareRoom >= 0;
+  note.hidden = !shown;
+  $('table-block').classList.toggle('has-margin-note', shown);
+  if (!shown) {
+    swarmNote?.hide();   // not set up yet when the site data itself failed to load
+    return;
+  }
+  note.style.marginLeft = `${marginNoteOffset(spareRoom)}px`;
+  const key = state.sort.key;
+  const column = columnsByKey.get(key);
+  const entry = glossary.entries[key];
+  const { modeName, scope } = legendWording();
+  const scroller = $('margin-note-scroll');
+  const scrollTop = key === noteColumnKey ? scroller.scrollTop : 0;
+  noteColumnKey = key;
+  noteRankPool = new Set(rankPoolRows);
+  const swarm = swarmSection(column);
+  scroller.innerHTML = marginNoteHtml({
+    column,
+    entry,
+    link: entry.link ?? glossaryLink(key),
+    rankHeading: `${modeName}, among ${scope}`,
+    rankMode: state.rankMode,
+    swarm: swarm?.section ?? null,
+  });
+  scroller.scrollTop = scrollTop;
+  swarmNote.show(swarm?.layout ?? null);
+}
+
+// ---------- the swarm in the margin note ----------
+// The swarm is laid out over the season's default view (no filters), once per column and width, so a filter changes the dots' colors
+// and never their places.
+function defaultViewOf(seasonFile) {
+  if (!swarmCache.has(seasonFile)) swarmCache.set(seasonFile, { rows: filterRows(seasonFile, emptyFilters()), layouts: new Map() });
+  return swarmCache.get(seasonFile);
+}
+
+function swarmLayoutOf(column, width) {
+  const { rows, layouts } = defaultViewOf(season);
+  const id = `${column.key}@${width}`;
+  if (!layouts.has(id)) {
+    const values = season.cols[column.key];
+    const entries = rows.filter((row) => values[row] !== null).map((row) => ({ row, value: values[row] }));
+    layouts.set(id, entries.length ? layoutSwarm(entries, column.rank, width) : null);
+  }
+  return layouts.get(id);
+}
+
+// The league's published box for the season on screen. Single seasons only (the box files hold one box per season); the file is fetched
+// once, and the note is written again when it arrives.
+function seasonBoxOf(column) {
+  if (state.multi) return null;
+  const id = `${state.type}/${column.key}`;
+  if (!boxFiles.has(id)) {
+    boxFiles.set(id, null);   // "asked for": a failed or missing file simply leaves the swarm without its box
+    loadBoxes(state.type, column.key).then((boxes) => {
+      boxFiles.set(id, boxes);
+      if (season) renderMarginNote();   // not while another season is loading: the note then has no season to draw
+    }, () => {});
+  }
+  const boxes = boxFiles.get(id);
+  const index = boxes ? boxes.seasons.indexOf(state.season) : -1;
+  if (index < 0 || boxes.n[index] === 0) return null;
+  return { q1: boxes.q1[index], med: boxes.med[index], q3: boxes.q3[index], lo: boxes.lo[index], hi: boxes.hi[index] };
+}
+
+// Rows to point out with a ring: the players of the compare view, or the rows that match a name search.
+function ringedRows() {
+  if (state.compare) return rowsOfSelected(season, state.selected);
+  return state.filters.search.trim() ? new Set(shownRows) : new Set();
+}
+
+// What the note's swarm section needs: its layout (for the hover) and the section's content. Null for a column with nothing to draw.
+function swarmSection(column) {
+  if (column.format === 'text') return null;
+  const layout = swarmLayoutOf(column, Math.floor($('margin-note-scroll').clientWidth));
+  if (!layout) return null;
+  const rankTable = view.rankTables.get(column.key);   // none for a column with no better or worse
+  const ringed = ringedRows();
+  const box = seasonBoxOf(column);
+  const dotClass = (row) => {
+    const look = !noteRankPool.has(row) ? 'hidden' : rankTable ? `s${colorStep(rankTable, season.cols[column.key][row], state.rankMode)}` : 's0';
+    return ringed.has(row) ? `${look} ringed` : look;
+  };
+  const total = defaultViewOf(season).rows.length;
+  return {
+    layout,
+    section: {
+      headText: shownRows.length < total ? `${shownRows.length} of ${total} players shown` : `All ${total} players · one dot each`,
+      svgHtml: swarmHtml({ layout, column, box, dotClass, label: `${column.name}: one dot for each of the ${shownRows.length} rows shown, best at the top` }),
+      hasBox: box !== null,
+      hasHiddenRows: layout.dots.some((dot) => !noteRankPool.has(dot.row)),
+    },
+  };
+}
+
+// The value, name and rank the swarm's marker shows for a row (the same value and number as the row's cell in the table).
+function describeSwarmRow(row) {
+  const column = columnsByKey.get(state.sort.key);
+  const value = season.cols[column.key][row];
+  const rankTable = view.rankTables.get(column.key);
+  const ranked = rankTable && noteRankPool.has(row);
+  return {
+    valueText: formatValue(value, column),
+    name: season.cols.Player[row],
+    rank: ranked ? { number: shownNumber(rankTable, value, state.rankMode), step: colorStep(rankTable, value, state.rankMode) } : null,
+  };
+}
+
+// Marks the table row that belongs to the dot under the pointer (null removes the mark).
+function linkTableRow(row) {
+  $('grid').querySelector('tr.is-linked')?.classList.remove('is-linked');
+  if (row === null) return;
+  $('grid').querySelector(`[data-player="${season.id[row]}"]`)?.closest('tr').classList.add('is-linked');
+}
+
+function wireMarginNote() {
+  swarmNote = setUpSwarmNote({
+    scroller: $('margin-note-scroll'),
+    edgeTag: $('margin-note-tag'),
+    fade: $('margin-note-fade'),
+    grid: $('grid'),
+    host: {
+      rowOfTableRow: (tableRow) => season.id.indexOf(Number(tableRow.querySelector('[data-player]').dataset.player)),
+      describeRow: describeSwarmRow,
+      linkRow: linkTableRow,
+    },
+  });
 }
 
 // Names the columns of this tab that have no data for the season and are therefore left out (partly empty tabs only;
@@ -389,6 +547,7 @@ function showPanel(html) {
   $('table-wrap').hidden = true;
   $('state-panel').innerHTML = html;
   $('state-panel').hidden = false;
+  renderMarginNote();   // there is no sorted table to explain
 }
 
 // Multi loading or load error: the table on screen is dimmed and a message sits on top of it.
@@ -444,12 +603,27 @@ function renderTable(tab) {
   // final spacing and widths, instead of once with the old ones and again with the new.
   $('state-panel').hidden = true;
   $('table-wrap').hidden = false;
-  const plan = planColumns($('table-wrap'), $('table-wrap').parentElement, view, phone.matches);
+  const plan = planTable();
   const { hasBanner, html } = tableHtml(view);
   $('grid').className = hasBanner ? 'has-group' : '';
   $('grid').innerHTML = html;
+  applyPlan(plan);
+}
+
+// Plans the columns of the table on screen. The block is only as wide as the table it held last, so it first gets its full room
+// back: the table may fill the whole window, whatever its width was before.
+function planTable() {
+  $('table-block').style.removeProperty('--table-width');
+  return planColumns($('table-wrap'), $('table-wrap').parentElement, view, phone.matches);
+}
+
+// Writes a plan into the table, then makes the block as wide as the table box (css/site.css sets the 900px minimum). Columns that fill
+// the window leave the block at the window's width. The margin note depends on both the sort and the room, so it is redone here.
+function applyPlan(plan) {
   applyColumns($('grid'), $('table-wrap'), plan);
+  if (plan.boxWidth !== null) $('table-block').style.setProperty('--table-width', `${plan.boxWidth}px`);
   lastFit = plan.decision;
+  renderMarginNote();
 }
 
 // Keeps the sort if its column is still on screen, otherwise sorts by the tab's first shown stat column (MP when the
@@ -463,9 +637,7 @@ function ensureSortColumn(columns, shownStatKeys) {
 // After a resize or when the web font arrives: measure the table on screen again.
 function fitCurrentTable() {
   if (!view) return;
-  const plan = planColumns($('table-wrap'), $('table-wrap').parentElement, view, phone.matches);
-  applyColumns($('grid'), $('table-wrap'), plan);
-  lastFit = plan.decision;
+  applyPlan(planTable());
 }
 
 function renderPicker() {
@@ -947,6 +1119,7 @@ async function start() {
   wireSeasonList();
   wirePicker();
   wireTable();
+  wireMarginNote();
   playerTile = setUpPlayerTile({
     manifest,
     columnsByKey,
@@ -965,6 +1138,8 @@ async function start() {
     pickColumns,
   });
   installTestHook();
+  placeLegend();
+  phone.addEventListener('change', placeLegend);
   setFiltersOpen(false);
   syncRankModeControls();
 

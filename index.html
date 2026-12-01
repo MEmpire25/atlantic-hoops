@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Atlantic Hoops | Player stats</title>
+<meta name="description" content="NBA data, built with passion, from the other side of the Atlantic.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Atlantic Hoops | Player stats">
+<meta property="og:description" content="NBA data, built with passion, from the other side of the Atlantic.">
+<meta property="og:url" content="https://atlantichoops.app/">
+<meta property="og:image" content="https://atlantichoops.app/icons/share-card-v1.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Atlantic Hoops: a large AH monogram cropped off the right edge above a double rule with a line-drawn basketball, beside the wordmark and the line: NBA data, built with passion, from the other side of the Atlantic">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site icon (browser tab, phone home screen) and app-like launch from the home screen -->
 <link rel="icon" href="icons/favicon-16-v2.png" sizes="16x16" type="image/png">
 <link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32" type="image/png">
@@ -18,10 +28,10 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=c98423371a">
-<link rel="stylesheet" href="css/site.css?v=c98423371a">
-<link rel="stylesheet" href="css/player-tile.css?v=c98423371a">
-<script src="js/theme.js?v=c98423371a"></script>
+<link rel="stylesheet" href="css/tokens.css?v=fc16d480f5">
+<link rel="stylesheet" href="css/site.css?v=fc16d480f5">
+<link rel="stylesheet" href="css/player-tile.css?v=fc16d480f5">
+<script src="js/theme.js?v=fc16d480f5"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -46,6 +56,8 @@
   <button type="button" class="filters-btn" id="filters-btn" aria-expanded="false" aria-controls="filters">Filters</button>
 </div>
 
+<!-- The table block: the control row, caption, filter bar and table frame share one width (as wide as the table, at least 900px on a computer). -->
+<div class="table-block" id="table-block">
 <section class="toolbar" id="toolbar" aria-label="Season and view">
   <div class="fld"><div class="lbl-row"><span id="label-type">Season type</span>
       <button type="button" role="switch" id="multi-switch" class="mini-switch" aria-checked="false" aria-label="Multi seasons" data-tip="Multi: combine several seasons into one table of averages." data-tip-href="glossary.html#multi-mode"><span aria-hidden="true">Multi</span><span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span></button>
@@ -89,7 +101,7 @@
 
 <div id="chips" class="chips" aria-label="Active filters"></div>
 
-<div class="caption">
+<div class="caption" id="caption">
   <h1 id="caption-title"></h1>
   <p id="deck" aria-live="polite"></p>
 </div>
@@ -98,7 +110,8 @@
 <div id="selection-note" class="notice" role="status" hidden></div>
 <p id="multi-note" class="multi-note" hidden></p>
 
-<!-- The filter bar: on a phone it stays hidden until Filters is pressed; the legend below it is always shown. -->
+<!-- The filter bar: on a phone it stays hidden until Filters is pressed; the legend below it is always shown. On a computer main.js moves the
+     legend to the caption line (or the margin note replaces it). -->
 <section class="filters" id="filters" aria-label="Filters">
   <div class="filter-field" data-filter="search"><label for="f-q">Player</label><input id="f-q" type="search" placeholder="Search name" autocomplete="off"><button type="button" class="clear-x" data-clear="search" aria-label="Clear Player filter">&times;</button></div>
   <div class="filter-field" data-filter="pos"><label for="f-pos">Pos</label><select id="f-pos"></select><button type="button" class="clear-x" data-clear="pos" aria-label="Clear Pos filter">&times;</button></div>
@@ -120,7 +133,14 @@
     <div id="state-panel" hidden></div>
     <div class="stamp"><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app</span><span class="stamp-state" id="stamp-state"></span></div>
   </div>
+  <!-- The margin note: computers only, and only while the window leaves room right of the block (main.js decides; it follows the sort). -->
+  <aside id="margin-note" class="margin-note" aria-label="About the sorted column" hidden>
+    <div id="margin-note-scroll" class="mn-scroll quiet-box"></div>
+    <div id="margin-note-fade" class="mn-fade" aria-hidden="true"></div>
+    <div id="margin-note-tag" class="mn-tag" aria-hidden="true" hidden></div>
+  </aside>
   <div id="overlay" class="overlay" role="status" hidden></div>
+</div>
 </div>
 </div>
 
@@ -189,7 +209,7 @@
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/masthead.js?v=c98423371a"></script>
-<script type="module" src="js/main.js?v=c98423371a"></script>
+<script type="module" src="js/masthead.js?v=fc16d480f5"></script>
+<script type="module" src="js/main.js?v=fc16d480f5"></script>
 </body>
 </html>
