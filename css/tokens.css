@@ -85,7 +85,8 @@ html[data-theme="light"] {
   --update-line-tracking-phone: .1em;
   --fs-owner-line: 13px;    /* the owner's line, right of the update line */
   --fs-nav-phone: 12.5px;
-  --fs-panel-title: 15px;
+  --fs-panel-title: 15px;   /* the title of an empty, error or no-result panel, in the serif */
+  --panel-title-weight: 400;
   --fs-body: 13px;
   --fs-phone-control: 14px;
   --fs-note: 12px;          /* notices, chips, count line */

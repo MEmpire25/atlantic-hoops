@@ -470,7 +470,7 @@ body.percentile-mode .legend .rank { height: auto; margin-left: var(--chip-pad-l
 
 /* ---------- states ---------- */
 .panel-msg { margin: 0 var(--gutter); padding: 44px 16px; text-align: center; border: 1px dashed var(--ctl); border-radius: var(--radius); color: var(--text2); }
-.panel-msg h2, .panel-msg h3 { margin: 0 0 6px; font-size: var(--fs-panel-title); color: var(--text); }
+.panel-msg h2, .panel-msg h3 { margin: 0 0 6px; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-panel-title); font-weight: var(--panel-title-weight); color: var(--text); }
 .panel-msg.is-error { border-color: var(--r5); }
 .panel-msg.is-error h2 { color: var(--r5); }
 .skeleton { margin: 0 var(--gutter); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
