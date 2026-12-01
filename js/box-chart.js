@@ -16,9 +16,9 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=036df8da73';
-import { escapeHtml } from './text.js?v=036df8da73';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=036df8da73';
+import { formatValue } from './format.js?v=fd25917034';
+import { escapeHtml } from './text.js?v=fd25917034';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=fd25917034';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -344,12 +344,13 @@ function glossaryCentersOnZero(entry) {
 }
 
 // The sentence under the chart's title. `glossaryEntry` is the column's entry in the glossary file. The last clause is left
-// out for a column without a rank direction, which has no number under its values.
-export function chartSubtitle({ playerName, column, glossaryEntry, mode }) {
+// out for a column without a rank direction, which has no rank number by its values. On a phone the chart runs in rows and the
+// number sits to the right of the value instead of under it.
+export function chartSubtitle({ playerName, column, glossaryEntry, mode, phone }) {
   const league = `Each box is every player above the minutes floor that season${glossaryCentersOnZero(glossaryEntry) ? '; 0 is league average' : ''}.`;
   const line = `The orange line is ${escapeHtml(playerName)}`;
   if (column.rank === 'none') return `${league} ${line}.`;
-  return `${league} ${line}; the number under each value is the player's ${mode === 'percentile' ? 'percentile' : 'rank'} that season.`;
+  return `${league} ${line}; the number ${phone ? 'next to' : 'under'} each value is the player's ${mode === 'percentile' ? 'percentile' : 'rank'} that season.`;
 }
 
 function keyIcon(shapes) {

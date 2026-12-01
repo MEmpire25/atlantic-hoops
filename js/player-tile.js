@@ -9,21 +9,21 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=036df8da73';
-import { findTab } from './columns.js?v=036df8da73';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=036df8da73';
-import { pickerHtml, pickerLabel } from './picker.js?v=036df8da73';
-import { naturalSortDirection, sortRows } from './sorting.js?v=036df8da73';
-import { playerCellRanking } from './ranks.js?v=036df8da73';
-import { escapeHtml } from './text.js?v=036df8da73';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=036df8da73';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=036df8da73';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=036df8da73';
-import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=036df8da73';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=036df8da73';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=036df8da73';
-import { setUpTooltip } from './tooltip.js?v=036df8da73';
-import { playerStampText } from './stamp.js?v=036df8da73';
+import { loadPlayer, loadBoxes } from './data.js?v=fd25917034';
+import { findTab } from './columns.js?v=fd25917034';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=fd25917034';
+import { pickerHtml, pickerLabel } from './picker.js?v=fd25917034';
+import { naturalSortDirection, sortRows } from './sorting.js?v=fd25917034';
+import { playerCellRanking } from './ranks.js?v=fd25917034';
+import { escapeHtml } from './text.js?v=fd25917034';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=fd25917034';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=fd25917034';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=fd25917034';
+import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=fd25917034';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=fd25917034';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=fd25917034';
+import { setUpTooltip } from './tooltip.js?v=fd25917034';
+import { playerStampText } from './stamp.js?v=fd25917034';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
@@ -375,7 +375,7 @@ export function setUpPlayerTile(host) {
       setShortHeader(isShortWindow());
       return;
     }
-    const subtitle = chartSubtitle({ playerName: $('tile-name').textContent, column, glossaryEntry: host.glossary.entries[column.key], mode: host.rankMode() });
+    const subtitle = chartSubtitle({ playerName: $('tile-name').textContent, column, glossaryEntry: host.glossary.entries[column.key], mode: host.rankMode(), phone: host.isPhone() });
     $('tile-chart').innerHTML = `<div class="c-head"><h3>${escapeHtml(column.name)}, season by season</h3>` +
       `<p class="c-sub">${subtitle}</p>` +
       '<button type="button" class="btn c-hide" data-hide-chart>Hide chart</button></div>' +
