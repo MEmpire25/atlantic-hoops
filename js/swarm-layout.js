@@ -19,16 +19,23 @@ const FLOAT_SLACK = 1e-9;
 const MOVE_DOWN_STEP = 2;             // how far a dot that does not fit moves down at a time, in pixels (a coarse step keeps the layout quick)
 
 // The nearest free place on the spine's line for a dot at `y`: the spine itself, or a spot just touching a neighbour on either side.
+// "Nearest" is the smallest distance from the spine, the left spot first when two are equally near.
 function nearestFreeX(y, neighbours) {
-  const candidates = [0];
-  for (const neighbour of neighbours) {
-    const reach = Math.sqrt(DOT_PITCH * DOT_PITCH - (y - neighbour.y) ** 2);
-    candidates.push(neighbour.x + reach, neighbour.x - reach);
-  }
-  candidates.sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
   // The slack keeps a spot that exactly touches a neighbour from being refused because of rounding.
   const isFree = (x) => neighbours.every((neighbour) => (neighbour.x - x) ** 2 + (y - neighbour.y) ** 2 >= DOT_PITCH * DOT_PITCH - FLOAT_SLACK);
-  return candidates.find(isFree) ?? 0;
+  if (isFree(0)) return 0;
+  // Only a spot nearer than the best found so far is worth testing: most spots are never tested, and nothing is sorted.
+  let best = null;
+  const consider = (x) => {
+    const nearer = best === null || Math.abs(x) < Math.abs(best) || (Math.abs(x) === Math.abs(best) && x < best);
+    if (nearer && isFree(x)) best = x;
+  };
+  for (const neighbour of neighbours) {
+    const reach = Math.sqrt(DOT_PITCH * DOT_PITCH - (y - neighbour.y) ** 2);
+    consider(neighbour.x + reach);
+    consider(neighbour.x - reach);
+  }
+  return best ?? 0;
 }
 
 // Greedy placement: dots are taken from the top; each goes to the free spot nearest the spine, and only has to avoid the dots less than
@@ -79,12 +86,24 @@ export function layoutSwarm(entries, direction, width) {
     return { dots, yOf, fits: placeSideways(dots, laneRoom, mayMoveDown) <= laneRoom };
   };
 
+  // Dots with exactly equal values share one y, so a group larger than one row of the lane can hold (dots at least one pitch apart)
+  // never fits at any height below the last. Starting there skips the 56 heights that would each fail.
+  const groupSizes = new Map();
+  for (const value of values) groupSizes.set(value, (groupSizes.get(value) ?? 0) + 1);
+  const mostDotsInOneRow = Math.floor(2 * laneRoom / DOT_PITCH) + 1;
+  let plotHeight = Math.max(...groupSizes.values()) > mostDotsInOneRow ? PLOT_HEIGHT_LAST : PLOT_HEIGHT_FIRST;
+
   // The smallest plot height at which the widest row fits. Every step is tried in order: it is quick, because a height that does not fit is
   // given up on at its first dot that sticks out, and a shortcut such as halving could settle on a taller plot than needed (a taller plot
   // does not always fit where a shorter one did).
-  let plotHeight = PLOT_HEIGHT_FIRST;
-  while (plotHeight < PLOT_HEIGHT_LAST && !drawAt(plotHeight, false).fits) plotHeight += PLOT_HEIGHT_STEP;
-  const { dots, yOf } = drawAt(plotHeight, true);   // dots move down only when even the last height did not fit
+  let fitted = null;
+  while (!fitted && plotHeight < PLOT_HEIGHT_LAST) {
+    const attempt = drawAt(plotHeight, false);
+    if (attempt.fits) fitted = attempt;
+    else plotHeight += PLOT_HEIGHT_STEP;
+  }
+  // A height that fitted without moving any dot down is the final layout as it is. Dots move down only when even the last height did not fit.
+  const { dots, yOf } = fitted ?? drawAt(plotHeight, true);
 
   const lowestDotY = Math.max(plotHeight + AIR_ABOVE, ...dots.map((dot) => dot.y));   // a dot that moved down may end below the plot
   return { dots, spineX: LANE_LEFT + (width - LANE_LEFT) / 2, plotHeight, height: Math.ceil(lowestDotY) + AIR_BELOW, yOf, min, max, width };
