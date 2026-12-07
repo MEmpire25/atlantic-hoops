@@ -475,6 +475,54 @@ html[data-theme="light"] {
   --glossary-linked-pad: 10px;         /* the highlighted entry's fill reaches this far beyond its text */
 }
 
+/* ---------- about page ---------- */
+:root {
+  --fs-hello: 112px;                   /* the big italic "Hello" */
+  --fs-hello-phone: 76px;
+  --hello-tracking: -.025em;
+  --hello-line: .86;
+  --hello-margin-bottom: 26px;
+  --hello-margin-bottom-phone: 18px;
+  --hello-ink-shift: .04em;            /* measured: at this shift the italic H's leftmost ink meets the text's left edge */
+  --fs-about-text: 19px;               /* the owner's note, in the serif */
+  --fs-about-text-phone: 17px;
+  --about-text-line: 1.55;
+  --about-measure: 34em;               /* about 65 characters a line */
+  --about-paragraph-gap: .75em;
+  --about-column-max: 620px;           /* the note's column; the empty 190px column on its left is the glossary's index column */
+  --about-column-max-narrow: 660px;    /* 641-899px: one column */
+  --about-pad: 40px var(--gutter) 72px;
+  --about-pad-phone: 26px var(--gutter) 48px;
+  --fs-social: 18px;                   /* the handles, signed under the note like a letter's signature */
+  --fs-social-phone: 16px;
+  --social-gap: 6px 16px;
+  --social-margin-top: 22px;
+  --social-icon-size: 15px;
+  --social-icon-gap: 7px;
+  --social-underline-offset: 4px;
+  --social-tap-height: 28px;
+  --pause-pad: clamp(96px, 17vh, 168px);   /* above and below the logo: the box stays below the first screen */
+  --pause-pad-phone: 80px;
+  --pause-logo-width: 132px;           /* the mark is 424:300, so 132 x 93 */
+  --pause-logo-width-phone: 104px;
+  --tip-width: 30rem;
+  --tip-pad: 16px 18px 18px;
+  --tip-pad-phone: 14px 14px 16px;
+  --fs-tip: 15.5px;
+  --tip-line: 1.5;
+  --tip-text-gap: 14px;
+  --tip-row-gap: 6px;                  /* between the button and the "Opens ko-fi.com" line under it */
+  --fs-tip-small: 11px;                /* "Opens ko-fi.com" under the button */
+  --tip-button-pad-x: 12px;
+  --tip-button-pad-x-phone: 14px;
+  --tip-button-weight: 500;
+  --fs-tip-button: 12.5px;
+  /* phone header below 430px: the wordmark and the theme button on row 1, the links on row 2 */
+  --nav-row-top-narrow: 9px;
+  --nav-gap-narrow: 18px;
+  --fs-nav-narrow: 13px;
+}
+
 /* ---------- markers: where you are ---------- */
 :root {
   --marker-thickness: 2px;  /* the accent line on the current tab and under the sorted column's header */

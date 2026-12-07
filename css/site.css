@@ -689,3 +689,14 @@ td[data-tip] { cursor: help; }
   .sp-foot .link-btn { padding: 12px 8px; font-size: var(--fs-phone-control); }
   .picker-pop { z-index: 40; }
 }
+
+/* ---------- narrow phones: below 430px the masthead has two rows on purpose ---------- */
+/* Four links and the theme button do not fit beside the wordmark below this width, so instead of letting the navigation wrap by luck,
+   every page gets the same header: the wordmark on row 1 with the theme button pinned top-right, the links on row 2 from the wordmark's
+   left edge. The button stays inside the nav in the markup, so the keyboard order is unchanged. */
+@media (max-width: 429px) {
+  .top { position: relative; }
+  .flag { display: block; }
+  .top nav { margin: var(--nav-row-top-narrow) 0 0; gap: var(--nav-gap-narrow); font-size: var(--fs-nav-narrow); }
+  .theme-btn { position: absolute; top: var(--masthead-pad-top-phone); right: var(--gutter); }
+}

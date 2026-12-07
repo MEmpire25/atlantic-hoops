@@ -3,7 +3,6 @@
 
 // Short tag shown under a credited column's header. The full source name is in the tag's tooltip, the header tooltip and the glossary.
 const SOURCE_TAGS = {
-  'Cleaning the Glass': 'CTG',
   'Ben Taylor (Thinking Basketball)': 'BT',
 };
 

@@ -1,0 +1,47 @@
+/* The About page: a letter. One reading column on the glossary's content line, the handles as its signature, a pause with only
+   the logo, then the tip box. Colors and sizes come from tokens.css (the "about page" section). Loaded after site.css. */
+
+.about { display: grid; grid-template-columns: var(--glossary-index-width) minmax(0, var(--about-column-max)); column-gap: var(--glossary-columns-gap); padding: var(--about-pad); }
+.about > * { grid-column: 2; }   /* column 1 stays empty, like the glossary's index column, so both pages share a left edge */
+
+.hello { margin: 0 0 var(--hello-margin-bottom) var(--hello-ink-shift); font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--fs-hello); line-height: var(--hello-line); letter-spacing: var(--hello-tracking); }   /* the shift lines the italic H's ink up with the text's left edge */
+.note p { margin: 0 0 var(--about-paragraph-gap); max-width: var(--about-measure); font-family: var(--font-serif); font-size: var(--fs-about-text); line-height: var(--about-text-line); }
+.note p:last-child { margin-bottom: 0; }
+
+/* The handles: an em dash, then the two links, in the serif italic like a signature. */
+.social { display: flex; flex-wrap: wrap; align-items: center; gap: var(--social-gap); margin: var(--social-margin-top) 0 0; padding: 0; list-style: none; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-social); }
+.social::before { content: "\2014"; color: var(--text2); }
+.social a { display: inline-flex; align-items: center; gap: var(--social-icon-gap); min-height: var(--social-tap-height); color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: var(--hairline); text-underline-offset: var(--social-underline-offset); }
+.social a:hover { text-decoration-color: var(--accent); }
+.social svg { flex: none; width: var(--social-icon-size); height: var(--social-icon-size); fill: var(--text2); }
+.social a:hover svg { fill: var(--text); }
+
+/* The pause: nothing but the logo, drawn in the theme's colors. */
+.pause { display: flex; justify-content: center; padding: var(--pause-pad) 0; }
+.mark { display: block; width: var(--pause-logo-width); height: auto; }
+.mark .letter-a { fill: var(--text); }
+.mark .letter-h { fill: var(--brand); }
+.mark .rules { fill: var(--rule); }
+.mark .ball { fill: none; stroke: var(--text); stroke-width: 5.632; stroke-linecap: round; }
+
+/* The tip box: the faintest frame on the site, no fill and no accent colour; the button is the ordinary .btn. Centred under the logo. */
+.tip { max-width: var(--tip-width); margin-inline: auto; padding: var(--tip-pad); border: 1px solid var(--line); border-radius: var(--radius); }
+.tip p { margin: 0 0 var(--tip-text-gap); font-family: var(--font-serif); font-size: var(--fs-tip); line-height: var(--tip-line); color: var(--text2); }
+.tip-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tip-row-gap); }   /* "Opens ko-fi.com" sits under the button */
+.tip .btn { display: inline-flex; align-items: center; padding: 0 var(--tip-button-pad-x); font-size: var(--fs-tip-button); font-weight: var(--tip-button-weight); text-decoration: none; }
+.tip small { font-size: var(--fs-tip-small); color: var(--text3); }
+
+@media (max-width: 899px) {
+  .about { display: block; max-width: var(--about-column-max-narrow); }
+}
+@media (max-width: 640px) {
+  .about { padding: var(--about-pad-phone); }
+  .hello { margin: 0 0 var(--hello-margin-bottom-phone) var(--hello-ink-shift); font-size: var(--fs-hello-phone); }
+  .note p { font-size: var(--fs-about-text-phone); }
+  .social { font-size: var(--fs-social-phone); }
+  .social a { min-height: var(--phone-control-height); }
+  .pause { padding: var(--pause-pad-phone) 0; }
+  .mark { width: var(--pause-logo-width-phone); }
+  .tip { padding: var(--tip-pad-phone); }
+  .tip .btn { height: var(--phone-control-height); padding: 0 var(--tip-button-pad-x-phone); font-size: var(--fs-phone-control); }
+}
