@@ -28,6 +28,11 @@ html[data-theme="dark"] {
   --scrim: rgba(10, 8, 6, .66);  /* dims the stats page behind the player tile */
   --headshot-glow-near: 57%;     /* how much of --headshot-glow the tight and the wide glow around a player's photo show */
   --headshot-glow-far: 29%;
+  /* A player card opened from a Best X row marks the seasons that made the window. The wash is the sorted lane's orange taken down 10%,
+     written as plain hex so no calc() is needed inside color-mix(). The edge is a faint bar plus a longer, softer gradient. */
+  --window-wash: #281F18;
+  --window-edge-bar: rgba(255, 148, 70, .55);
+  --window-edge-glow: rgba(255, 148, 70, .42);
 
   /* rank scale, best (1) to worst (5); r5 is also the error color */
   --r1: #67B3FF;
@@ -61,6 +66,9 @@ html[data-theme="light"] {
   --scrim: rgba(30, 26, 22, .5);
   --headshot-glow-near: 75%;     /* orange on newsprint is weaker than on ink, so the glow is stronger here */
   --headshot-glow-far: 44%;
+  --window-wash: #FFF1E7;
+  --window-edge-bar: rgba(255, 148, 70, .65);
+  --window-edge-glow: rgba(255, 148, 70, .55);
 
   --r1: #0D4FA8;
   --r2: #2F5F8C;
@@ -284,6 +292,14 @@ html[data-theme="light"] {
   --disabled-opacity: .45;        /* a disabled switch */
   --season-select-width: 92px;    /* the Season select's minimum width */
   --season-btn-width: 150px;      /* the Season button's minimum width in Multi mode */
+  --season-btn-width-phone: 112px; /* the same on a phone, where the label line now holds two switches and Season type must still share a row with Season */
+  --label-line-gap: 14px;         /* between the Season type label and the switches, and between the two switches (12px) */
+  --switch-group-gap: 12px;
+  --label-line-gap-phone: 10px;
+  --switch-group-gap-phone: 10px;
+  --stepper-button-width: 28px;   /* the Best X picker: the - and + buttons and the number between them */
+  --stepper-button-width-phone: 36px;
+  --stepper-value-width: 32px;
   --caret-size: 4px;              /* the triangle on selects and the Season button; it is 2 x this wide */
   --caret-inset: 7px;             /* its distance from the right edge of a select */
   --caret-gap: 8px;               /* between the Season button's label and its triangle */
@@ -424,6 +440,22 @@ html[data-theme="light"] {
   --chart-line-width: 1.6px;
   --chart-marker-edge: 1.4px;         /* the panel-coloured ring around a marker */
   --chart-halo-width: 3.5px;          /* the panel-coloured outline that keeps a label readable over the line and the boxes */
+  /* The Best X window on the card (css/player-tile.css, js/box-chart.js). Colours: --window-* and --accent above. */
+  --window-edge: inset 2px 0 0 var(--window-edge-bar), inset 28px 0 22px -16px var(--window-edge-glow);   /* on a window row's Season cell */
+  --window-swatch-edge: inset 2px 0 0 var(--window-edge-bar), inset 10px 0 8px -6px var(--window-edge-glow);   /* the kicker's mini row: the same edge, scaled */
+  --window-sorted-tint: 6%;           /* ball orange added to the wash where the sorted column's lane crosses a window row */
+  --window-sorted: color-mix(in oklab, var(--ball-orange) var(--window-sorted-tint), var(--window-wash));
+  --window-swatch-width: 18px;
+  --window-swatch-height: 11px;
+  --window-key-gap: 7px;              /* between the swatch and the kicker's words */
+  --window-axis-weight: 650;          /* the axis label of a counted season */
+  --bracket-width: 1.25px;            /* a little finer than the player's line, so it reads as a note and not as data */
+  --bracket-dot-width: 1.75px;        /* the dots over a skipped season */
+  --bracket-dots: 0 4;                /* dash pattern of those dots (with round caps) */
+  --fs-bracket-label: 10px;
+  --bracket-label-weight: 650;
+  --bracket-label-tracking: .09em;
+  --bracket-label-halo: 10px;         /* the panel-coloured outline that cuts the line around its label: 5px of line-free space each side */
 }
 
 /* ---------- glossary page ---------- */

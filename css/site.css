@@ -497,6 +497,16 @@ body.percentile-mode .legend .rank { height: auto; margin-left: var(--chip-pad-l
 .mini-switch[aria-checked="true"] .ms-knob { left: calc(var(--switch-track-width) - 2 * var(--switch-track-border) - var(--switch-knob) - var(--switch-knob-inset)); background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .ms-track, .ms-knob { transition: none; } }
 
+/* The Best X switch sits beside Multi's on the label line, and the X picker (a stepper: minus, the number, plus) takes the Season field's
+   place while Best X is on. At 3 or 10 the matching button is disabled. */
+.fld .lbl-row { gap: var(--label-line-gap); }
+.sw-group { display: flex; align-items: center; gap: var(--switch-group-gap); }
+.stepper { display: inline-flex; align-items: stretch; height: var(--control-height); border: 1px solid var(--ctl); border-radius: var(--radius); overflow: hidden; background: var(--control-fill); font-size: var(--fs-body); }
+.stepper button { width: var(--stepper-button-width); padding: 0; background: var(--control-fill); border: 0; color: var(--text2); font-size: 16px; line-height: 1; cursor: pointer; }
+.stepper button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.stepper button:disabled { color: var(--text3); cursor: not-allowed; opacity: var(--disabled-opacity); }
+.stepper output { display: grid; place-items: center; min-width: var(--stepper-value-width); border-inline: 1px solid var(--line); color: var(--text); font-weight: var(--pressed-weight); font-variant-numeric: tabular-nums; }
+
 /* Season button (Multi mode): a button that looks like the single-season select and opens the checklist. It wears the pressed look
    while the list is open (shared group above). */
 .season-wrap { position: relative; }
@@ -641,7 +651,11 @@ td[data-tip] { cursor: help; }
   .right-tools .btn { padding: 0 var(--tool-pad-x-phone); }
   .right-tools .seg button, .fld .seg button { padding: 0 var(--tool-pad-x-phone); }
   .fld .btn { padding: 0 var(--tool-pad-x-phone); }   /* the Multi season button: same narrow padding, so Season type and Season stay on one row */
-  .selbtn { gap: var(--caret-gap-phone); }
+  .selbtn { gap: var(--caret-gap-phone); min-width: var(--season-btn-width-phone); }
+  .stepper { height: var(--phone-control-height); }
+  .stepper button { width: var(--stepper-button-width-phone); }
+  .sw-group { gap: var(--switch-group-gap-phone); }
+  .fld .lbl-row { gap: var(--label-line-gap-phone); }
   /* Caption: no heading on a phone; the deck starts with the season and drops its "sorted by" part. */
   .caption { padding-top: var(--caption-pad-top-phone); }
   .caption h1, .deck-sort { display: none; }

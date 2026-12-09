@@ -7,23 +7,29 @@
 // browser's Back button (and a phone's back gesture) closes it and lands on the same table view; a link that already has
 // the parameter opens the page with the tile open. Nothing on the stats page changes while the tile is open.
 //
+// Opened from a row of the Best X table, the card also receives that player's window ({ type, x, seasons, skipped }: the season type, the
+// number of seasons, and the labels of the counted and of the skipped seasons, oldest first) and marks it: the counted rows of the table,
+// the bracket over them in the chart, and the kicker and legend that name it. The marking shows only while the card is on the window's
+// season type. Opened any other way, the card gets no window and nothing is marked.
+//
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=8ad34e44e9';
-import { findTab } from './columns.js?v=8ad34e44e9';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=8ad34e44e9';
-import { pickerHtml, pickerLabel } from './picker.js?v=8ad34e44e9';
-import { naturalSortDirection, sortRows } from './sorting.js?v=8ad34e44e9';
-import { playerCellRanking } from './ranks.js?v=8ad34e44e9';
-import { escapeHtml } from './text.js?v=8ad34e44e9';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=8ad34e44e9';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=8ad34e44e9';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=8ad34e44e9';
-import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=8ad34e44e9';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=8ad34e44e9';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=8ad34e44e9';
-import { setUpTooltip } from './tooltip.js?v=8ad34e44e9';
-import { playerStampText } from './stamp.js?v=8ad34e44e9';
+import { loadPlayer, loadBoxes } from './data.js?v=74051e1410';
+import { findTab } from './columns.js?v=74051e1410';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=74051e1410';
+import { pickerHtml, pickerLabel } from './picker.js?v=74051e1410';
+import { naturalSortDirection, sortRows } from './sorting.js?v=74051e1410';
+import { playerCellRanking } from './ranks.js?v=74051e1410';
+import { escapeHtml } from './text.js?v=74051e1410';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=74051e1410';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=74051e1410';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=74051e1410';
+import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=74051e1410';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=74051e1410';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=74051e1410';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=74051e1410';
+import { setUpTooltip } from './tooltip.js?v=74051e1410';
+import { playerStampText } from './stamp.js?v=74051e1410';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
@@ -51,6 +57,8 @@ export function setUpPlayerTile(host) {
   let status = 'closed';   // closed | loading | ready | not-found | error
   let player = null;       // the player file, once loaded
   let type = 'rs';
+  let bestXWindow = null;  // the window of the Best X row the card was opened from (see above), or null
+  let kickerFacts = { position: null, team: null, age: null };   // what the kicker shows besides its first words (see renderKicker)
   let tab = null;
   let sort = null;         // { key, direction }, or null = newest season first and no chart
   let trigger = null;      // the name link that opened the tile, to give focus back to
@@ -68,10 +76,10 @@ export function setUpPlayerTile(host) {
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
-  function open(entityId, linkElement) {
+  function open(entityId, linkElement, windowToMark = null) {
     trigger = linkElement;
     history.pushState({ tile: true }, '', urlWithPlayer(entityId));
-    show(String(entityId), linkElement?.textContent ?? null);
+    show(String(entityId), linkElement?.textContent ?? null, windowToMark);
   }
 
   // Closing goes back one history step when this page added the tile's entry; a page that was opened on a ?player= link has
@@ -89,11 +97,13 @@ export function setUpPlayerTile(host) {
   }
 
   // `name` is the player's name when the card is opened from the table, so the loading panel can use it; a link has only the id.
-  function show(id, name = null) {
+  // `windowToMark` comes only from a Best X row (see the top of this file).
+  function show(id, name = null, windowToMark = null) {
     if (id === openId) return;
     const wasClosed = openId === null;
     openId = id;
     nameFromTable = name;
+    bestXWindow = windowToMark;
     if (wasClosed) {
       pageTitle = document.title;
       type = host.type();
@@ -133,6 +143,7 @@ export function setUpPlayerTile(host) {
   function hide() {
     if (openId === null) return;
     openId = null;
+    bestXWindow = null;
     player = null;
     status = 'closed';
     chartTicket++;
@@ -153,6 +164,9 @@ export function setUpPlayerTile(host) {
     }
   }
 
+  // The Best X window to mark: only while the card shows the season type the window was found in.
+  const markedWindow = () => (bestXWindow?.type === type ? bestXWindow : null);
+
   // ---------- header block ----------
   // Rows of both season types, newest first; within a season the playoffs row counts as the later one.
   function rowsNewestFirst() {
@@ -169,12 +183,22 @@ export function setUpPlayerTile(host) {
   // "PLAYER CARD · PF · LAST TEAM PHI · AGE 42" (the capitals come from the stylesheet). A part the player has no value for is left
   // out, never printed blank. The age is shown only for a player in the current season: for anyone else it would be a past age.
   // "Last team" is spelled out on wide screens and dropped on phones (.kicker-long).
-  function kickerHtml(position, team, age) {
+  // Marking a Best X window, the kicker is only its name ("BEST 6 SEASONS · ’16–’22"), with a copy of a marked row in front of it
+  // that tells what the tinted rows are. The facts are kept so the kicker can be written again when the card changes season type,
+  // which changes whether the window is marked.
+  function renderKicker(position, team, age) {
+    kickerFacts = { position, team, age };
+    const marked = markedWindow();
+    $('tile-kicker').classList.toggle('has-window', Boolean(marked));
+    if (marked) {
+      $('tile-kicker').innerHTML = `<i class="window-swatch" aria-hidden="true"></i><span>${windowKickerHtml(marked.x, marked.seasons)}</span>`;
+      return;
+    }
     const parts = ['Player card'];
     if (position) parts.push(escapeHtml(position));
     if (team) parts.push(`<span class="kicker-long">Last team </span>${escapeHtml(team)}`);
     if (age !== null) parts.push(`Age ${escapeHtml(age)}`);
-    return parts.join(' · ');
+    $('tile-kicker').innerHTML = parts.join(' · ');
   }
 
   // "24 regular seasons and 19 playoff runs, 2003-04 to 2026-27." The counts are the seasons in the site's data. With no playoff
@@ -191,7 +215,7 @@ export function setUpPlayerTile(host) {
   function renderHeader() {
     const message = { loading: 'Loading…', 'not-found': 'Player not found', error: 'Could not load this player' }[status];
     $('tile-name').textContent = message ?? '';
-    $('tile-kicker').innerHTML = kickerHtml(null, null, null);
+    renderKicker(null, null, null);
     $('tile-deck').textContent = '';
     $('tile-copy').hidden = status !== 'ready';
     if (status !== 'ready') return;
@@ -205,7 +229,7 @@ export function setUpPlayerTile(host) {
     const ageNow = currentSeasonRow ? player[currentSeasonRow.seasonType].cols.Age[currentSeasonRow.index] : null;
     const seasonCount = (seasonType) => player[seasonType]?.seasons.length ?? 0;
     $('tile-name').textContent = latest('Player');
-    $('tile-kicker').innerHTML = kickerHtml(latest('Pos'), latest('Team'), ageNow);
+    renderKicker(latest('Pos'), latest('Team'), ageNow);
     $('tile-deck').textContent = deckText(seasonCount('rs'), seasonCount('po'), rows[rows.length - 1].season, rows[0].season);
     document.title = `${$('tile-name').textContent} – Atlantic Hoops`;
   }
@@ -290,9 +314,11 @@ export function setUpPlayerTile(host) {
 
     const seasonsAsRows = block.seasons.map((unused, index) => index);   // already newest first
     const rows = sort ? sortRows(seasonsAsRows, block, host.columnsByKey.get(sort.key), sort.direction) : seasonsAsRows;
+    const marked = markedWindow();
     tableView = {
       columns, infoKeys: new Set(infoKeys), season: block, rows, sort, rankMode: host.rankMode(), rankDigits: cardRankDigits(columns, block, rows, host.rankMode()),
       inProgressSeason: host.manifest.in_progress[type], bannerTitles: NO_GROUP_TITLES, glossary: headerGlossary,
+      windowSeasons: marked ? new Set(marked.seasons) : null,
     };
     $('tile-grid').innerHTML = playerTableHtml(tableView);
     fitTable();
@@ -340,6 +366,11 @@ export function setUpPlayerTile(host) {
   // row of his (below the minutes floor) keep the league box and get no marker.
   function chartEntries(column, boxes) {
     const block = player[type];
+    const marked = markedWindow();
+    const windowPartOf = (season) => {
+      if (marked?.seasons.includes(season)) return 'counted';
+      return marked?.skipped.includes(season) ? 'skipped' : null;
+    };
     const seasons = host.manifest.seasons[type];   // newest first
     const newest = seasons.indexOf(block.seasons[0]);
     const oldest = seasons.indexOf(block.seasons[block.seasons.length - 1]);
@@ -353,6 +384,7 @@ export function setUpPlayerTile(host) {
         live: season === host.manifest.in_progress[type],
         box: boxAt(boxes, boxIndex),
         hasRow: rowIndex >= 0,
+        windowPart: windowPartOf(season),
         marker: value === null ? null : { value, rank: ranking?.rank ?? null, percentile: ranking?.percentile ?? null, number: ranking?.number ?? null, step: ranking?.step ?? null },
       };
     });
@@ -398,7 +430,9 @@ export function setUpPlayerTile(host) {
       noRank: column.rank === 'none',
       noLeagueSeasons: withoutLeagueData > 0 ? { count: withoutLeagueData, of: entries.length } : null,
     });
-    const drawn = phone ? drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone }) : drawChartInRoom(entries, column);
+    const marked = markedWindow();
+    const bracketLabel = marked ? windowBracketLabels(marked.x, marked.seasons) : null;
+    const drawn = phone ? drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone, bracketLabel }) : drawChartInRoom(entries, column, bracketLabel);
     drawnChartLayout = chartLayout(phone);
     if (!drawn) {
       $('tile-plot').innerHTML = `<div class="panel-msg"><h3>No league data for this column</h3><div>None of ${escapeHtml($('tile-name').textContent)}'s ${SEASON_TYPE_NAME[type]} seasons has data for ${escapeHtml(column.name)}.</div></div>`;
@@ -410,13 +444,16 @@ export function setUpPlayerTile(host) {
 
   // Draws the standing boxes as tall as the card body allows: what is left under the table, the title and the subtitle, and above the
   // key. Never under MIN_CHART_HEIGHT; when the room is smaller the body scrolls. Where the room is under COMFORTABLE_CHART_HEIGHT the
-  // header gives up height first, by changing to its short form.
-  function drawChartInRoom(entries, column) {
-    const draw = (height) => drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone: false, height });
+  // header gives up height first, by changing to its short form. A Best X bracket's band sits on top of those heights: the room left for
+  // the boxes is the body's room less the band.
+  function drawChartInRoom(entries, column, bracketLabel) {
+    const draw = (height) => drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone: false, height, bracketLabel });
+    const bandHeight = bracketLabel ? BRACKET_BAND : 0;
+    const roomForBoxes = () => roomForChart(MIN_CHART_HEIGHT + bandHeight) - bandHeight;
     setShortHeader(isShortWindow());
     if (!draw(MIN_CHART_HEIGHT)) return false;   // a first drawing at the floor shows how much of the body the rest of the card uses
-    if (roomForChart(MIN_CHART_HEIGHT) < COMFORTABLE_CHART_HEIGHT) setShortHeader(true);
-    draw(Math.max(MIN_CHART_HEIGHT, roomForChart(MIN_CHART_HEIGHT)));
+    if (roomForBoxes() < COMFORTABLE_CHART_HEIGHT) setShortHeader(true);
+    draw(Math.max(MIN_CHART_HEIGHT, roomForBoxes()));
     return true;
   }
 
@@ -468,6 +505,7 @@ export function setUpPlayerTile(host) {
 
   // Everything below the header, after any choice in the tile.
   function refresh() {
+    renderKicker(kickerFacts.position, kickerFacts.team, kickerFacts.age);
     renderControls();
     renderStamp();
     renderTable();

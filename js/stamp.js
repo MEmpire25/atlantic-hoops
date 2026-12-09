@@ -1,8 +1,8 @@
 // The stamp bar under the stats table and at the bottom of the player card: it says what the table on screen shows, so a screenshot of it
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made.
-import { ageRangeText } from './filters.js?v=8ad34e44e9';
-import { seasonAndTypeText } from './caption.js?v=8ad34e44e9';
+import { ageRangeText } from './filters.js?v=74051e1410';
+import { seasonAndTypeText } from './caption.js?v=74051e1410';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 
@@ -23,12 +23,14 @@ function filterParts(filters, multi) {
   return parts;
 }
 
-// The right-hand text of the stamp bar, as plain text. `s`: tabName, seasonLabel (one season, or Multi's span or "N seasons"),
-// typeName, multi, seasonCount, filters, floor (the data's minutes floor: the minimum when no Min MP filter is set), compare,
-// comparedCount (null until the table is ready), dataDate.
+// The right-hand text of the stamp bar, as plain text. `s`: tabName, seasonLabel (one season, Multi's span or "N seasons", or "Best 5 seasons"),
+// typeName, multi (seasons are combined), windowSize (Best X only, else null), seasonCount, filters, floor (the data's minutes floor:
+// the minimum when no Min MP filter is set; null when there is none to name), compare, comparedCount (null until the table is ready), dataDate.
 export function stampText(s) {
   const parts = [s.tabName];
-  if (s.multi) {
+  if (s.windowSize) {
+    parts.push(s.seasonLabel, s.typeName);   // "Impact · Best 5 seasons · Regular Season"
+  } else if (s.multi) {
     parts.push(`Multi ${seasonAndTypeText(s.seasonLabel, s.typeName)}`);
     if (!s.seasonLabel.endsWith('seasons')) parts.push(plural(s.seasonCount, 'season'));   // a "3 seasons" label already says it
   } else {
@@ -37,7 +39,7 @@ export function stampText(s) {
   if (s.compare) parts.push(s.comparedCount === null ? 'compare view' : `${plural(s.comparedCount, 'player')} compared`);
   parts.push(...filterParts(s.filters, s.multi));
   // In the compare view the data's own floor is not worth a mention: the players were picked, not filtered.
-  if (s.filters.minMp !== null || !s.compare) parts.push(`min ${s.filters.minMp ?? s.floor} MP${s.multi ? ' in total' : ''}`);
+  if (s.filters.minMp !== null || (!s.compare && s.floor !== null)) parts.push(`min ${s.filters.minMp ?? s.floor} MP${s.multi ? ' in total' : ''}`);
   parts.push(updatedText(s.dataDate));
   return parts.join(' · ');
 }

@@ -118,6 +118,7 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
 .c-key svg { width: var(--chart-key-icon); height: var(--chart-key-icon); flex: none; }
 .chart text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 .chart .ax { fill: var(--text3); font-size: var(--fs-chart-axis); }
+.chart .ax.counted { fill: var(--text); font-weight: var(--window-axis-weight); }   /* before .now: the season in progress stays accent */
 .chart .ax.now { fill: var(--accent); }
 .chart .live { fill: var(--accent); font-size: var(--fs-chart-live); font-weight: 700; }
 .chart .gap { fill: var(--text3); font-size: var(--fs-chart-gap); }
@@ -148,6 +149,26 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
 /* rows (phone): the axis line stays at the top of the rows */
 .ch-axis { position: sticky; top: 0; z-index: 2; background: var(--bg); }
 .ch-scroll svg { display: block; max-width: 100%; }
+
+/* ---------- Best X window (a card opened from a Best X row) ---------- */
+/* Table: every cell of a counted season has the wash, and its Season cell the faint bar with a longer gradient. Where the sorted column's
+   lane crosses such a row it is the wash plus a little more orange. A hovered row takes the hover fill, as every row does. */
+.tile tbody tr.in-window > :is(th, td) { background: var(--window-wash); }
+.tile tbody tr.in-window > td.is-sorted { background: var(--window-sorted); }
+.tile tbody tr.in-window > th.season-col { box-shadow: var(--window-edge); }
+.tile tbody tr.in-window:hover > :is(th, td) { background: var(--hover); }
+.kicker-window { color: var(--accent); }
+/* In front of the kicker: a small copy of a marked row, without a blur. The text's line box is centred on the caps (Inter's ascent and
+   descent put the middle of the line at the middle of the capital letters), so centring the flex row centres the swatch on them. */
+.tile-kicker.has-window { display: flex; align-items: center; gap: var(--window-key-gap); }
+.window-swatch { display: inline-block; width: var(--window-swatch-width); height: var(--window-swatch-height); background: var(--window-wash); box-shadow: var(--window-swatch-edge); border: 1px solid var(--row-line-fifth); }
+/* Chart bracket: a note over the data, so it takes no pointer events. Its label has an outline in the card's colour that cuts the line around it. */
+.chart .bracket { pointer-events: none; }
+.chart .bracket-line { fill: none; stroke: var(--accent); stroke-width: var(--bracket-width); stroke-linecap: square; }
+.chart .bracket-dots { fill: none; stroke: var(--accent); stroke-width: var(--bracket-dot-width); stroke-dasharray: var(--bracket-dots); stroke-linecap: round; }
+.chart .bracket-label { fill: var(--accent); font-size: var(--fs-bracket-label); font-weight: var(--bracket-label-weight); letter-spacing: var(--bracket-label-tracking);
+  paint-order: stroke; stroke: var(--panel); stroke-width: var(--bracket-label-halo); stroke-linejoin: round; }
+.chart .bracket-label.on-rows { stroke: none; }   /* beside its line, not set into it: no outline to cut anything */
 
 /* ---------- short windows ---------- */
 @media (max-height: 700px) {

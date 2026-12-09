@@ -12,14 +12,15 @@
 //   rankMode:         'rank' or 'percentile': which number sits beside each value,
 //   rankDigits:       Map key -> digits of the widest number the column shows (see cardRankDigits),
 //   inProgressSeason: label of the season still being played, or null,
+//   windowSeasons:    Set of the season labels of a Best X window to mark, or null (the card was not opened from a Best X row),
 //   bannerTitles:     Map key -> banner title; empty, the card has no banners (groupStartKeys still asks),
 //   glossary:         the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=8ad34e44e9';
-import { formatValue } from './format.js?v=8ad34e44e9';
-import { playerCellRanking } from './ranks.js?v=8ad34e44e9';
-import { BLANK_MARK, creditTagHtml, groupStartKeys, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=8ad34e44e9';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=8ad34e44e9';
+import { escapeHtml } from './text.js?v=74051e1410';
+import { formatValue } from './format.js?v=74051e1410';
+import { playerCellRanking } from './ranks.js?v=74051e1410';
+import { BLANK_MARK, creditTagHtml, groupStartKeys, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=74051e1410';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=74051e1410';
 
 const SEASON_KEY = 'Season';
 
@@ -67,7 +68,10 @@ export function playerTableHtml(view) {
   const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groupStarts)).join('')}</tr>`;
   const otherColumns = view.columns.slice(1);   // the Season column is drawn by seasonCellHtml
   const placements = otherColumns.map((column) => placementClasses(column, view, groupStarts));
-  const bodyRows = view.rows.map((row) =>
-    `<tr>${seasonCellHtml(view.season.seasons[row], view)}${otherColumns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`).join('');
+  const bodyRows = view.rows.map((row) => {
+    const seasonLabel = view.season.seasons[row];
+    const rowClass = view.windowSeasons?.has(seasonLabel) ? ' class="in-window"' : '';
+    return `<tr${rowClass}>${seasonCellHtml(seasonLabel, view)}${otherColumns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`;
+  }).join('');
   return `${colgroup}<thead>${headerRow}</thead><tbody>${bodyRows}</tbody>`;
 }

@@ -13,11 +13,10 @@
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=8ad34e44e9';
-import { formatValue } from './format.js?v=8ad34e44e9';
-import { colorStep, shownNumber } from './ranks.js?v=8ad34e44e9';
-import { sourceTag } from './columns.js?v=8ad34e44e9';
-import { multiCellNote } from './multi.js?v=8ad34e44e9';
+import { escapeHtml } from './text.js?v=74051e1410';
+import { formatValue } from './format.js?v=74051e1410';
+import { colorStep, shownNumber } from './ranks.js?v=74051e1410';
+import { sourceTag } from './columns.js?v=74051e1410';
 
 export const BLANK_MARK = '–';
 
@@ -140,6 +139,14 @@ function pickBoxHtml(row, name, view) {
   return `<label class="pick"><input type="checkbox" class="pick-input" data-id="${entityId}" aria-label="Select ${escapeHtml(name)} to compare"${checked}><span class="pick-box" aria-hidden="true"></span></label>`;
 }
 
+// The attributes that make a cell show a tooltip (hint.js reads them): the text, and optionally a title and a link with its own words.
+function noteAttributesHtml(note) {
+  if (!note) return '';
+  return ` data-tip="${escapeHtml(note.text)}"` +
+    (note.title ? ` data-tip-title="${escapeHtml(note.title)}"` : '') +
+    (note.href ? ` data-tip-href="${escapeHtml(note.href)}" data-tip-link-text="${escapeHtml(note.linkText)}"` : '');
+}
+
 function cellHtml(row, column, view, placement) {
   const value = view.season.cols[column.key][row];
   const columnClass = `${placement}${view.sort.key === column.key ? ' is-sorted' : ''}`;
@@ -150,16 +157,16 @@ function cellHtml(row, column, view, placement) {
     return `<th scope="row" class="player" title="${escapeHtml(value)}">${pickBoxHtml(row, value, view)}` +
       `<a class="player-link" href="?player=${entityId}" data-player="${entityId}">${escapeHtml(value)}</a></th>`;
   }
+  // Multi and Best X: some cells carry a tooltip, and values built from fewer seasons than the player has are shown muted.
+  const note = view.season.cellNote?.(column, row) ?? null;
+  const noteAttribute = noteAttributesHtml(note);
   if (column.format === 'text') {
-    return `<td class="txt${columnClass}">${value === null ? '' : escapeHtml(value)}</td>`;
+    return `<td class="txt${columnClass}"${noteAttribute}>${value === null ? '' : escapeHtml(value)}</td>`;
   }
   if (value === null) {
     return `<td class="num blank${columnClass}"><span class="value">${BLANK_MARK}</span></td>`;
   }
-  // Multi mode: some cells carry a tooltip, and values built from fewer seasons than the player has are shown muted.
-  const note = view.season.contributed ? multiCellNote(view.season, column, row) : null;
   const noteClasses = `${columnClass}${note?.fewer ? ' fewer' : ''}`;
-  const noteAttribute = note ? ` data-tip="${escapeHtml(note.text)}"` : '';
   const rankTable = view.rankTables.get(column.key);
   if (!rankTable) return `<td class="num${noteClasses}"${noteAttribute}><span class="value">${formatValue(value, column)}</span></td>`;
   return `<td class="num d${view.rankDigits.get(column.key)}${noteClasses}"${noteAttribute}><span class="value">${formatValue(value, column)}</span>` +

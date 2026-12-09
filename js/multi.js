@@ -3,11 +3,14 @@
 //   season files -> keep each player's qualifying seasons -> one aggregated value per column -> a "season-like" object
 //
 // The result has the same shape as a single season file ({n, id, cols, searchNames}), so filtering, ranks, sorting and the
-// table work on it unchanged. Extra fields: `contributed` and `seasonLists` (for the cell tooltips) and `tickedCount`.
+// table work on it unchanged. Extra fields: `contributed` (how many seasons had a value, for the cell tooltips), `cellNote`
+// (the tooltip of one cell) and, in Multi, `seasonLists` and `tickedCount`.
 // How each column is combined comes from the manifest's per-column `multi` rule (approved by the owner):
 //   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss.
-import { normalizeForSearch } from './text.js?v=8ad34e44e9';
-import { SEASONS_KEY } from './multi-copy.js?v=8ad34e44e9';
+// The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
+// window of seasons for every player.
+import { normalizeForSearch } from './text.js?v=74051e1410';
+import { SEASONS_KEY } from './multi-copy.js?v=74051e1410';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
 const DECIMALS = { int: 0, '1dp': 1, pct1: 1, '2dp': 2 };   // display decimals of each column format (see format.js)
@@ -22,7 +25,7 @@ function roundHalfUp(value, decimals) {
 
 // Each player's qualifying seasons, oldest first: a season counts if MP reaches that season's floor.
 // `loaded` is [{label, file}] sorted oldest first. Returns [{ entityId, seasons: [{label, cols, row}] }].
-function qualifyingSeasonsByPlayer(loaded, floors) {
+export function qualifyingSeasonsByPlayer(loaded, floors) {
   const byPlayer = new Map();
   for (const { label, file } of loaded) {
     file.id.forEach((entityId, row) => {
@@ -72,16 +75,14 @@ function aggregateColumn(players, column) {
   return { values, contributed };
 }
 
-// `loaded` is [{label, file}] in any order; `tickedCount` is how many seasons the visitor ticked (some may add no player).
-export function aggregateSeasons(manifest, seasonType, loaded) {
-  const oldestFirst = [...loaded].sort((a, b) => a.label.localeCompare(b.label));
-  const players = qualifyingSeasonsByPlayer(oldestFirst, manifest.min_mp[seasonType]);
+// The table for these players. `players` is [{ entityId, seasons: [{label, cols, row}] }], seasons oldest first: each player is
+// aggregated over exactly their own seasons. Has `Player`, `Pos` and the aggregated columns; the caller adds the Seasons column.
+export function aggregatePlayers(manifest, players) {
   const newestSeason = (player) => player.seasons[player.seasons.length - 1];
 
   const cols = {
     Player: players.map((player) => newestSeason(player).cols.Player[newestSeason(player).row]),
     Pos: players.map((player) => mostCommonPosition(player.seasons)),
-    [SEASONS_KEY]: players.map((player) => player.seasons.length),
   };
   const contributed = new Map();
   for (const column of manifest.columns) {
@@ -97,22 +98,38 @@ export function aggregateSeasons(manifest, seasonType, loaded) {
     cols,
     searchNames: cols.Player.map(normalizeForSearch),
     contributed,
-    seasonLists: players.map((player) => player.seasons.map((entry) => entry.label).reverse()),   // newest first
-    tickedCount: loaded.length,
   };
 }
 
-// Tooltip of one cell of an aggregated table, or null when it needs none. `fewer` is true for a value built from fewer
-// seasons than the player qualified in; the table shows those muted and in italic.
-export function multiCellNote(season, column, row) {
-  const seasonCount = season.cols[SEASONS_KEY][row];
-  if (column.key === SEASONS_KEY) {
-    const list = season.seasonLists[row];
-    const span = list.length > 1 ? ` Span ${list[list.length - 1]} – ${list[0]}.` : '';
-    return { fewer: false, text: `Qualified in ${seasonCount} of ${season.tickedCount} ticked seasons: ${list.join(', ')}.${span}` };
-  }
-  const used = season.contributed.get(column.key)?.[row];
+// `loaded` is [{label, file}] in any order; `tickedCount` is how many seasons the visitor ticked (some may add no player).
+export function aggregateSeasons(manifest, seasonType, loaded) {
+  const oldestFirst = [...loaded].sort((a, b) => a.label.localeCompare(b.label));
+  const players = qualifyingSeasonsByPlayer(oldestFirst, manifest.min_mp[seasonType]);
+  const table = aggregatePlayers(manifest, players);
+  table.cols[SEASONS_KEY] = players.map((player) => player.seasons.length);
+  table.seasonLists = players.map((player) => player.seasons.map((entry) => entry.label).reverse());   // newest first
+  table.tickedCount = loaded.length;
+  table.cellNote = (column, row) => multiCellNote(table, column, row);
+  return table;
+}
+
+// Tooltip of a value built from fewer seasons than the player has in the table, or null when it needs none. `seasonCount` is how many
+// seasons the player has. The table shows these cells muted and in italic.
+export function fewerSeasonsNote(table, column, row, seasonCount) {
+  const used = table.contributed.get(column.key)?.[row];
   if (used === undefined || used === 0 || used === seasonCount) return null;
   const kind = column.multi === 'sum' ? 'Total' : 'Average';
   return { fewer: true, text: `${kind} of ${used} of ${seasonCount} seasons: the others have no value for this column.` };
+}
+
+// Tooltip of one cell of a Multi table, or null when it needs none. The note's `fewer` is true for a value built from fewer
+// seasons than the player qualified in.
+function multiCellNote(table, column, row) {
+  const seasonCount = table.cols[SEASONS_KEY][row];
+  if (column.key === SEASONS_KEY) {
+    const list = table.seasonLists[row];
+    const span = list.length > 1 ? ` Span ${list[list.length - 1]} – ${list[0]}.` : '';
+    return { fewer: false, text: `Qualified in ${seasonCount} of ${table.tickedCount} ticked seasons: ${list.join(', ')}.${span}` };
+  }
+  return fewerSeasonsNote(table, column, row, seasonCount);
 }

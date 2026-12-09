@@ -12,13 +12,18 @@
 //   hasRow:    whether the player has a row that season (a season in the middle of a career can have none),
 //   marker:    null, or { value, rank, percentile, number, step }: the player's value, and the rank or percentile to show
 //              (`number`, colored by `step`) which is null for columns without a rank direction,
+//   windowPart: 'counted' for a season of the Best X window the card was opened from, 'skipped' for a season between the window's first
+//              and last that it leaves out, null for any other season (and for every season when the card was not opened from Best X),
 // }
+//
+// Drawn with a `bracketLabel` ({ full, short }: a card opened from Best X), the chart also has a bracket over the counted seasons with that
+// label set into it; the rows (phone) use the short label, or none, when the full one is longer than the bracket's longest solid run.
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=8ad34e44e9';
-import { escapeHtml } from './text.js?v=8ad34e44e9';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=8ad34e44e9';
+import { formatValue } from './format.js?v=74051e1410';
+import { escapeHtml } from './text.js?v=74051e1410';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=74051e1410';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -34,7 +39,8 @@ const AXIS_WIDTH = 46;            // the value axis on the left stays put while 
 const RIGHT_PADDING = 10;         // empty space after the newest season, so its label never touches the edge
 const MIN_SLOT = 44;              // narrowest column of one season; the label above a marker needs this much
 const MAX_SLOT = 72;
-const PLOT_TOP = 32;              // room for the tallest label (the value, 29 px above its marker with its halo)
+const LABEL_REACH = 29;           // the tallest label (the value) stands this far above its marker, with its halo
+const PLOT_TOP = LABEL_REACH + 3; // room above the plot for that label, whichever value is highest
 const PLOT_BOTTOM = 38;           // season label and "in progress"
 const PLOT_BOTTOM_LABEL_RISE = 22;   // those two texts' baselines, measured up from the bottom of the chart
 const PLOT_BOTTOM_LIVE_RISE = 9;
@@ -42,6 +48,19 @@ const PLOT_BOTTOM_LIVE_RISE = 9;
 // can no longer be read, so the card scrolls instead of squeezing; below the second one the gridlines are thinned out.
 export const MIN_CHART_HEIGHT = 220;
 export const COMFORTABLE_CHART_HEIGHT = 260;
+// The Best X bracket on standing boxes sits in a band of its own above the plot, so the drawing is this much taller than without it.
+// Line and ticks as distances inside the band; the label starts after the first tick and 7 px of line plus a 5 px gap.
+export const BRACKET_BAND = 22;
+const BRACKET_LINE_Y = 9;
+const BRACKET_TICK = 7;
+const BRACKET_END_INSET = 5;       // the end ticks stand this far inside the first and last counted slots
+const BRACKET_SOLID_INSET = 3;     // a solid run stops and starts this far inside the slot next to a skipped season
+const BRACKET_DOTS_START = 2;      // the dots over a skipped season begin this far past the slot before it, and end this far before the slot after
+const BRACKET_DOTS_END = 1;
+const BRACKET_LABEL_LEAD = 12;     // from the first tick to the label (and from the label to the last tick, which the label must not pass)
+const BRACKET_LABEL_BASELINE = 3.6;   // the label's baseline under the line
+const BRACKET_LABEL_VIEW_INSET = 6;   // a label kept in view stands this far from the visible left edge
+const BRACKET_CLEARANCE = 8;       // the bracket's ticks end at least this far above the highest thing under them (text boxes reach a little past LABEL_REACH)
 const BOX_WIDTH_MAX = 16;
 const BOX_WIDTH_SHARE = 0.36;     // of a season's slot
 const SNAP_DELAY_MS = 140;
@@ -63,6 +82,17 @@ const ROW_GAP = 4;
 const ROW_PLOT_GAP = 8;
 const ROW_PLOT_MIN_WIDTH = 60;
 const ROW_BOX_HEIGHT = 10;
+// The Best X bracket on rows stands in a strip between the plot and the value column, which takes the plot's width: left to right, a gap,
+// the ticks (pointing left, at the plot), the line, the rotated label (its baseline is LABEL_OFFSET right of the line) and a gap to the value column.
+const ROW_BRACKET_PLOT_GAP = 2;
+const ROW_BRACKET_TICK = 6;
+const ROW_BRACKET_LABEL_OFFSET = 11;
+const ROW_BRACKET_VALUE_GAP = 2;
+const ROW_BRACKET_STRIP = ROW_BRACKET_PLOT_GAP + ROW_BRACKET_TICK + ROW_BRACKET_LABEL_OFFSET + ROW_BRACKET_VALUE_GAP;
+const ROW_BRACKET_END_INSET = 4;   // the end ticks stand this far inside the first and last counted rows
+const ROW_BRACKET_RUN_INSET = 2;   // a solid run stops and starts this far inside the row next to a skipped season
+const ROW_BRACKET_DOTS_INSET = 1;
+const ROW_BRACKET_LABEL_SPARE = 4; // the label leaves this much of the solid run free at each end
 
 // Coordinates are written with one decimal: precise enough for the screen, short in the markup.
 const px = (number) => number.toFixed(1);
@@ -163,7 +193,82 @@ function edgeArrowHtml(points) {
   return `<path class="bx-edge" d="M${points.map(([x, y]) => `${px(x)} ${px(y)}`).join('L')}Z"/>`;
 }
 
+// The class of a season's axis label: the season in progress in accent, the counted seasons of a Best X window in bold.
+const seasonLabelClasses = (entry) => `ax${entry.live ? ' now' : ''}${entry.windowPart === 'counted' ? ' counted' : ''}`;
+
+// The Best X window's counted seasons as runs of neighbouring entries: [{ first, last }] as positions in `entries`. A skipped season ends a run.
+function countedRuns(entries) {
+  const runs = [];
+  let inRun = false;
+  entries.forEach((entry, position) => {
+    if (entry.windowPart === 'counted') {
+      if (inRun) runs[runs.length - 1].last = position; else runs.push({ first: position, last: position });
+    }
+    inRun = entry.windowPart === 'counted';
+  });
+  return runs;
+}
+
+// ---------- Best X bracket on standing boxes ----------
+// Left to right: a tick pointing down, a short line, the label, the line on to a tick at the other end. Over a skipped season the line is
+// dots, and no ticks stand at the gap. The label is a `text` the caller keeps in view (see keepBracketLabelInView).
+function standingBracketHtml(runs, slot, label) {
+  const lastRun = runs.length - 1;
+  const left = runs[0].first * slot + BRACKET_END_INSET;
+  const right = (runs[lastRun].last + 1) * slot - BRACKET_END_INSET;
+  let line = `M${px(left)} ${BRACKET_LINE_Y + BRACKET_TICK}V${BRACKET_LINE_Y}`;
+  let dots = '';
+  runs.forEach((run, index) => {
+    const start = index === 0 ? left : run.first * slot + BRACKET_SOLID_INSET;
+    const end = index === lastRun ? right : (run.last + 1) * slot - BRACKET_SOLID_INSET;
+    line += `${index === 0 ? '' : `M${px(start)} ${BRACKET_LINE_Y}`}H${px(end)}`;
+    if (index > 0) dots += `M${px((runs[index - 1].last + 1) * slot + BRACKET_DOTS_START)} ${BRACKET_LINE_Y}H${px(run.first * slot - BRACKET_DOTS_END)}`;
+  });
+  line += `V${BRACKET_LINE_Y + BRACKET_TICK}`;
+  // The label's outline cuts the line around it, so the label needs no measuring to leave its gaps.
+  return `<g class="bracket"><path class="bracket-line" d="${line}"/>${dots ? `<path class="bracket-dots" d="${dots}"/>` : ''}` +
+    `<text class="bracket-label" x="${px(left + BRACKET_LABEL_LEAD)}" y="${BRACKET_LINE_Y + BRACKET_LABEL_BASELINE}" data-home-x="${px(left + BRACKET_LABEL_LEAD)}" data-right-x="${px(right)}">${escapeHtml(label)}</text></g>`;
+}
+
+// When the chart scrolls sideways the label follows the visible left edge, so it can be read wherever the bracket is in view; it never
+// goes past the bracket's last tick. The chart starts on the newest seasons, so the label is often away from its home.
+function keepBracketLabelInView(scroller) {
+  const label = scroller.querySelector('.bracket-label');
+  const home = Number(label.dataset.homeX);
+  const farthest = Number(label.dataset.rightX) - BRACKET_LABEL_LEAD - label.getComputedTextLength();
+  const place = () => label.setAttribute('x', px(Math.min(Math.max(home, scroller.scrollLeft + BRACKET_LABEL_VIEW_INSET), Math.max(home, farthest))));
+  place();
+  scroller.addEventListener('scroll', place);
+}
+
 // ---------- standing boxes ----------
+// Where the plot starts when a bracket stands over it, measured from the top of the drawing. The band's lower part is empty, so the plot
+// starts as high as the highest thing under the bracket (a value label above its marker, a whisker, an outlier dot) allows while it still
+// keeps BRACKET_CLEARANCE from the bracket's ticks. Usually that is the plot's start without a bracket (PLOT_TOP), so the band costs the
+// plot nothing; with a label that high it is lower, but never lower than the band plus PLOT_TOP.
+// A value `up` (0 to 1) of the way up the plot is drawn at y = top * up + plotBottom * (1 - up). Solving "that y, less the thing's reach,
+// is at least bracketBottom + BRACKET_CLEARANCE" for `top` gives the start each thing needs; the plot takes the largest.
+function plotTopUnderBracket(entries, domain, drawingHeight) {
+  const runs = countedRuns(entries);
+  const underBracket = entries.slice(runs[0].first, runs[runs.length - 1].last + 1);
+  const plotBottom = drawingHeight - PLOT_BOTTOM;
+  const bracketBottom = BRACKET_LINE_Y + BRACKET_TICK;
+  let top = PLOT_TOP;
+  const keepClear = (value, reach) => {
+    const up = (value - domain.min) / (domain.max - domain.min);
+    top = Math.max(top, (bracketBottom + BRACKET_CLEARANCE + reach - plotBottom * (1 - up)) / up);
+  };
+  for (const { box, marker } of underBracket) {
+    if (marker) keepClear(marker.value, LABEL_REACH);
+    if (box) {
+      keepClear(box.hi, 0);
+      // a dot beyond the top is drawn as an arrow at the top; one beyond the bottom is far from the bracket
+      box.out.filter((value) => value >= domain.min).forEach((value) => keepClear(Math.min(value, domain.max), OUTLIER_RADIUS));
+    }
+  }
+  return Math.min(top, BRACKET_BAND + PLOT_TOP);
+}
+
 function standingBoxHtml(box, centerX, y, boxWidth, live) {
   return `<path class="bx-wh" d="M${centerX} ${px(y(box.hi))}V${px(y(box.q3))}M${centerX} ${px(y(box.q1))}V${px(y(box.lo))}"/>` +
     `<rect class="bx-box${live ? ' bx-live' : ''}" x="${px(centerX - boxWidth / 2)}" y="${px(y(box.q3))}" width="${px(boxWidth)}" height="${px(Math.max(1, y(box.q1) - y(box.q3)))}"/>` +
@@ -198,8 +303,8 @@ function everyOtherTick(axis) {
 }
 
 // Returns the markup and the width of one season's column (the caller snaps the scrolling to whole columns).
-// `height` is the whole drawing, including the room for the labels above and under the boxes.
-function standingChart(entries, domain, column, width, height) {
+// `height` is the drawing including the room for the labels above and under the boxes; the bracket's band (when `bracketLabel` is given) comes on top.
+function standingChart(entries, domain, column, width, height, bracketLabel) {
   const count = entries.length;
   const widestLabel = Math.max(2, ...entries.map(({ marker }) => (marker ? formatValue(marker.value, column).length : 2)));
   const minSlot = Math.max(MIN_SLOT, widestLabel * 6 + 14);
@@ -208,9 +313,12 @@ function standingChart(entries, domain, column, width, height) {
   // When the seasons do not all fit, stretch the slots so a whole number of them fills the view: the first visible season is never cut in half.
   if (slot * count > available + 0.5) slot = available / Math.floor(available / slot);
 
-  const plotHeight = height - PLOT_TOP - PLOT_BOTTOM;
+  const bandHeight = bracketLabel ? BRACKET_BAND : 0;
+  const drawingHeight = bandHeight + height;
+  const plotTop = bracketLabel ? plotTopUnderBracket(entries, domain, drawingHeight) : PLOT_TOP;
+  const plotHeight = drawingHeight - plotTop - PLOT_BOTTOM;
   const axis = height < COMFORTABLE_CHART_HEIGHT ? everyOtherTick(domain) : domain;
-  const y = (value) => PLOT_TOP + plotHeight * (1 - (value - domain.min) / (domain.max - domain.min));
+  const y = (value) => plotTop + plotHeight * (1 - (value - domain.min) / (domain.max - domain.min));
   const boxWidth = Math.min(BOX_WIDTH_MAX, slot * BOX_WIDTH_SHARE);
 
   const axisLabels = axis.ticks.map((tick) => `<text class="ax" x="${AXIS_WIDTH - 6}" y="${px(y(tick) + 3)}" text-anchor="end">${tickLabel(tick, axis.step, column)}</text>`).join('');
@@ -219,19 +327,20 @@ function standingChart(entries, domain, column, width, height) {
   let markers = '';
   entries.forEach((entry, index) => {
     const centerX = index * slot + slot / 2;
-    seasons += slotOpen(entry, column, index * slot, 0, slot, height);
+    seasons += slotOpen(entry, column, index * slot, 0, slot, drawingHeight);
     if (entry.box) seasons += standingBoxHtml(entry.box, centerX, y, boxWidth, entry.live) + standingOutliersHtml(entry.box, centerX, y, domain);
-    seasons += `<text class="ax${entry.live ? ' now' : ''}" x="${px(centerX)}" y="${height - PLOT_BOTTOM_LABEL_RISE}" text-anchor="middle">${entry.season.slice(2)}</text>`;
+    seasons += `<text class="${seasonLabelClasses(entry)}" x="${px(centerX)}" y="${drawingHeight - PLOT_BOTTOM_LABEL_RISE}" text-anchor="middle">${entry.season.slice(2)}</text>`;
     // "in progress" is wider than a slot, so it ends at the slot's right edge and runs left over empty space (it is always the newest season)
-    if (entry.live) seasons += `<text class="live" x="${px((index + 1) * slot - 1)}" y="${height - PLOT_BOTTOM_LIVE_RISE}" text-anchor="end">${IN_PROGRESS_LABEL}</text>`;
+    if (entry.live) seasons += `<text class="live" x="${px((index + 1) * slot - 1)}" y="${drawingHeight - PLOT_BOTTOM_LIVE_RISE}" text-anchor="end">${IN_PROGRESS_LABEL}</text>`;
     seasons += '</g>';
     points.push(entry.marker ? [centerX, y(entry.marker.value)] : null);
     if (entry.marker) markers += standingMarkerHtml(entry, centerX, y(entry.marker.value), column);
   });
   seasons += playerLineHtml(points) + `<g class="marks">${markers}</g>`;
+  if (bracketLabel) seasons += standingBracketHtml(countedRuns(entries), slot, bracketLabel.full);
 
-  const html = `<div class="cv"><svg class="chart cv-axis" width="${AXIS_WIDTH}" height="${height}" aria-hidden="true">${axisLabels}</svg>` +
-    `<div class="cv-scroll" tabindex="0" aria-label="Box plots by season (scrolls sideways)"><svg class="chart" width="${px(slot * count + RIGHT_PADDING)}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${seasons}</svg></div></div>` +
+  const html = `<div class="cv"><svg class="chart cv-axis" width="${AXIS_WIDTH}" height="${drawingHeight}" aria-hidden="true">${axisLabels}</svg>` +
+    `<div class="cv-scroll" tabindex="0" aria-label="Box plots by season (scrolls sideways)"><svg class="chart" width="${px(slot * count + RIGHT_PADDING)}" height="${drawingHeight}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${seasons}</svg></div></div>` +
     '<p class="c-hint" hidden></p>';
   return { html, slot };
 }
@@ -278,12 +387,47 @@ function rowMarkerHtml(entry, centerX, centerY, column, valueX, rankX) {
     (marker.number !== null ? rankLabelSvg(rankX, baselineY, marker, 'end') : '') + '</g>';
 }
 
-function rowChart(entries, domain, column, mode, width) {
+// The Best X bracket on rows: a vertical line at `lineX` with ticks pointing left at its two ends, dots beside a skipped season, and the
+// label turned to read upward, centred on the longest solid run. Rows run newest first, so a run's `first` is its top. The label's text is
+// chosen after drawing, when it can be measured (see fitRowBracketLabel); the run's length is kept on it for that.
+function rowBracketHtml(runs, labels, lineX) {
+  const tickX = lineX - ROW_BRACKET_TICK;
+  const lastRun = runs.length - 1;
+  let line = '';
+  let dots = '';
+  let longest = { length: 0 };
+  runs.forEach((run, index) => {
+    const top = run.first * ROW_HEIGHT + (index === 0 ? ROW_BRACKET_END_INSET : ROW_BRACKET_RUN_INSET);
+    const bottom = (run.last + 1) * ROW_HEIGHT - (index === lastRun ? ROW_BRACKET_END_INSET : ROW_BRACKET_RUN_INSET);
+    const start = index === 0 ? `M${px(tickX)} ${top}H${px(lineX)}` : `M${px(lineX)} ${top}`;   // the first run begins with its tick
+    const end = index === lastRun ? `H${px(tickX)}` : '';                                         // the last one ends with its tick
+    line += `${start}V${bottom}${end}`;
+    if (index > 0) dots += `M${px(lineX)} ${(runs[index - 1].last + 1) * ROW_HEIGHT + ROW_BRACKET_DOTS_INSET}V${run.first * ROW_HEIGHT - ROW_BRACKET_DOTS_INSET}`;
+    if (bottom - top > longest.length) longest = { length: bottom - top, middle: (top + bottom) / 2 };
+  });
+  return `<g class="bracket"><path class="bracket-line" d="${line}"/>${dots ? `<path class="bracket-dots" d="${dots}"/>` : ''}` +
+    `<text class="bracket-label on-rows" transform="translate(${px(lineX + ROW_BRACKET_LABEL_OFFSET)} ${px(longest.middle)}) rotate(-90)" text-anchor="middle" ` +
+    `data-run-length="${longest.length}" data-full="${escapeHtml(labels.full)}" data-short="${escapeHtml(labels.short)}">${escapeHtml(labels.full)}</text></g>`;
+}
+
+// The longest label that fits the bracket's longest solid run with ROW_BRACKET_LABEL_SPARE to spare at each end: the full one, else the
+// short one, else none (the card's kicker says the same). Needs the drawing in the page, to measure the text.
+function fitRowBracketLabel(plot) {
+  const label = plot.querySelector('.bracket-label');
+  const room = Number(label.dataset.runLength) - 2 * ROW_BRACKET_LABEL_SPARE;
+  for (const text of [label.dataset.full, label.dataset.short]) {
+    label.textContent = text;
+    if (label.getComputedTextLength() <= room) return;
+  }
+  label.remove();
+}
+
+function rowChart(entries, domain, column, mode, width, bracketLabels) {
   const newestFirst = entries.slice().reverse();   // like the table
   const rankX = width - ROW_END_MARGIN;
   const valueX = rankX - ROW_RANK_WIDTH - ROW_GAP;
   const plotLeft = ROW_LABEL_WIDTH;
-  const plotRight = Math.max(plotLeft + ROW_PLOT_MIN_WIDTH, valueX - ROW_VALUE_WIDTH - ROW_PLOT_GAP);
+  const plotRight = Math.max(plotLeft + ROW_PLOT_MIN_WIDTH, valueX - ROW_VALUE_WIDTH - (bracketLabels ? ROW_BRACKET_STRIP : ROW_PLOT_GAP));
   const x = (value) => plotLeft + (plotRight - plotLeft) * (value - domain.min) / (domain.max - domain.min);
   const height = newestFirst.length * ROW_HEIGHT;
 
@@ -300,7 +444,7 @@ function rowChart(entries, domain, column, mode, width) {
     const centerY = index * ROW_HEIGHT + ROW_HEIGHT / 2;
     const live = entry.live ? `<tspan class="live" dx="5">${IN_PROGRESS_LABEL}</tspan>` : '';
     rows += slotOpen(entry, column, 0, index * ROW_HEIGHT, width, ROW_HEIGHT);
-    rows += `<text class="ax${entry.live ? ' now' : ''}" x="2" y="${px(centerY + 3.4)}">${entry.season.slice(2)}${live}</text>`;
+    rows += `<text class="${seasonLabelClasses(entry)}" x="2" y="${px(centerY + 3.4)}">${entry.season.slice(2)}${live}</text>`;
     if (entry.box) rows += rowBoxHtml(entry.box, centerY, x, domain, entry.live);
     if (!entry.marker) rows += `<text class="gap" x="${valueX}" y="${px(centerY + 3.6)}" text-anchor="end">&ndash;</text>`;
     rows += '</g>';
@@ -308,25 +452,28 @@ function rowChart(entries, domain, column, mode, width) {
     if (entry.marker) markers += rowMarkerHtml(entry, x(entry.marker.value), centerY, column, valueX, rankX);
   });
   rows += playerLineHtml(points) + `<g class="marks">${markers}</g>`;
+  if (bracketLabels) rows += rowBracketHtml(countedRuns(newestFirst), bracketLabels, plotRight + ROW_BRACKET_PLOT_GAP + ROW_BRACKET_TICK);
   return `<div class="ch-scroll">${axis}<svg class="chart" width="${width}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${rows}</svg></div>`;
 }
 
 // ---------- drawing ----------
 // Draws the chart into `plot`: the standing boxes at `height` pixels, or the rows (as tall as their seasons) when `phone`.
-// Returns false (and draws nothing) when no season has any value for the column.
-export function drawBoxChart(plot, entries, column, { mode, phone, height }) {
+// Returns false (and draws nothing) when no season has any value for the column. `bracketLabel` is the Best X bracket's text ({ full, short }), or null.
+export function drawBoxChart(plot, entries, column, { mode, phone, height, bracketLabel }) {
   const domain = chartDomain(entries);
   if (!domain) return false;
 
   // A scrollbar that appears once the chart is drawn takes width: draw again at the width that is really left.
   const drawAt = (width) => {
     if (phone) {
-      plot.innerHTML = rowChart(entries, domain, column, mode, width);
+      plot.innerHTML = rowChart(entries, domain, column, mode, width, bracketLabel);
+      if (bracketLabel) fitRowBracketLabel(plot);
       return plot.querySelector('.ch-scroll').clientWidth;
     }
-    const { html, slot } = standingChart(entries, domain, column, width, height);
+    const { html, slot } = standingChart(entries, domain, column, width, height, bracketLabel);
     plot.innerHTML = html;
     settleScrolling(plot, slot, entries.length);
+    if (bracketLabel) keepBracketLabelInView(plot.querySelector('.cv-scroll'));
     return Math.floor(plot.clientWidth);
   };
   const width = Math.floor(plot.clientWidth) || FALLBACK_WIDTH;

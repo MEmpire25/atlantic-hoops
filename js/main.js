@@ -1,36 +1,41 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=8ad34e44e9';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=8ad34e44e9';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=8ad34e44e9';
-import { formatValue } from './format.js?v=8ad34e44e9';
-import { naturalSortDirection, sortRows } from './sorting.js?v=8ad34e44e9';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=74051e1410';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=74051e1410';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=74051e1410';
+import { formatValue } from './format.js?v=74051e1410';
+import { naturalSortDirection, sortRows } from './sorting.js?v=74051e1410';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=8ad34e44e9';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=8ad34e44e9';
-import { tableHtml } from './table.js?v=8ad34e44e9';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=8ad34e44e9';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=8ad34e44e9';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=8ad34e44e9';
-import { markWhilePointerOver } from './scroll-hover.js?v=8ad34e44e9';
-import { pickerHtml, pickerLabel } from './picker.js?v=8ad34e44e9';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=8ad34e44e9';
-import { setUpTooltip } from './tooltip.js?v=8ad34e44e9';
-import { setUpHint } from './hint.js?v=8ad34e44e9';
-import { aggregateSeasons } from './multi.js?v=8ad34e44e9';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=8ad34e44e9';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=8ad34e44e9';
-import { captionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=8ad34e44e9';
-import { stampText } from './stamp.js?v=8ad34e44e9';
-import { escapeHtml, glossaryLink } from './text.js?v=8ad34e44e9';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=8ad34e44e9';
-import { layoutSwarm } from './swarm-layout.js?v=8ad34e44e9';
-import { swarmHtml } from './swarm.js?v=8ad34e44e9';
-import { setUpSwarmNote } from './swarm-note.js?v=8ad34e44e9';
-import { setUpPlayerTile } from './player-tile.js?v=8ad34e44e9';
+} from './columns.js?v=74051e1410';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=74051e1410';
+import { tableHtml } from './table.js?v=74051e1410';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=74051e1410';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=74051e1410';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=74051e1410';
+import { markWhilePointerOver } from './scroll-hover.js?v=74051e1410';
+import { pickerHtml, pickerLabel } from './picker.js?v=74051e1410';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=74051e1410';
+import { setUpTooltip } from './tooltip.js?v=74051e1410';
+import { setUpHint } from './hint.js?v=74051e1410';
+import { aggregateSeasons } from './multi.js?v=74051e1410';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=74051e1410';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=74051e1410';
+import {
+  SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
+  BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
+} from './best-x-copy.js?v=74051e1410';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=74051e1410';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=74051e1410';
+import { stampText } from './stamp.js?v=74051e1410';
+import { escapeHtml, glossaryLink } from './text.js?v=74051e1410';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=74051e1410';
+import { layoutSwarm } from './swarm-layout.js?v=74051e1410';
+import { swarmHtml } from './swarm.js?v=74051e1410';
+import { setUpSwarmNote } from './swarm-note.js?v=74051e1410';
+import { setUpPlayerTile } from './player-tile.js?v=74051e1410';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -55,6 +60,8 @@ const state = {
   season: null,            // the season of single mode
   multi: false,            // true: Multi mode, the table combines the ticked seasons
   ticked: [],              // Multi only: the seasons combined, newest first
+  bestX: false,            // true: Best X mode, the table shows each player's best window of seasons (never on together with multi)
+  bestXCount: DEFAULT_X,   // Best X only: how many seasons a window has
   tab: null,
   filters: emptyFilters(),
   sort: null,              // { key, direction }
@@ -70,7 +77,7 @@ let glossary;
 let columnsByKey;
 let singleInfoColumns;     // the manifest's base columns after Player: the ones the visitor may hide
 let bannerTitles;
-let season = null;         // the data on screen: one season file, or in Multi the aggregated table; null while loading or after a load error
+let season = null;         // the data on screen: one season file, or in Multi and Best X the aggregated table; null while loading or after a load error
 let status = 'loading';    // loading | ready | error (for the test hook)
 let emptyKeys = new Set(); // columns with no data in the season(s) on screen
 let shownRows = [];        // indexes passing the filters, source order
@@ -90,22 +97,32 @@ const boxFiles = new Map();         // "rs/Score" -> the column's box file, null
 
 // ---------- small lookups ----------
 const typeWord = () => (state.type === 'po' ? 'playoffs' : 'regular season');
-const activeSeasons = () => (state.multi ? state.ticked : [state.season]);
-const seasonText = () => (state.multi ? `the selected seasons (${typeWord()})` : `${state.season} ${typeWord()}`);
-// The source data's own minutes floor: the lowest of the active seasons' floors (a player shown in Multi has at least that many minutes in total).
-const minMpFloor = () => Math.min(...activeSeasons().map((label) => manifest.min_mp[state.type][label]));
+// Multi and Best X both show one averaged row per player, over several seasons.
+const aggregated = () => state.multi || state.bestX;
+// The seasons the data on screen draws on: Best X looks at every season of the type, whichever window a player ends up with.
+const activeSeasons = () => (state.multi ? state.ticked : state.bestX ? manifest.seasons[state.type] : [state.season]);
+const seasonText = () => {
+  if (state.multi) return `the selected seasons (${typeWord()})`;
+  return state.bestX ? `Best ${state.bestXCount} seasons (${typeWord()})` : `${state.season} ${typeWord()}`;
+};
+// The lowest total minutes a shown row has (a player shown in Multi has at least that many in total). Multi: the lowest of the ticked
+// seasons' floors. Best X: no season's floor says it, because each window is different, so it is the table's own lowest total.
+const minMpFloor = () => {
+  if (state.bestX) return season?.fewestMinutes ?? 0;
+  return Math.min(...activeSeasons().map((label) => manifest.min_mp[state.type][label]));
+};
 
-// The tab as the visitor sees it: in Multi, columns that cannot be averaged are left out (manifest `multi` rule "hidden").
+// The tab as the visitor sees it: when seasons are combined, columns that cannot be averaged are left out (manifest `multi` rule "hidden").
 function currentTab() {
   const tab = findTab(manifest, state.tab);
-  if (!state.multi) return tab;
+  if (!aggregated()) return tab;
   return { ...tab, columns: tab.columns.filter(({ key }) => columnsByKey.get(key).multi !== 'hidden') };
 }
 
-// Team, Pos, Age, GP and MP; in Multi the Seasons column takes Team's place and the hidden ones (Team, Age) go.
+// Team, Pos, Age, GP and MP; when seasons are combined the Seasons column takes Team's place and the hidden ones (Team, Age) go.
 function currentInfoColumns() {
-  if (!state.multi) return singleInfoColumns;
-  return [SEASONS_COLUMN, ...singleInfoColumns.filter((column) => column.multi !== 'hidden')];
+  if (!aggregated()) return singleInfoColumns;
+  return [columnsByKey.get(SEASONS_KEY), ...singleInfoColumns.filter((column) => column.multi !== 'hidden')];
 }
 
 // The visitor's last choice, kept like the theme. Storage can be blocked, then the default (rank) applies.
@@ -138,19 +155,41 @@ function infoPicksOf(tab) {
 }
 
 // ---------- loading the season(s) ----------
-// Single mode: the season file itself. Multi: the ticked files, combined into one table (multi.js).
+// Single mode: the season file itself. Multi: the ticked files, combined into one table (multi.js). Best X: every file of the type,
+// each player's best window combined into one table (best-x.js).
 async function loadSelection() {
-  if (!state.multi) return loadSeason(state.type, state.season);
-  const labels = state.ticked;
-  const files = await loadSeasons(state.type, labels);
-  return aggregateSeasons(manifest, state.type, labels.map((label, index) => ({ label, file: files[index] })));
+  if (state.multi) return aggregateSeasons(manifest, state.type, await loadLabeled(state.type, state.ticked));
+  if (state.bestX) return loadBestX();
+  return loadSeason(state.type, state.season);
 }
 
-// Shows whatever `state` now asks for. A single season replaces the table with a loading skeleton; Multi keeps the old
+// The Best X table, with each player's window ({ type, x, seasons, skipped }, as the player card marks it) kept beside it: the window
+// belongs to the table it was found for, so a row's link always opens the card with the window of the row it was clicked in.
+async function loadBestX() {
+  const loaded = await loadLabeled(state.type, manifest.seasons[state.type]);
+  const table = aggregateBestX(manifest, state.type, state.bestXCount, loaded);
+  table.windowsByPlayer = new Map(findWindows(manifest, state.type, state.bestXCount, loaded).map(({ entityId, seasons, skipped }) =>
+    [entityId, { type: state.type, x: state.bestXCount, seasons: seasons.map((entry) => entry.label), skipped }]));
+  return table;
+}
+
+// The season files of `labels`, each with its label: [{label, file}].
+async function loadLabeled(seasonType, labels) {
+  const files = await loadSeasons(seasonType, labels);
+  return labels.map((label, index) => ({ label, file: files[index] }));
+}
+
+// What the load error panel names as the thing that could not be loaded.
+function failedFileName() {
+  if (state.multi) return 'the selected seasons';
+  return state.bestX ? 'the season files' : `${state.type}/${state.season}.json`;
+}
+
+// Shows whatever `state` now asks for. A single season replaces the table with a loading skeleton; Multi and Best X keep the old
 // table, dimmed, so the page does not jump while up to 27 files arrive.
 async function showSelection() {
   const request = ++latestRequest;
-  const keepOldTable = state.multi && view !== null;
+  const keepOldTable = aggregated() && view !== null;
   season = null;
   syncSeasonControls();
 
@@ -158,7 +197,7 @@ async function showSelection() {
     status = 'loading';
     renderCaption();
     renderStamp();
-    if (keepOldTable) showBusy(busyHtml(state.ticked.length), false); else showPanel(loadingHtml());
+    if (keepOldTable) showBusy(busyHtml(activeSeasons().length), false); else showPanel(loadingHtml());
   }, LOADING_DELAY_MS);
   try {
     const loaded = await loadSelection();
@@ -171,7 +210,7 @@ async function showSelection() {
     status = 'error';
     renderCaption();
     renderStamp();
-    if (keepOldTable) showBusy(busyErrorHtml(), true); else showPanel(errorHtml(state.multi ? 'the selected seasons' : `${state.type}/${state.season}.json`));
+    if (keepOldTable) showBusy(busyErrorHtml(), true); else showPanel(errorHtml(failedFileName()));
   } finally {
     clearTimeout(loadingTimer);
   }
@@ -199,7 +238,7 @@ function fillFilterOptions() {
   $('f-pos').innerHTML = `<option value="">All</option>${positions.map(option).join('')}`;
   if (state.multi) {
     $('f-min-seasons').innerHTML = state.ticked.map((unused, index) => `<option value="${index + 1}">${index + 1}+</option>`).join('');
-  } else {
+  } else if (!state.bestX) {
     const teams = [...new Set(season.cols.Team)].sort();
     $('f-team').innerHTML = `<option value="">All</option>${teams.map(option).join('')}`;
   }
@@ -246,27 +285,41 @@ function rankPool() {
   return state.compare || state.filters.search.trim() ? filterRows(season, emptyFilters()) : shownRows;
 }
 
-// The controls that follow the mode and the season choice: type buttons, Multi switch, season select or checklist button,
-// the filters that exist in one mode only, and the Multi note line.
+// The controls that follow the mode and the season choice: type buttons, the two mode switches, season select, checklist button or
+// Best X picker, the filters that exist in one mode only, and the note line of Multi or Best X.
 function syncSeasonControls() {
   const available = manifest.seasons[state.type];
   $('type-rs').setAttribute('aria-pressed', String(state.type === 'rs'));
   $('type-po').setAttribute('aria-pressed', String(state.type === 'po'));
   $('multi-switch').setAttribute('aria-checked', String(state.multi));
+  $('best-x-switch').setAttribute('aria-checked', String(state.bestX));
   $('season').innerHTML = available.map((label) => `<option>${escapeHtml(label)}</option>`).join('');
   $('season').value = state.season;
   $('season').hidden = state.multi;
   $('season-multi').hidden = !state.multi;
+  $('season-field').hidden = state.bestX;   // the Best X picker takes the Season field's place
+  $('best-x-field').hidden = !state.bestX;
   if (state.multi) {
     $('season-btn').textContent = seasonButtonLabel(available, state.ticked);
     const listTip = seasonButtonTip(available, state.ticked);
     if (listTip) $('season-btn').dataset.tip = listTip; else delete $('season-btn').dataset.tip;
   }
-  for (const field of document.querySelectorAll('[data-single-only]')) field.hidden = state.multi;
+  syncBestXPicker();
+  for (const field of document.querySelectorAll('[data-single-only]')) field.hidden = aggregated();
   for (const field of document.querySelectorAll('[data-multi-only]')) field.hidden = !state.multi;
-  $('mp-label').textContent = state.multi ? 'Min MP (total)' : 'Min MP';
-  $('multi-note').innerHTML = MULTI_NOTE_HTML;
-  $('multi-note').hidden = !state.multi;
+  $('mp-label').textContent = aggregated() ? 'Min MP (total)' : 'Min MP';
+  $('gp-label').textContent = state.bestX ? 'Min GP (total)' : 'Min GP';
+  $('multi-note').innerHTML = state.bestX ? bestXNoteHtml(state.bestXCount) : MULTI_NOTE_HTML;
+  $('multi-note').hidden = !aggregated();
+  // The Seasons column means something else in each mode, so its column and glossary entries are swapped here.
+  columnsByKey.set(SEASONS_KEY, state.bestX ? BEST_X_SEASONS_COLUMN : SEASONS_COLUMN);
+  glossary.entries[SEASONS_KEY] = state.bestX ? BEST_X_SEASONS_ENTRY : SEASONS_ENTRY;
+}
+
+function syncBestXPicker() {
+  $('best-x-value').textContent = state.bestXCount;
+  $('best-x-fewer').disabled = state.bestXCount <= MIN_X;
+  $('best-x-more').disabled = state.bestXCount >= MAX_X;
 }
 
 // Input values are only rewritten when `force` is set or the input is not being typed in.
@@ -307,10 +360,16 @@ function renderFilterState() {
 }
 
 // ---------- the caption: heading and deck ----------
+// What the season is called in the caption, deck and stamp: one season, Multi's span, or "Best 5 seasons".
+function seasonLabelOnScreen() {
+  if (state.multi) return seasonSpanLabel(manifest.seasons[state.type], state.ticked);
+  return state.bestX ? `Best ${state.bestXCount} seasons` : state.season;
+}
+
 function renderCaption() {
   const typeName = state.type === 'po' ? 'Playoffs' : 'Regular Season';
-  const seasonLabel = state.multi ? seasonSpanLabel(manifest.seasons[state.type], state.ticked) : state.season;
-  $('caption-title').innerHTML = captionTitleHtml(state.tab, seasonLabel, typeName);
+  const seasonLabel = seasonLabelOnScreen();
+  $('caption-title').innerHTML = state.bestX ? bestXCaptionTitleHtml(state.tab, state.bestXCount, typeName) : captionTitleHtml(state.tab, seasonLabel, typeName);
 
   let phase = 'players';
   if (status !== 'ready') phase = status;
@@ -319,8 +378,9 @@ function renderCaption() {
     phase,
     lead: seasonAndTypeText(seasonLabel, typeName),
     season: state.season,
-    multi: state.multi,
-    seasonCount: state.ticked.length,
+    multi: aggregated(),
+    windowSize: state.bestX ? state.bestXCount : null,
+    seasonCount: activeSeasons().length,
     shown: shownRows.length,
     poolSize: season?.n,
     floor: minMpFloor(),
@@ -334,12 +394,13 @@ function renderCaption() {
 function renderStamp() {
   $('stamp-state').textContent = stampText({
     tabName: state.tab,
-    seasonLabel: state.multi ? seasonSpanLabel(manifest.seasons[state.type], state.ticked) : state.season,
+    seasonLabel: seasonLabelOnScreen(),
     typeName: state.type === 'po' ? 'Playoffs' : 'Regular Season',
-    multi: state.multi,
-    seasonCount: state.ticked.length,
+    multi: aggregated(),
+    windowSize: state.bestX ? state.bestXCount : null,
+    seasonCount: activeSeasons().length,
     filters: state.filters,
-    floor: minMpFloor(),
+    floor: state.bestX ? null : minMpFloor(),   // no one minimum holds for every Best X row, so only a Min MP the visitor set is named
     compare: state.compare,
     comparedCount: status === 'ready' ? shownRows.length : null,
     dataDate: manifest.data_date ?? manifest.exported_at,   // a manifest cached from before the data date existed has only the export time
@@ -375,12 +436,12 @@ function renderLegend() {
   const percentile = state.rankMode === 'percentile';
   $('legend').innerHTML = `<em>${modeName}</em><span class="legend-scope${overAllPlayers ? '' : ' is-usual'}">among ${scope}:</span>` +
     COLOR_STEPS.map((step, index) => `<span class="rank r${index + 1}">${percentile ? step.percentiles : step.word}</span>`).join('') +
-    (state.multi ? '<span class="fewer-key">italic = fewer seasons</span>' : '');
+    (aggregated() ? '<span class="fewer-key">italic = fewer seasons</span>' : '');
 }
 
 // Which numbers sit beside the values and over which rows: the legend and the margin note's rank key say the same.
 function legendWording() {
-  const everyone = state.multi ? 'all players in the selected seasons' : 'all players this season';
+  const everyone = state.multi ? 'all players in the selected seasons' : state.bestX ? `all players with a Best ${state.bestXCount} row` : 'all players this season';
   const overAllPlayers = state.compare || state.filters.search.trim() !== '';
   return {
     modeName: state.rankMode === 'percentile' ? 'Percentile' : 'Rank',
@@ -450,7 +511,7 @@ function swarmLayoutOf(column, width) {
 // The league's published box for the season on screen. Single seasons only (the box files hold one box per season); the file is fetched
 // once, and the note is written again when it arrives.
 function seasonBoxOf(column) {
-  if (state.multi) return null;
+  if (aggregated()) return null;
   const id = `${state.type}/${column.key}`;
   if (!boxFiles.has(id)) {
     boxFiles.set(id, null);   // "asked for": a failed or missing file simply leaves the swarm without its box
@@ -569,6 +630,7 @@ function hideBusy() {
 
 // A search that finds nobody because of Min seasons gets its own message and a one-click fix.
 function nothingToShowHtml() {
+  if (state.bestX) return emptyStateHtml(state.bestXCount, state.type === 'po' ? 'Playoffs' : 'Regular Season');
   const withoutMinSeasons = { ...state.filters, minSeasons: 1 };
   const blamesMinSeasons = state.filters.minSeasons > 1 && filterRows(season, withoutMinSeasons).length > 0;
   return blamesMinSeasons ? noMinSeasonsHtml(state.filters.minSeasons, state.ticked.length) : noResultsHtml();
@@ -579,7 +641,7 @@ function renderMain() {
   tooltip.hide();
   hint.hide();
   if (tabIsEmpty(tab, emptyKeys)) {
-    const otherSeason = state.multi ? undefined : newestSeasonWithData(manifest, tab, state.type, state.season);
+    const otherSeason = aggregated() ? undefined : newestSeasonWithData(manifest, tab, state.type, state.season);
     showPanel(emptyTabHtml(tab.name, seasonText(), otherSeason));
   } else if (shownRows.length === 0) {
     showPanel(nothingToShowHtml());
@@ -640,10 +702,16 @@ function fitCurrentTable() {
   applyPlan(planTable());
 }
 
+// Both combined-season modes leave out the columns that cannot be averaged, and the picker says so.
+function pickerNoteHtml() {
+  if (state.multi) return '<p class="pk-note">Columns that cannot be averaged are not listed in Multi.</p>';
+  return state.bestX ? BEST_X_PICKER_NOTE_HTML : '';
+}
+
 function renderPicker() {
   const tab = currentTab();
   $('picker-body').innerHTML = pickerHtml(tab, picksOf(tab), currentInfoColumns(), infoPicksOf(tab), emptyKeys, columnsByKey, bannerTitles) +
-    (state.multi ? '<p class="pk-note">Columns that cannot be averaged are not listed in Multi.</p>' : '');
+    pickerNoteHtml();
   updatePickerLabel();
 }
 
@@ -664,11 +732,12 @@ function setSeason(label) {
 }
 
 // Regular season <-> playoffs. Single mode falls back to the newest season if this one has no file; Multi keeps the ticked
-// seasons that exist and says so when it drops one (2026-27 has no playoffs yet).
+// seasons that exist and says so when it drops one (2026-27 has no playoffs yet); Best X looks at every season of the new type.
 function setType(type) {
   const available = manifest.seasons[type];
   hideFlash();
   state.type = type;
+  if (state.bestX) return showSelection();
   if (!state.multi) {
     if (!available.includes(state.season)) state.season = available[0];
     return showSelection();
@@ -690,6 +759,7 @@ function setMulti(on) {
   const filters = state.filters;
   if (on) {
     const hadTeamOrAge = filters.team !== '' || filters.ageMin !== null || filters.ageMax !== null;
+    if (state.bestX) leaveBestX();   // the two modes are never on together
     state.multi = true;
     state.ticked = [state.season];
     filters.team = '';
@@ -705,6 +775,54 @@ function setMulti(on) {
     if (state.ticked.length > 1) showFlash(`Back to a single season: ${state.season}, the newest of your ticked seasons.`);
   }
   return showSelection();
+}
+
+// The Best X switch. Like Multi it clears the Team and Age filters, which mean nothing for a row that spans several teams and ages.
+// Min MP and Min GP are kept: in Best X they are window totals. Coming from Multi, the season to return to later is the one that
+// leaving Multi would have gone back to (its newest ticked season).
+function setBestX(on) {
+  if (on === state.bestX) return;
+  hideFlash();
+  closeSeasonList(false);
+  const filters = state.filters;
+  if (on) {
+    const hadTeamOrAge = filters.team !== '' || filters.ageMin !== null || filters.ageMax !== null;
+    if (state.multi) {
+      state.season = state.ticked[0];
+      state.multi = false;
+    }
+    state.bestX = true;
+    filters.team = '';
+    filters.ageMin = null;
+    filters.ageMax = null;
+    filters.minSeasons = 1;
+    if (hadTeamOrAge) showFlash(FLASH_TEXT);
+  } else {
+    leaveBestX();
+    filters.minMp = null;   // as in Multi: window totals would hide almost everyone as limits on one season
+    filters.minGp = null;
+  }
+  return showSelection();
+}
+
+// Back to the season viewed before Best X, or the newest one if this season type has no file for it (2026-27 has no playoffs yet).
+function leaveBestX() {
+  state.bestX = false;
+  const available = manifest.seasons[state.type];
+  if (!available.includes(state.season)) state.season = available[0];
+}
+
+function setBestXCount(count) {
+  if (count === state.bestXCount || count < MIN_X || count > MAX_X) return;
+  state.bestXCount = count;
+  return showSelection();
+}
+
+// A press on the stepper. The button that reaches a limit goes disabled, which would drop keyboard focus, so focus moves to the other one.
+function stepBestX(change) {
+  setBestXCount(state.bestXCount + change);
+  const pressed = $(change < 0 ? 'best-x-fewer' : 'best-x-more');
+  if (pressed.disabled) $(change < 0 ? 'best-x-more' : 'best-x-fewer').focus();
 }
 
 // ---------- the season checklist (Multi) ----------
@@ -901,6 +1019,9 @@ function wireToolbar() {
   }
   $('season').addEventListener('change', (event) => setSeason(event.target.value));
   $('multi-switch').addEventListener('click', () => setMulti(!state.multi));
+  $('best-x-switch').addEventListener('click', () => setBestX(!state.bestX));
+  $('best-x-fewer').addEventListener('click', () => stepBestX(-1));
+  $('best-x-more').addEventListener('click', () => stepBestX(1));
   $('filters-btn').addEventListener('click', () => setFiltersOpen(!state.filtersOpen));
   $('compare-btn').addEventListener('click', () => { if (state.compare) showAll(); else setCompare(true); });
 
@@ -1010,7 +1131,7 @@ function wireTable() {
     const opensNewTab = event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0;
     if (playerLink && !opensNewTab) {
       event.preventDefault();
-      playerTile.open(playerLink.dataset.player, playerLink);
+      playerTile.open(playerLink.dataset.player, playerLink, season?.windowsByPlayer?.get(Number(playerLink.dataset.player)));   // only a Best X table has windows; during a reload there is no table yet
     }
   });
   $('panel').addEventListener('click', (event) => {   // the message panels and the Multi loading overlay
@@ -1055,6 +1176,11 @@ function installTestHook() {
     setSeason,
     setType,
     setMulti,
+    setBestX,
+    setBestXCount,
+    // Every player's best window as best-x.js finds it, whatever mode is on screen: [{ EntityId, seasons, skipped }] (labels, oldest first).
+    windowsOf: async (seasonType, size) => findWindows(manifest, seasonType, size, await loadLabeled(seasonType, manifest.seasons[seasonType]))
+      .map(({ entityId, seasons, skipped }) => ({ EntityId: entityId, seasons: seasons.map((entry) => entry.label), skipped })),
     setTicked: (labels) => setTicked(manifest.seasons.rs.filter((label) => labels.includes(label))),   // any order; stored newest first
     openSeasonList,
     setTheme: (theme) => { if (document.documentElement.dataset.theme !== theme) $('theme').click(); },
@@ -1067,19 +1193,29 @@ function installTestHook() {
     select: (entityId, on = true) => toggleSelected(entityId, season.cols.Player[season.id.indexOf(entityId)], on),   // a player of the season on screen
     setCompare,
     showAll,
-    openPlayer: (entityId) => playerTile.open(entityId, null),
+    openPlayer: (entityId, windowToMark) => playerTile.open(entityId, null, windowToMark),   // without a window, like a link or a single-season row
     playerTile: () => playerTile.state(),
     data: () => (season ? { id: season.id, cols: season.cols, contributed: season.contributed ? Object.fromEntries([...season.contributed].map(([key, counts]) => [key, Array.from(counts)])) : null } : null),   // every cell of the data on screen (all columns, all players)
     rankOf: (entityId, key) => numberOver(entityId, key, lookupRank),
     percentileOf: (entityId, key) => numberOver(entityId, key, lookupPercentile),
     state: () => ({
-      type: state.type, season: state.season, multi: state.multi, ticked: [...state.ticked], tab: state.tab, status, sort: state.sort, filtersOpen: state.filtersOpen, rankMode: state.rankMode, compare: state.compare, selected: [...state.selected.keys()], compareEnabled: !$('compare-btn').disabled,
+      type: state.type, season: state.season, multi: state.multi, ticked: [...state.ticked], bestX: state.bestX, bestXCount: state.bestXCount, tab: state.tab, status, sort: state.sort, filtersOpen: state.filtersOpen, rankMode: state.rankMode, compare: state.compare, selected: [...state.selected.keys()], compareEnabled: !$('compare-btn').disabled,
       filters: { ...state.filters }, shown: shownRows.length, total: season ? season.n : 0,
     }),
   };
 }
 
 // ---------- start ----------
+// The Best X words that sit in the page's own markup (index.html holds the controls without their text; the copy lives in best-x-copy.js).
+function fillBestXCopy() {
+  $('best-x-switch').dataset.tip = SWITCH_TIP.text;
+  $('best-x-switch').dataset.tipHref = SWITCH_TIP.href;
+  $('best-x-switch').dataset.tipLinkText = SWITCH_TIP.linkText;
+  $('best-x-picker').setAttribute('aria-label', PICKER_LABEL);
+  $('best-x-fewer').setAttribute('aria-label', FEWER_BUTTON_LABEL);
+  $('best-x-more').setAttribute('aria-label', MORE_BUTTON_LABEL);
+}
+
 async function start() {
   try {
     [manifest, glossary] = await Promise.all([loadManifest(), loadGlossary()]);
@@ -1101,6 +1237,7 @@ async function start() {
   // column fitter and the header tooltip treat it like any other column.
   columnsByKey.set(SEASONS_KEY, SEASONS_COLUMN);
   glossary.entries[SEASONS_KEY] = SEASONS_ENTRY;
+  fillBestXCopy();
 
   const requestedTab = new URLSearchParams(location.search).get('tab');   // the glossary links back with ?tab=
   state.tab = findTab(manifest, requestedTab) ? requestedTab : manifest.tabs[0].name;

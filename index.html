@@ -28,10 +28,10 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=8ad34e44e9">
-<link rel="stylesheet" href="css/site.css?v=8ad34e44e9">
-<link rel="stylesheet" href="css/player-tile.css?v=8ad34e44e9">
-<script src="js/theme.js?v=8ad34e44e9"></script>
+<link rel="stylesheet" href="css/tokens.css?v=74051e1410">
+<link rel="stylesheet" href="css/site.css?v=74051e1410">
+<link rel="stylesheet" href="css/player-tile.css?v=74051e1410">
+<script src="js/theme.js?v=74051e1410"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -61,13 +61,16 @@
 <div class="table-block" id="table-block">
 <section class="toolbar" id="toolbar" aria-label="Season and view">
   <div class="fld"><div class="lbl-row"><span id="label-type">Season type</span>
-      <button type="button" role="switch" id="multi-switch" class="mini-switch" aria-checked="false" aria-label="Multi seasons" data-tip="Multi: combine several seasons into one table of averages." data-tip-href="glossary.html#multi-mode"><span aria-hidden="true">Multi</span><span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span></button>
+      <div class="sw-group">
+        <button type="button" role="switch" id="multi-switch" class="mini-switch" aria-checked="false" aria-label="Multi seasons" data-tip="Multi: combine several seasons into one table of averages." data-tip-href="glossary.html#multi-mode"><span aria-hidden="true">Multi</span><span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span></button>
+        <button type="button" role="switch" id="best-x-switch" class="mini-switch" aria-checked="false" aria-label="Best X seasons"><span aria-hidden="true">Best X</span><span class="ms-track" aria-hidden="true"><span class="ms-knob"></span></span></button>
+      </div>
     </div>
     <div class="seg" role="group" aria-labelledby="label-type">
       <button type="button" id="type-rs" data-type="rs" aria-pressed="true">Regular Season</button>
       <button type="button" id="type-po" data-type="po" aria-pressed="false">Playoffs</button>
     </div></div>
-  <div class="fld"><span id="label-season">Season</span>
+  <div class="fld" id="season-field"><span id="label-season">Season</span>
     <select id="season" aria-labelledby="label-season"></select>
     <div class="season-wrap" hidden id="season-multi">
       <button type="button" class="btn selbtn" id="season-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="season-pop" aria-labelledby="label-season season-btn"></button>
@@ -79,6 +82,10 @@
           <button type="button" class="btn primary" id="season-apply">Apply</button>
         </div>
       </div>
+    </div></div>
+  <div class="fld" id="best-x-field" hidden><span id="label-best-x">Seasons</span>
+    <div class="stepper" id="best-x-picker" role="group">
+      <button type="button" id="best-x-fewer">&minus;</button><output id="best-x-value" aria-live="polite"></output><button type="button" id="best-x-more">+</button>
     </div></div>
   <div class="right-tools">
     <div class="seg" role="group" aria-label="Show rank or percentile beside values">
@@ -119,7 +126,7 @@
   <div class="filter-field" data-filter="team" data-single-only><label for="f-team">Team</label><select id="f-team"></select><button type="button" class="clear-x" data-clear="team" aria-label="Clear Team filter">&times;</button></div>
   <div class="filter-field" data-filter="minSeasons" data-multi-only hidden><label for="f-min-seasons">Min seasons</label><select id="f-min-seasons"></select><button type="button" class="clear-x" data-clear="minSeasons" aria-label="Clear Min seasons filter">&times;</button></div>
   <div class="filter-field" data-filter="minMp"><label for="f-mp" id="mp-label">Min MP</label><input id="f-mp" type="number" inputmode="numeric" step="1"><button type="button" class="clear-x" data-clear="minMp" aria-label="Clear Min MP filter">&times;</button></div>
-  <div class="filter-field" data-filter="minGp"><label for="f-gp">Min GP</label><input id="f-gp" type="number" inputmode="numeric" step="1" min="0"><button type="button" class="clear-x" data-clear="minGp" aria-label="Clear Min GP filter">&times;</button></div>
+  <div class="filter-field" data-filter="minGp"><label for="f-gp" id="gp-label">Min GP</label><input id="f-gp" type="number" inputmode="numeric" step="1" min="0"><button type="button" class="clear-x" data-clear="minGp" aria-label="Clear Min GP filter">&times;</button></div>
   <div class="filter-field" data-filter="age" data-single-only role="group" aria-labelledby="label-age"><span id="label-age">Age</span>
     <span class="pair"><input id="f-age-min" type="number" inputmode="numeric" aria-label="Minimum age"><span aria-hidden="true">&ndash;</span><input id="f-age-max" type="number" inputmode="numeric" aria-label="Maximum age"></span><button type="button" class="clear-x" data-clear="age" aria-label="Clear Age filter">&times;</button></div>
   <button type="button" class="link-btn filter-field" id="reset" data-reset>Reset</button>
@@ -210,8 +217,8 @@
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/analytics.js?v=8ad34e44e9"></script>
-<script type="module" src="js/masthead.js?v=8ad34e44e9"></script>
-<script type="module" src="js/main.js?v=8ad34e44e9"></script>
+<script type="module" src="js/analytics.js?v=74051e1410"></script>
+<script type="module" src="js/masthead.js?v=74051e1410"></script>
+<script type="module" src="js/main.js?v=74051e1410"></script>
 </body>
 </html>

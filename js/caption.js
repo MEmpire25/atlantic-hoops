@@ -1,21 +1,26 @@
 // The caption above the table: a heading (tab, season, season type) and a one-line deck that says what the table shows.
 // Pure text-building; main.js keeps the state and decides which phase the page is in. The deck states only what the table
 // shows (counts, filters, season, sort column), never how a number is made.
-import { activeFilterNames, ageRangeText } from './filters.js?v=8ad34e44e9';
-import { escapeHtml } from './text.js?v=8ad34e44e9';
+import { activeFilterNames, ageRangeText } from './filters.js?v=74051e1410';
+import { escapeHtml } from './text.js?v=74051e1410';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-// The season and the season type as one phrase: "2026-27 Regular Season". A count of seasons ("2 seasons") is not a season
-// name, so the type follows after a comma: "2 seasons, Regular Season". The heading and the phone deck's lead share it.
+// The season and the season type as one phrase: "2026-27 Regular Season". A count of seasons ("2 seasons", "Best 5 seasons") is not a
+// season name, so the type follows after a comma: "2 seasons, Regular Season". The heading and the phone deck's lead share it.
 export function seasonAndTypeText(seasonText, typeName) {
-  const joiner = /^\d+ seasons$/.test(seasonText) ? ', ' : ' ';
+  const joiner = /\d+ seasons$/.test(seasonText) ? ', ' : ' ';
   return `${seasonText}${joiner}${typeName}`;
 }
 
 // "Impact" with the season and type after it in a lighter, smaller italic: "Impact, 2026-27 Regular Season".
 export function captionTitleHtml(tabName, seasonText, typeName) {
   return `${escapeHtml(tabName)}<i>, ${escapeHtml(seasonAndTypeText(seasonText, typeName))}</i>`;
+}
+
+// Best X: "Impact" with "Best 5 seasons · Regular Season" after it in the same lighter italic.
+export function bestXCaptionTitleHtml(tabName, windowSize, typeName) {
+  return `${escapeHtml(tabName)} <i>Best ${windowSize} seasons · ${escapeHtml(typeName)}</i>`;
 }
 
 // The active filters in the deck's words, in a fixed order. A name search is not listed: the deck's headline carries it.
@@ -33,19 +38,20 @@ function filterPhrases(filters, multi) {
 }
 
 // The deck while the table shows players. `d`: shown (rows on screen), poolSize (players the ranks are over when a name is
-// searched), floor (the data's minutes floor), filters, multi, seasonCount, compare, sortName (null when no table is shown).
+// searched), floor (the data's minutes floor), filters, multi (seasons are combined), windowSize (Best X only, else null),
+// seasonCount, compare, sortName (null when no table is shown).
 function playersDeck(d) {
   const search = d.filters.search.trim();
   const phrases = filterPhrases(d.filters, d.multi);
   const players = plural(d.shown, 'player');
-  let headline = `${players} with at least ${d.floor} minutes${d.multi ? ' in total' : ''}`;
+  let headline = d.windowSize ? players : `${players} with at least ${d.floor} minutes${d.multi ? ' in total' : ''}`;
   if (d.compare) headline = `Comparing ${players}`;
   else if (search) headline = `${players} ${d.shown === 1 ? 'matches' : 'match'} “${search}”`;
   else if (phrases.length) headline = players;
 
   const parts = [headline];
   if (phrases.length) parts.push(phrases.join(', '));
-  if (d.multi) parts.push(plural(d.seasonCount, 'season'));
+  if (d.multi && !d.windowSize) parts.push(plural(d.seasonCount, 'season'));
   if (search) parts.push(`ranks are among all ${d.poolSize} players`);
   return parts;
 }

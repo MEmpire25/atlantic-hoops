@@ -1,7 +1,8 @@
 // Small tooltip for anything with a data-tip attribute: the Multi switch, the season button and the Multi cells of the
 // table (header tooltips are tooltip.js). Hover or keyboard focus on a computer, a tap on a touch screen.
-// An element may carry data-tip-href: the tooltip then ends with a "Glossary" link to it.
-import { escapeHtml } from './text.js?v=8ad34e44e9';
+// An element may carry data-tip-href: the tooltip then ends with a "Glossary" link to it, worded by data-tip-link-text when that is set.
+// data-tip-title adds a heading above the text.
+import { escapeHtml } from './text.js?v=74051e1410';
 
 const HIDE_DELAY_MS = 180;     // lets the pointer travel from the element to a link in the tooltip
 const TOUCH_SHOW_MS = 3000;    // a touch screen has no pointer leaving, so the tooltip closes by itself
@@ -12,8 +13,9 @@ export function setUpHint(hintElement) {
 
   function show(target) {
     clearTimeout(hideTimer);
-    const href = target.dataset.tipHref;
-    hintElement.innerHTML = `<p>${escapeHtml(target.dataset.tip)}</p>` + (href ? `<a class="tip-link" href="${escapeHtml(href)}">Glossary &rarr;</a>` : '');
+    const { tip, tipTitle, tipHref, tipLinkText } = target.dataset;
+    hintElement.innerHTML = (tipTitle ? `<div class="tip-title">${escapeHtml(tipTitle)}</div>` : '') + `<p>${escapeHtml(tip)}</p>` +
+      (tipHref ? `<a class="tip-link" href="${escapeHtml(tipHref)}">${tipLinkText ? escapeHtml(tipLinkText) : 'Glossary &rarr;'}</a>` : '');
     hintElement.hidden = false;
 
     const anchor = target.getBoundingClientRect();
