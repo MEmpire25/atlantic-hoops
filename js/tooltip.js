@@ -1,7 +1,7 @@
 // Header tooltip, used by the stats table and by the player card's seasons table (each with its own tip element and grid). Opens on hover or
 // keyboard focus of the header's small "i" button only; a click or tap on the "i" (or Enter) pins it and moves focus to its glossary
 // link. Esc closes it and returns focus to the button.
-import { escapeHtml, glossaryLink } from './text.js?v=74051e1410';
+import { escapeHtml, glossaryLink } from './text.js?v=f88d136bc7';
 
 const HIDE_DELAY_MS = 180;   // lets the pointer travel from the header to the tooltip without it closing
 

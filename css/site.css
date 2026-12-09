@@ -145,6 +145,9 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 .seg { display: inline-flex; height: var(--control-height); border: 1px solid var(--ctl); border-radius: var(--radius); overflow: hidden; }
 .seg button { padding: 0 10px; white-space: nowrap; background: var(--control-fill); border: 0; color: var(--text2); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
+/* Season type: the field is as wide as its label line (label and two switches), so the box stretches to it; the buttons share the
+   extra width so no empty space is left after the last one. */
+.fld .seg button { flex: 1 1 auto; }
 .seg button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .seg button:disabled { color: var(--text3); cursor: not-allowed; }
 .seg button:focus-visible { outline-offset: var(--focus-ring-inset); }   /* inside the segment: the box clips a ring drawn outside */

@@ -1,7 +1,7 @@
 // The glossary's section index: a sticky list on wide screens and a "Jump to" picker on phones. Both mark the section in view
 // (as the page scrolls) and take the reader to a section when used. Returns the function that keeps a section marked when the
 // page itself scrolled to it (a link with the section's address).
-import { escapeHtml } from './text.js?v=74051e1410';
+import { escapeHtml } from './text.js?v=f88d136bc7';
 
 const READING_LINE = 0.3;      // a section counts as "in view" once its top has passed this fraction of the window's height
 const SAME_SPOT = 2;           // px: scrolling less than this from where a jump landed does not cancel the jump
