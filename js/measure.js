@@ -8,9 +8,9 @@
 //
 // Phone: unchanged from before the rule existed. The Player column has a fixed width, every other column is as wide as its widest value
 // plus number or its header name on two lines (the "i" button sits below the name), and the table scrolls sideways.
-import { cellText, groupStartKeys, headerContentHtml, headerPieces } from './table.js?v=f88d136bc7';
-import { decideWidths } from './width-rule.js?v=f88d136bc7';
-import { escapeHtml } from './text.js?v=f88d136bc7';
+import { cellText, groupStartKeys, headerContentHtml, headerPieces } from './table.js?v=f960041315';
+import { decideWidths } from './width-rule.js?v=f960041315';
+import { escapeHtml } from './text.js?v=f960041315';
 
 const CANDIDATE_TEXT_LIMIT = 10;   // text columns: only the longest few strings can be the widest
 const SAFETY_PIXELS = 1;           // absorbs sub-pixel rounding
@@ -300,4 +300,13 @@ export function applyColumns(grid, wrap, plan) {
   grid.querySelectorAll('col').forEach((col, index) => { col.style.width = `${plan.widths[index]}px`; });
   grid.style.width = `${plan.widths.reduce((sum, width) => sum + width, 0)}px`;
   wrap.style.width = plan.boxWidth === null ? '' : `${plan.boxWidth}px`;
+}
+
+// The player card's table by the desktop rule (the card's box is its own frame): the columns that fit are spread over the box; when even
+// the tightest spacing does not fit, the table keeps its own width and the box scrolls. Returns whether the box scrolls.
+export function fitCardTable(grid, wrap, view) {
+  const plan = planColumns(wrap, wrap, view, false);
+  applyColumns(grid, wrap, plan);
+  if (!plan.decision.scrolls) { grid.style.removeProperty('width'); wrap.style.removeProperty('width'); }   // the table takes the box's width
+  return plan.decision.scrolls;
 }

@@ -21,9 +21,9 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=f88d136bc7';
-import { escapeHtml } from './text.js?v=f88d136bc7';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=f88d136bc7';
+import { formatValue } from './format.js?v=f960041315';
+import { escapeHtml } from './text.js?v=f960041315';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=f960041315';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -498,6 +498,13 @@ export function chartSubtitle({ playerName, column, glossaryEntry, mode, phone }
   const line = `The orange line is ${escapeHtml(playerName)}`;
   if (column.rank === 'none') return `${league} ${line}.`;
   return `${league} ${line}; the number ${phone ? 'next to' : 'under'} each value is the player's ${mode === 'percentile' ? 'percentile' : 'rank'} that season.`;
+}
+
+// The chart section's frame: the title, the sentence under it, and the places of the drawing and of the key. `endOfHeadHtml` is what
+// stands at the end of the title's row: the card's Hide chart button (the picture of the card has none).
+export function chartSectionHtml(column, subtitle, endOfHeadHtml) {
+  return `<div class="c-head"><h3>${escapeHtml(column.name)}, season by season</h3><p class="c-sub">${subtitle}</p>${endOfHeadHtml}</div>` +
+    '<div class="c-plot" id="tile-plot"></div><div class="c-key" id="tile-key"></div>';
 }
 
 function keyIcon(shapes) {

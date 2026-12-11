@@ -28,10 +28,10 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=f88d136bc7">
-<link rel="stylesheet" href="css/site.css?v=f88d136bc7">
-<link rel="stylesheet" href="css/player-tile.css?v=f88d136bc7">
-<script src="js/theme.js?v=f88d136bc7"></script>
+<link rel="stylesheet" href="css/tokens.css?v=f960041315">
+<link rel="stylesheet" href="css/site.css?v=f960041315">
+<link rel="stylesheet" href="css/player-tile.css?v=f960041315">
+<script src="js/theme.js?v=f960041315"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -168,11 +168,32 @@
         <h2 id="tile-name"></h2>
         <p class="tile-deck" id="tile-deck"></p>
       </div>
-      <div class="tile-actions">
-        <!-- Both labels sit in one grid cell, so the button keeps its width while it says "Copied". -->
-        <button type="button" class="btn tile-copy" id="tile-copy"><span class="copy-label">Copy link</span><span class="copy-result" id="tile-copy-result"></span></button>
+      <!-- Each tool button holds all of its icons; data-state (set by js/player-tile.js) says which one shows. -->
+      <div class="tile-tools">
+        <button type="button" class="tile-tool" id="tile-copy" aria-label="Copy link" title="Copy link">
+          <svg class="icon-rest" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.6 9.4a3 3 0 0 0 4.2 0l2.2-2.2a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.4 6.6a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l.8-.8"/></svg>
+          <svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
+          <svg class="icon-fail" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+        <button type="button" class="tile-tool" id="tile-shot" aria-label="Save image of this card" title="Save image of this card">
+          <svg class="icon-rest" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 5.5h2.2l1.3-2h5l1.3 2H14a.5.5 0 0 1 .5.5v6.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5z"/><circle cx="8" cy="9" r="2.4"/></svg>
+          <svg class="icon-busy" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5" stroke-dasharray="22 13"/></svg>
+          <svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
+          <svg class="icon-fail" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+        <span class="tool-divider" aria-hidden="true"></span>
         <button type="button" class="tile-close" id="tile-close" aria-label="Close player tile"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
       </div>
+      <!-- The AH of the About page (letters and ball, without its own two rules): the header's double rule takes their place, and the cut opens it around the ball. -->
+      <svg class="tile-mark" viewBox="44 126 424 298" role="img" aria-label="Atlantic Hoops" focusable="false">
+        <path class="letter-a" d="M92.911 246.625V237.435H181.537V246.625ZM230.004 300.127 249.643 306.125V310.324H163.157V306.116L185.187 300.379L125.138 162.908L131.433 160.265L77.552 300.253L100.59 306.242V310.324H48.22V306.242L67.481 299.876L134.706 128.792H154.345Z"/>
+        <path class="letter-h" d="M284.646 220.963 287.223 213.331H404.929L402.226 220.963ZM296.42 138.284 276.639 133.015 277.394 130.303H350.388L349.594 133.015L327.613 138.4L277.578 302.344L297.311 307.612L296.643 310.324H223.649L224.404 307.612L246.385 302.227ZM410.196 138.284 390.502 133.015 391.131 130.303H464.164L463.37 133.015L441.515 138.4L391.479 302.344L411.213 307.612L410.419 310.324H337.386L338.141 307.612L360.122 302.227Z"/>
+        <rect class="cut" x="196" y="362" width="120" height="40"/>
+        <circle class="ball" cx="256" cy="381.748" r="37.888"/>
+        <clipPath id="tile-mark-clip"><circle cx="256" cy="381.748" r="37.888"/></clipPath>
+        <g class="ball" clip-path="url(#tile-mark-clip)"><path d="M218.112 381.748H293.888M256 343.86V419.636"/><path d="M226.589 348.497 A44.329 44.329 0 0 1 226.589 415"/><path d="M285.411 415 A44.329 44.329 0 0 1 285.411 348.497"/></g>
+      </svg>
+      <span class="sr-only" id="tile-tool-status" role="status"></span>
     </header>
     <div id="tile-state" class="panel-msg" role="status" hidden></div>
     <div class="tile-main" id="tile-main" hidden>
@@ -217,8 +238,8 @@
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/analytics.js?v=f88d136bc7"></script>
-<script type="module" src="js/masthead.js?v=f88d136bc7"></script>
-<script type="module" src="js/main.js?v=f88d136bc7"></script>
+<script type="module" src="js/analytics.js?v=f960041315"></script>
+<script type="module" src="js/masthead.js?v=f960041315"></script>
+<script type="module" src="js/main.js?v=f960041315"></script>
 </body>
 </html>

@@ -16,9 +16,9 @@ tbody tr:hover .player-link, .player-link:focus-visible { text-decoration: under
 #tile-state { margin: var(--tile-pad); }
 
 /* ---------- header ---------- */
-/* Left to right: the photo (when there is one), the name block, the buttons. The name block takes the rest of the row, so on a computer
-   it can never run under the buttons; the header is at least --tile-head-min-height tall and grows with a long name, it is never fixed.
-   The photo and the name block stand on the header's rule, which is a double rule (the second line is a shadow in the margin).
+/* Left to right: the photo (when there is one) and the name block. The tool row and the AH on the rule are placed over the header's corners
+   (below), and the name block keeps clear of the AH. The header is at least --tile-head-min-height tall and grows with a long name, it is
+   never fixed. The photo and the name block stand on the header's rule, which is a double rule (the second line is a shadow in the margin).
    The rules below this block narrow the layout step by step; each says where it starts and why. */
 .tile-head { position: relative; display: flex; align-items: flex-end; gap: var(--tile-head-gap); min-height: var(--tile-head-min-height);
   padding: var(--tile-head-pad-top) var(--tile-head-pad-x) 0; margin-bottom: var(--tile-rule-gap); border-bottom: 1px solid var(--ctl);
@@ -28,15 +28,41 @@ tbody tr:hover .player-link, .player-link:focus-visible { text-decoration: under
 .tile-id h2 { margin: var(--tile-name-margin); font-family: var(--font-serif); font-optical-sizing: auto; font-size: var(--fs-tile-name); font-weight: var(--tile-name-weight);
   letter-spacing: var(--tile-name-tracking); line-height: 1; overflow-wrap: anywhere; }
 .tile-deck { margin: 0; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-tile-deck); color: var(--text2); }
-.tile-actions { flex: none; align-self: flex-start; display: flex; align-items: center; gap: var(--tile-actions-gap); }
-/* Copy link: the label and the short answer ("Copied") share one grid cell, so the button keeps its width. */
-.tile-copy { display: inline-grid; align-items: center; }
-.tile-copy > span { grid-area: 1 / 1; }
-.copy-result, .tile-copy.has-result .copy-label { visibility: hidden; }
-.tile-copy.has-result .copy-result { visibility: visible; }
-.tile-close { display: grid; place-items: center; width: var(--tile-close-size); height: var(--tile-close-size); padding: 0; background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); cursor: pointer; color: var(--text2); }
-.tile-close:hover { color: var(--accent); border-color: var(--accent); }
-.tile-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.tile-id { padding-right: calc(var(--tile-mark-width) + var(--tile-mark-clear)); }   /* a long name never runs under the AH on the rule */
+
+/* The tool row: Copy link, Save image, a divider, Close, in the top-right corner. The tool boxes are the Close box's look. */
+.tile-tools { position: absolute; top: var(--tile-head-pad-top); right: var(--tile-head-pad-x); display: flex; align-items: center; gap: var(--tile-icon-btn-gap); }
+.tool-divider { width: 1px; height: var(--tile-tool-divider-height); margin: 0 var(--tile-tool-divider-margin); background: var(--line); }
+.tile-tool, .tile-close { display: grid; place-items: center; padding: 0; background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); cursor: pointer; color: var(--text2); }
+.tile-tool { width: var(--tile-icon-btn-size); height: var(--tile-icon-btn-size); }
+.tile-close { width: var(--tile-close-size); height: var(--tile-close-size); }
+.tile-tool:hover, .tile-close:hover { color: var(--accent); border-color: var(--accent); }
+.tile-tool svg, .tile-close svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.tile-tool svg { width: var(--tile-icon-size); height: var(--tile-icon-size); stroke-width: var(--tile-icon-stroke); }
+.tile-close svg { width: var(--tile-close-glyph); height: var(--tile-close-glyph); stroke-width: 1.8; }
+/* The icon shown follows the button's state: resting, busy (Save image only), done (a check), failed (a cross). */
+.tile-tool svg { display: none; }
+.tile-tool:not([data-state]) .icon-rest, .tile-tool[data-state="busy"] .icon-busy, .tile-tool[data-state="ok"] .icon-ok, .tile-tool[data-state="fail"] .icon-fail { display: block; }
+.tile-tool[data-state="ok"] { color: var(--accent); border-color: var(--accent); }
+.tile-tool[data-state="fail"] { color: var(--r5); border-color: var(--r5); }
+.tile-tool[data-state="busy"] .icon-busy { animation: tool-spin .9s linear infinite; }
+@keyframes tool-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tile-tool[data-state="busy"] .icon-busy { animation: none; } }
+/* A card that is loading or could not load has nothing to copy or save. */
+.tile-tool:disabled { background: none; border-style: dashed; border-color: var(--line); color: var(--text3); opacity: var(--disabled-opacity); cursor: not-allowed; }
+
+/* The AH on the header's double rule. The drawing is 424 units wide, so one unit is --tile-mark-width / 424. Its ball's centre is 255.75 units
+   below its top: that point goes on the middle of the double rule (the bottom padding edge plus --tile-mark-ball-offset). The ball's centre is
+   the drawing's middle (half its width in): it stands under the middle of the tool row's divider (Close box, gap, divider margin, half
+   the divider's 1px width in from the header's side margin), so the ball's seam and the divider make one line. The cut is the card's colour: it opens
+   the two lines around the ball and lets them run on to the card's edge. */
+.tile-mark { position: absolute; width: var(--tile-mark-width); height: calc(var(--tile-mark-width) * 298 / 424); overflow: visible;
+  right: calc(var(--tile-head-pad-x) + var(--tile-close-size) + var(--tile-icon-btn-gap) + var(--tile-tool-divider-margin) + 0.5px - var(--tile-mark-width) / 2);
+  top: calc(100% + var(--tile-mark-ball-offset) - var(--tile-mark-width) * 255.75 / 424); }
+.tile-mark .cut { fill: var(--panel); }
+.tile-mark .letter-a { fill: var(--text); }
+.tile-mark .letter-h { fill: var(--brand); }
+.tile-mark .ball { fill: none; stroke: var(--text); stroke-width: 5.632; stroke-linecap: round; }
 
 /* tabs and switches (the tab buttons and .seg are the stats page's own). The card's surface is --panel, one step lighter than the page, so
    what the stats page draws on its --bg surface is swapped here: inactive tabs and the controls take --bg, and the current tab takes --panel,
@@ -184,7 +210,6 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
   .tile-right { margin-left: 0; }
   .tile .btn { height: var(--phone-control-height); }
   .tile .seg { height: var(--phone-control-height); }
-  .tile-close { width: var(--tile-close-size-phone); height: var(--tile-close-size-phone); }
   .tile .table-wrap, .tile .panel-msg, .tile .notice, .tile-chart { margin-left: var(--gutter-phone); margin-right: var(--gutter-phone); }
   .tile-body { --table-max-height: var(--tile-table-height-phone); }
   .tile-body.has-chart { --table-max-height: var(--tile-table-height-chart-phone); }
@@ -237,31 +262,37 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
 @media (min-width: 641px) {
   .tile:where(.short-head) { --headshot-width: var(--headshot-width-short); --headshot-height: var(--headshot-height-short); }
   :where(.short-head) .tile-head { min-height: var(--tile-head-min-height-short); padding-top: var(--tile-head-pad-top-short); }
+  :where(.short-head) .tile-tools { top: var(--tile-head-pad-top-short); }
   :where(.short-head) .tile-id { padding-bottom: var(--tile-id-pad-bottom-short); }
   :where(.short-head) .tile-id h2 { font-size: var(--fs-tile-name-medium); }
   :where(.short-head) .tile-deck { font-size: var(--fs-tile-deck-small); }
 }
 
-/* 641-720px wide: beside the photo the name block would have about 380px, and the buttons would take another 130px of it. So the buttons
-   get a row of their own above the name block, which then has the full width beside the photo; the name and the deck are smaller. Without
-   a photo the one-row header still fits, so only the type changes. */
+/* 641-720px wide: the name and the deck are smaller, so a long name still fits beside the photo and clear of the AH. */
 @media (min-width: 641px) and (max-width: 720px) {
   .tile-id h2 { font-size: var(--fs-tile-name-small); }
   .tile-deck { font-size: var(--fs-tile-deck-small); }
-  .tile.with-headshot .tile-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 var(--tile-head-gap); align-items: end; }
-  .tile.with-headshot .headshot { grid-column: 1; grid-row: 1 / span 2; }
-  .tile.with-headshot .tile-actions { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
-  .tile.with-headshot .tile-id { grid-column: 2; grid-row: 2; }
 }
 
-/* Phone: the name block on the left and the photo on the right, the buttons in a row above both. As a grid the buttons cannot meet the
-   name or the photo whatever the length of the name; a long name wraps and the header grows. The photo comes first in the markup, so it
-   is placed by column. "Last team" is dropped from the kicker. */
+/* 641-650px wide: the tool row's left edge is closest to the name block here, and the first line of the longest names ("Kentavious
+   Caldwell-") ends level with the row's link button. The name block keeps clear of the whole row (link, camera, close, three gaps and the
+   divider with its margins) plus --tile-tools-clear, so such a name breaks earlier instead. Wider windows have the room already. */
+@media (min-width: 641px) and (max-width: 650px) {
+  .tile-id { padding-right: calc(var(--tile-icon-btn-size) * 2 + var(--tile-close-size) + var(--tile-icon-btn-gap) * 3 + var(--tile-tool-divider-margin) * 2 + 1px + var(--tile-tools-clear)); }
+}
+
+/* Phone: the name block on the left and the photo on the right, the tool row (three 36px boxes, no divider) above both, and no AH on the
+   rule: there is no room for it beside the name. As a grid the boxes cannot meet the name or the photo whatever the length of the name;
+   a long name wraps and the header grows. The photo comes first in the markup, so it is placed by column. "Last team" is dropped from the kicker. */
 @media (max-width: 640px) {
   .tile-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0; align-items: end;
     padding: var(--tile-phone-actions-offset) var(--tile-phone-actions-offset) 0 var(--tile-head-pad-x-phone); }
-  .tile-actions { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
-  .tile-id { grid-column: 1; grid-row: 2; padding-bottom: var(--tile-id-pad-bottom-phone); }
+  .tile-tools { position: static; grid-column: 1 / -1; grid-row: 1; justify-self: end; gap: var(--tile-icon-gap-phone); }
+  .tool-divider, .tile-mark { display: none; }
+  .tile-tool, .tile-close { width: var(--tile-close-size-phone); height: var(--tile-close-size-phone); }
+  .tile-tool svg { width: var(--tile-icon-size-phone); height: var(--tile-icon-size-phone); }
+  .tile-close svg { width: var(--tile-close-glyph-phone); height: var(--tile-close-glyph-phone); }
+  .tile-id { grid-column: 1; grid-row: 2; padding-right: 0; padding-bottom: var(--tile-id-pad-bottom-phone); }
   .tile.with-headshot .headshot { grid-column: 2; grid-row: 2; margin-right: calc(var(--headshot-edge-gap-phone) - var(--tile-phone-actions-offset)); }
   .tile { --headshot-width: var(--headshot-width-phone); --headshot-height: var(--headshot-height-phone); }
   .tile-id h2 { margin: var(--tile-name-margin-phone); font-size: var(--fs-tile-name-small); }
@@ -278,3 +309,22 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
 @media (max-width: 340px) {
   .tile-id h2 { font-size: var(--fs-tile-name-tiny); }
 }
+/* ---------- the picture of the card (js/card-shot.js) ---------- */
+/* The hidden frame the picture is made in: out of sight, as wide as the picture and tall enough for any card. It is a window of its own, so
+   its width, not the visitor's, decides which of the rules above apply: always the computer's. */
+.card-image-frame { position: fixed; left: -10000px; top: 0; width: var(--shot-width); height: 3000px; border: 0; pointer-events: none; }
+/* Inside the frame the card is the card's page-wide self, as tall as its content: no shadow, no scrolling box. The header has no photo and no
+   tool row, so its name block is centred in it and the AH on the rule gets room below the deck's level. */
+/* Unhinted text, so the words are as wide in the picture (drawn at twice the size) as they were when the frame was laid out. */
+body.card-image { margin: 0; text-rendering: geometricPrecision; }
+body.card-image .tile { width: var(--shot-width); height: auto; max-height: none; box-shadow: none; }
+body.card-image .tile-head { min-height: 0; align-items: center; padding: var(--shot-head-pad-y) var(--tile-head-pad-x) var(--shot-head-pad-bottom); }
+body.card-image .tile-id { padding-bottom: 0; }
+/* Boxes that are as wide as their text must not wrap it, however slightly the picture's text differs from the frame's. */
+body.card-image :is(#tile-count, .legend, .tile-stamp > span, .c-key span) { white-space: nowrap; }
+body.card-image .tile-body { overflow: visible; padding-bottom: var(--shot-pad-bottom-table); }
+body.card-image .tile-body.has-chart { padding-bottom: var(--shot-pad-bottom-chart); }
+/* The seasons table shows all of its rows. Columns that do not fit are cut at the card's edge, under the fade, as on the card. */
+body.card-image #tile-table-wrap { max-height: none; min-height: 0; overflow: clip; scrollbar-gutter: auto; }
+/* Without the chart the table's own closing rule is the line above the stamp bar, so the bar gives up its own. */
+body.card-image .tile:has(.tile-body:not(.has-chart)) .tile-stamp { border-top: 0; }

@@ -1,12 +1,12 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=f88d136bc7';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=f88d136bc7';
-import { escapeHtml, columnAnchorId } from './text.js?v=f88d136bc7';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=f88d136bc7';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=f88d136bc7';
-import { setUpSectionIndex } from './glossary-index.js?v=f88d136bc7';
+import { loadManifest, loadGlossary } from './data.js?v=f960041315';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=f960041315';
+import { escapeHtml, columnAnchorId } from './text.js?v=f960041315';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=f960041315';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=f960041315';
+import { setUpSectionIndex } from './glossary-index.js?v=f960041315';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.

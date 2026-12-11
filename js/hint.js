@@ -2,7 +2,7 @@
 // table (header tooltips are tooltip.js). Hover or keyboard focus on a computer, a tap on a touch screen.
 // An element may carry data-tip-href: the tooltip then ends with a "Glossary" link to it, worded by data-tip-link-text when that is set.
 // data-tip-title adds a heading above the text.
-import { escapeHtml } from './text.js?v=f88d136bc7';
+import { escapeHtml } from './text.js?v=f960041315';
 
 const HIDE_DELAY_MS = 180;     // lets the pointer travel from the element to a link in the tooltip
 const TOUCH_SHOW_MS = 3000;    // a touch screen has no pointer leaving, so the tooltip closes by itself

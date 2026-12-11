@@ -14,27 +14,28 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=f88d136bc7';
-import { findTab } from './columns.js?v=f88d136bc7';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=f88d136bc7';
-import { pickerHtml, pickerLabel } from './picker.js?v=f88d136bc7';
-import { naturalSortDirection, sortRows } from './sorting.js?v=f88d136bc7';
-import { playerCellRanking } from './ranks.js?v=f88d136bc7';
-import { escapeHtml } from './text.js?v=f88d136bc7';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=f88d136bc7';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=f88d136bc7';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=f88d136bc7';
-import { drawBoxChart, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=f88d136bc7';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=f88d136bc7';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=f88d136bc7';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=f88d136bc7';
-import { setUpTooltip } from './tooltip.js?v=f88d136bc7';
-import { playerStampText } from './stamp.js?v=f88d136bc7';
+import { loadPlayer, loadBoxes } from './data.js?v=f960041315';
+import { findTab } from './columns.js?v=f960041315';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=f960041315';
+import { pickerHtml, pickerLabel } from './picker.js?v=f960041315';
+import { naturalSortDirection, sortRows } from './sorting.js?v=f960041315';
+import { playerCellRanking } from './ranks.js?v=f960041315';
+import { escapeHtml } from './text.js?v=f960041315';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=f960041315';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=f960041315';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=f960041315';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=f960041315';
+import { saveCardImage } from './card-shot.js?v=f960041315';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=f960041315';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=f960041315';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=f960041315';
+import { setUpTooltip } from './tooltip.js?v=f960041315';
+import { playerStampText } from './stamp.js?v=f960041315';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
 const RESIZE_DELAY_MS = 120;
-const COPIED_MESSAGE_MS = 1500;
+const RESULT_SHOWN_MS = 1500;         // how long a tool button shows its check or cross
 const PICKER_GAP_PX = 4;              // the picker sits this far under the Columns button (site.css)
 const PICKER_BOTTOM_MARGIN_PX = 12;   // and stops this far above the stamp bar
 const PICKER_MIN_HEIGHT_PX = 160;
@@ -67,7 +68,8 @@ export function setUpPlayerTile(host) {
   let chartTicket = 0;     // a chart still loading is dropped when a newer one was asked for
   let drawnChartLayout = null;
   let tableView = null;    // what the table on screen was drawn from, to fit its columns again after a resize
-  let copiedTimer;         // ends the "Copied" state of the Copy link button
+  let chartDrawn = null;   // what the chart on screen was drawn from, for the picture of the card (see shotSource), or null
+  const resultTimers = new Map();   // button -> the timer that ends its "done" or "failed" state
 
   // ---------- opening and closing ----------
   function urlWithPlayer(id) {
@@ -217,7 +219,7 @@ export function setUpPlayerTile(host) {
     $('tile-name').textContent = message ?? '';
     renderKicker(null, null, null);
     $('tile-deck').textContent = '';
-    $('tile-copy').hidden = status !== 'ready';
+    for (const button of [$('tile-copy'), $('tile-shot')]) button.disabled = status !== 'ready';   // a card that is loading or failed has nothing to copy or save
     if (status !== 'ready') return;
 
     const rows = rowsNewestFirst();
@@ -327,12 +329,7 @@ export function setUpPlayerTile(host) {
   // Column widths and spacing by the stats table's rule (measure.js): the columns that fit are spread over the box; when even the tightest
   // spacing does not fit, the box scrolls sideways and its right edge fades. A phone keeps the stylesheet's spacing and automatic widths.
   function fitColumns() {
-    const grid = $('tile-grid');
-    const wrap = $('tile-table-wrap');
-    if (host.isPhone()) { grid.removeAttribute('style'); return; }
-    const plan = planColumns(wrap, wrap, tableView, false);   // no frame around the box: it is its own
-    applyColumns(grid, wrap, plan);
-    if (!plan.decision.scrolls) { grid.style.removeProperty('width'); wrap.style.removeProperty('width'); }   // the table takes the box's width
+    if (host.isPhone()) $('tile-grid').removeAttribute('style'); else fitCardTable($('tile-grid'), $('tile-table-wrap'), tableView);
   }
 
   // The columns first, then the table's height: wrapped headers change it.
@@ -399,6 +396,7 @@ export function setUpPlayerTile(host) {
   async function renderChart() {
     const ticket = ++chartTicket;
     const column = chartColumn();
+    chartDrawn = null;
     $('tile-chart').hidden = !column;
     $('tile-body').classList.toggle('has-chart', column !== null);
     if (!column) {
@@ -408,10 +406,7 @@ export function setUpPlayerTile(host) {
       return;
     }
     const subtitle = chartSubtitle({ playerName: $('tile-name').textContent, column, glossaryEntry: host.glossary.entries[column.key], mode: host.rankMode(), phone: host.isPhone() });
-    $('tile-chart').innerHTML = `<div class="c-head"><h3>${escapeHtml(column.name)}, season by season</h3>` +
-      `<p class="c-sub">${subtitle}</p>` +
-      '<button type="button" class="btn c-hide" data-hide-chart>Hide chart</button></div>' +
-      '<div class="c-plot" id="tile-plot"></div><div class="c-key" id="tile-key"></div>';
+    $('tile-chart').innerHTML = chartSectionHtml(column, subtitle, '<button type="button" class="btn c-hide" data-hide-chart>Hide chart</button>');
 
     let boxes;
     try {
@@ -426,10 +421,11 @@ export function setUpPlayerTile(host) {
     const phone = host.isPhone();
     const withoutLeagueData = entries.filter((entry) => entry.box === null).length;
     // The key goes in before the drawing: its height is part of what the chart's room is measured against.
-    $('tile-key').innerHTML = chartKeyHtml({
+    const keyHtml = chartKeyHtml({
       noRank: column.rank === 'none',
       noLeagueSeasons: withoutLeagueData > 0 ? { count: withoutLeagueData, of: entries.length } : null,
     });
+    $('tile-key').innerHTML = keyHtml;
     const marked = markedWindow();
     const bracketLabel = marked ? windowBracketLabels(marked.x, marked.seasons) : null;
     const drawn = phone ? drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone, bracketLabel }) : drawChartInRoom(entries, column, bracketLabel);
@@ -439,6 +435,7 @@ export function setUpPlayerTile(host) {
       $('tile-key').hidden = true;
       return;
     }
+    chartDrawn = { column, entries, keyHtml, bracketLabel };
     fitTable();   // the chart can make the body scroll, and its scrollbar takes width from the table's columns
   }
 
@@ -522,19 +519,65 @@ export function setUpPlayerTile(host) {
     refresh();
   }
 
-  // The answer replaces the button's label for a moment. Both labels share one grid cell (index.html), so the button never changes
-  // width; both answers are no longer than "Copy link".
+  // A tool button shows its answer for a moment: its icon turns into a check or a cross, and the hidden status line says it for screen readers.
+  function showResult(button, succeeded, message) {
+    button.dataset.state = succeeded ? 'ok' : 'fail';
+    $('tile-tool-status').textContent = message;
+    clearTimeout(resultTimers.get(button));
+    resultTimers.set(button, setTimeout(() => { delete button.dataset.state; $('tile-tool-status').textContent = ''; }, RESULT_SHOWN_MS));
+  }
+
   async function copyLink() {
-    const button = $('tile-copy');
     try {
       await navigator.clipboard.writeText(location.href);   // not available on a page without a secure connection
-      $('tile-copy-result').textContent = 'Copied';
+      showResult($('tile-copy'), true, 'Link copied');
     } catch (error) {
-      $('tile-copy-result').textContent = 'Failed';
+      showResult($('tile-copy'), false, 'Could not copy link');
     }
-    button.classList.add('has-result');
-    clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => button.classList.remove('has-result'), COPIED_MESSAGE_MS);
+  }
+
+  // The seasons in view in the table's scroll area, as the season indices of tableView.rows: the rows at least half inside the box, below
+  // the header row that stays at its top.
+  function rowsInView() {
+    const wrap = $('tile-table-wrap');
+    const box = wrap.getBoundingClientRect();
+    const top = $('tile-grid').tHead.getBoundingClientRect().bottom;
+    const bottom = box.top + wrap.clientTop + wrap.clientHeight;
+    return tableView.rows.filter((unused, position) => {
+      const row = $('tile-grid').tBodies[0].rows[position].getBoundingClientRect();
+      return Math.min(row.bottom, bottom) - Math.max(row.top, top) >= row.height / 2;
+    });
+  }
+
+  // What card-shot.js makes the picture from: the card's markup, and the data to draw its table and chart again at the wide layout. With the
+  // chart open the table shows the rows in view; without it, every season.
+  function shotSource() {
+    const chart = chartDrawn && {
+      ...chartDrawn,
+      subtitle: chartSubtitle({ playerName: $('tile-name').textContent, column: chartDrawn.column, glossaryEntry: host.glossary.entries[chartDrawn.column.key], mode: host.rankMode(), phone: false }),
+    };
+    // A season type with no seasons has no table to draw (tableView may be stale or null then); the picture then shows the card's empty message.
+    return { card: $('tile'), tableView, shownRows: chartColumn() ? rowsInView() : tableView?.rows, chart, rankMode: host.rankMode() };
+  }
+
+  // "naz-reid-play-types-rs.png": the player, the category and the season type.
+  function shotFileName() {
+    const slug = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return `${slug($('tile-name').textContent)}-${slug(tab)}-${type}.png`;
+  }
+
+  // Ignores a click while the picture is being made. The camera shows a turning arc meanwhile.
+  async function saveImage() {
+    const button = $('tile-shot');
+    if (button.dataset.state === 'busy') return;
+    clearTimeout(resultTimers.get(button));
+    button.dataset.state = 'busy';
+    try {
+      await saveCardImage(shotSource(), shotFileName());
+      showResult(button, true, 'Image saved');
+    } catch (error) {
+      showResult(button, false, 'Could not save the image');
+    }
   }
 
   function selectTab(name) {
@@ -549,6 +592,7 @@ export function setUpPlayerTile(host) {
     if (host.isPhone() && !$('tile-picker').hidden && !target.closest('#tile-picker')) return closePicker();
     if (target === scrim || target.closest('#tile-close')) return close();
     if (target.closest('#tile-copy')) return copyLink();
+    if (target.closest('#tile-shot')) return saveImage();
     if (target.closest('#tile-picker-btn')) return setPickerOpen($('tile-picker').hidden);
     if (!target.closest('#tile-picker')) closePicker();
 

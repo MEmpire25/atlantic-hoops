@@ -2,8 +2,8 @@
 // the tag at its edge when that dot is out of view, and the jump that brings it into view.
 //
 // Nothing here knows about columns or ranks: the host (main.js) says how to describe a row and which table row it is.
-import { drawMarker, clearMarker, nearestDot } from './swarm.js?v=f88d136bc7';
-import { escapeHtml } from './text.js?v=f88d136bc7';
+import { drawMarker, clearMarker, nearestDot } from './swarm.js?v=f960041315';
+import { escapeHtml } from './text.js?v=f960041315';
 
 const JUMP_DWELL_MS = 300;             // the pointer must rest on a row this long: sweeping across rows moves nothing
 const DOT_REACH = 12;                  // a dot is picked when the pointer is within this many pixels of it

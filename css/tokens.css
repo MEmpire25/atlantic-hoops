@@ -358,11 +358,11 @@ html[data-theme="light"] {
   --tile-pad: 16px;
   /* Header of the player card: kicker, serif name, italic deck, buttons, and the photo standing on the double rule. The name steps down
      as the window narrows (css/player-tile.css says where and why). */
-  --tile-head-min-height: 160px;      /* the header grows past this for a long name; it is never fixed */
-  --tile-head-min-height-short: 124px;   /* windows 700px tall or less */
+  --tile-head-min-height: 146px;      /* the header grows past this for a long name; it is never fixed */
+  --tile-head-min-height-short: 112px;   /* windows 700px tall or less */
   --tile-head-pad-x: 18px;
-  --tile-head-pad-top: 14px;
-  --tile-head-pad-top-short: 10px;
+  --tile-head-pad-top: 10px;
+  --tile-head-pad-top-short: 8px;
   --tile-head-gap: 22px;              /* between the photo and the name */
   --tile-rule-gap: 3px;               /* between the header's two rules */
   --tile-id-pad-bottom: 14px;         /* the deck's distance from the rule */
@@ -375,7 +375,6 @@ html[data-theme="light"] {
   --kicker-tracking: .12em;
   --tile-name-margin: 4px 0 5px;       /* kicker above, deck below */
   --tile-name-margin-phone: 3px 0 4px;
-  --tile-actions-gap: 8px;            /* between Copy link and Close */
   --fs-tile-name: 42px;
   --fs-tile-name-medium: 34px;        /* windows 721-900px wide */
   --fs-tile-name-small: 30px;         /* windows 641-720px wide, and phones */
@@ -386,9 +385,32 @@ html[data-theme="light"] {
   --fs-tile-deck: 16px;
   --fs-tile-deck-small: 14px;         /* windows 641-720px wide, and short windows */
   --fs-tile-deck-phone: 13.5px;
-  --tile-close-size: 32px;
-  --tile-close-size-phone: 36px;
-  --tile-phone-actions-offset: 8px;   /* Copy link and Close from the top and right edge of a phone's header */
+  /* The tool row in the header's top-right corner: Copy link, Save image, a divider, Close. On a phone the divider goes and the three
+     boxes share a row of their own above the name. */
+  --tile-icon-btn-size: 28px;         /* Copy link and Save image */
+  --tile-icon-btn-gap: 4px;
+  --tile-icon-size: 14px;             /* the drawn icon, in a 16-unit box */
+  --tile-icon-stroke: 1.6;
+  --tile-tool-divider-height: 18px;
+  --tile-tool-divider-margin: 6px;    /* clear space each side of the divider, on top of the gap */
+  --tile-tools-clear: 4px;           /* the name block keeps this much room left of the tool row */
+  --tile-close-size: 28px;
+  --tile-close-glyph: 12px;
+  --tile-close-size-phone: 36px;      /* the phone's three boxes are all this size */
+  --tile-icon-size-phone: 16px;
+  --tile-close-glyph-phone: 14px;
+  --tile-icon-gap-phone: 6px;
+  --tile-phone-actions-offset: 8px;   /* the phone's tool row from the top and right edge of the header */
+  /* The AH on the right end of the header's double rule: the letters and the ball of the About page's mark, 424 drawing units wide. */
+  --tile-mark-width: 79.4px;          /* its letters come out 34px tall */
+  --tile-mark-ball-offset: 2px;       /* from the header's bottom padding edge to the middle of the double rule, where the ball's centre goes */
+  --tile-mark-clear: 24px;            /* the name block keeps this much room left of the mark */
+  /* The picture of the card (js/card-shot.js): always the wide layout. */
+  --shot-width: 1360px;
+  --shot-head-pad-y: 18px;            /* the picture's header: room above the name block */
+  --shot-head-pad-bottom: 22px;       /* and below it, so the mark's letters stay clear of the deck's level */
+  --shot-pad-bottom-chart: 8px;       /* with the chart: between its key and the stamp bar */
+  --shot-pad-bottom-table: 0px;       /* without it: the table's closing rule sits directly on the stamp bar */
   --tile-stamp-room: 34px;   /* the room the stamp bar takes at the bottom of the card; taken off the table heights below, so the body fits as it did without the bar */
   --tile-table-height: clamp(200px, calc(60vh - var(--tile-stamp-room)), 640px);   /* the season table's own scroll area without the chart (with the chart on a computer, player-tile.js sets it) */
   --tile-table-height-tall: clamp(200px, calc(64vh - var(--tile-stamp-room)), 860px);   /* the cap without a chart in a window 900px tall or more */

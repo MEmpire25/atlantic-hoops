@@ -1,7 +1,7 @@
 // The masthead's "Updated" line, shared by both pages. The date is the manifest's data date (the day the data was taken), printed in UTC,
 // so every visitor (and every screenshot) shows the same day whatever time zone the browser is in. A manifest cached from before the
 // data date existed (right after a publish) has only the export time, which is shown instead.
-import { loadManifest } from './data.js?v=f88d136bc7';
+import { loadManifest } from './data.js?v=f960041315';
 
 const UPDATE_LINE_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
