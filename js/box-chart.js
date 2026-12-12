@@ -21,9 +21,9 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=f960041315';
-import { escapeHtml } from './text.js?v=f960041315';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=f960041315';
+import { formatValue } from './format.js?v=d7ead9f016';
+import { escapeHtml } from './text.js?v=d7ead9f016';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=d7ead9f016';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;

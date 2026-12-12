@@ -8,11 +8,11 @@
 //
 // The module is used in two places. saveCardImage runs in the page. drawCardForImage runs inside the hidden frame (the frame imports this
 // same file), because measuring and drawing use the `document` and the width of the window they run in.
-import { fitCardTable } from './measure.js?v=f960041315';
-import { playerTableHtml } from './player-table.js?v=f960041315';
-import { drawBoxChart, chartSectionHtml, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=f960041315';
+import { fitCardTable } from './measure.js?v=d7ead9f016';
+import { playerTableHtml } from './player-table.js?v=d7ead9f016';
+import { drawBoxChart, chartSectionHtml, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=d7ead9f016';
 
-const LIBRARY_URL = 'js/vendor/html-to-image.js?v=f960041315';
+const LIBRARY_URL = 'js/vendor/html-to-image.js?v=d7ead9f016';
 const PIXEL_RATIO = 2;   // the picture has twice the card's pixels, so it stays sharp on screens that scale it
 
 // What the copy of the card leaves out: the photo, the link/camera/close row, the Columns button and its list, the Hide chart button, the
@@ -79,7 +79,10 @@ export async function saveCardImage(source, fileName) {
   await frame.contentWindow.drawCardForImage.then((draw) => draw(card, source));
   // The properties the library copies: all of them, without the page's custom properties (every element would carry hundreds of them, and the values are already resolved) and without font-size.
   const styleProperties = [...frame.contentWindow.getComputedStyle(frameDocument.documentElement)].filter((name) => !name.startsWith('--') && name !== 'font-size');
-  const blob = await frame.contentWindow.htmlToImage.toBlob(card, { pixelRatio: PIXEL_RATIO, includeStyleProperties: styleProperties });
+  // The size is given, not left to the library: it adds the border widths to a whole-pixel inner size, and a window that draws a 1px border
+  // thinner (a screen scaled to 125%: 0.8px) made the picture a pixel too narrow.
+  const { width, height } = card.getBoundingClientRect();
+  const blob = await frame.contentWindow.htmlToImage.toBlob(card, { pixelRatio: PIXEL_RATIO, includeStyleProperties: styleProperties, width: Math.round(width), height: Math.round(height) });
   download(blob, fileName);
 }
 
@@ -121,6 +124,58 @@ function writeResolvedStyles(card) {
   }
 }
 
+// The nearest box around a text that is not itself part of a line of text: the box whose lines the text is on.
+function blockAround(node) {
+  let element = node.parentElement;
+  while (getComputedStyle(element).display === 'inline') element = element.parentElement;
+  return element;
+}
+
+// The places where a new line starts in `root`: the text node and the character index of the first letter of every line but the first.
+function lineStarts(root) {
+  const starts = [];
+  let lineBottom = null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (blockAround(node) !== root) continue;   // the text of a box inside `root` (the "i" button of a header) has its own lines
+    for (let index = 0; index < node.length; index++) {
+      if (!node.data[index].trim()) continue;
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const letter = range.getBoundingClientRect();
+      if (lineBottom !== null && letter.top >= lineBottom - 1) {
+        starts.push({ node, index });
+        lineBottom = letter.bottom;
+      } else {
+        lineBottom = Math.max(lineBottom ?? letter.bottom, letter.bottom);
+      }
+    }
+  }
+  return starts;
+}
+
+// A text is drawn again by the library, in a way that can make it a fraction of a pixel wider than it was in the frame, and a line that was
+// full then wraps (a header's "Impact Aggregate", on a fixed-height row, ran over the row below). So every text keeps the lines it has in the
+// frame: its line breaks are written into it as <br>, and it is told not to wrap.
+function keepLinesAsLaidOut(card) {
+  const roots = new Set();
+  const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.data.trim() && !node.parentElement.closest('svg')) roots.add(blockAround(node));
+  }
+  // All measured first, then changed: a change would move what is measured next.
+  const plans = [...roots].filter((root) => getComputedStyle(root).whiteSpace === 'normal').map((root) => ({ root, starts: lineStarts(root) }));
+  for (const { root, starts } of plans) {
+    for (const { node, index } of starts.reverse()) {   // last first, so earlier indexes stay valid
+      node.parentNode.insertBefore(document.createElement('br'), node.splitText(index));
+    }
+    // A <wbr> still lets a nowrap text break when the picture is drawn, so the breaks that are wanted are the <br>s above and the rest go.
+    root.querySelectorAll('wbr').forEach((breakHint) => breakHint.remove());
+    root.style.whiteSpace = 'nowrap';
+  }
+}
+
 export async function drawCardForImage(card, source) {
   card.className = 'tile';   // none of the live card's states (photo slot, short header)
   // The tab row's fade belongs to the visitor's window (tabs.js sets it while the live row overflows). The frame is wide enough for every
@@ -130,5 +185,6 @@ export async function drawCardForImage(card, source) {
   drawTable(card, source);
   drawChart(card, source);
   await fontsLoaded(card);
+  keepLinesAsLaidOut(card);
   writeResolvedStyles(card);
 }
