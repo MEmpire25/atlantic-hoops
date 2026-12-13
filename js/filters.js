@@ -1,6 +1,6 @@
 // Filter state and the filtering step: season file + filters -> indexes of the rows to show (source order).
 // Ranks are computed over exactly this set.
-import { normalizeForSearch } from './text.js?v=d7ead9f016';
+import { normalizeForSearch } from './text.js?v=fae68bd980';
 
 export function emptyFilters() {
   return { pos: '', team: '', minSeasons: 1, minMp: null, minGp: null, ageMin: null, ageMax: null, search: '' };   // minSeasons: Multi mode only
@@ -40,7 +40,11 @@ export function ageRangeText({ ageMin, ageMax }) {
 
 export function filterRows(season, filters) {
   const { Pos, Team, MP, GP, Age, Seasons } = season.cols;   // Team and Age exist in single seasons only, Seasons in Multi only
-  const searchText = normalizeForSearch(filters.search.trim());
+  const typedSearch = filters.search.trim();
+  const searchText = normalizeForSearch(typedSearch);
+  // A box holding only punctuation ("." or "-") normalises to nothing, and every name contains nothing: it would show
+  // everyone. Something was typed, so it must match no one, like any name that matches nobody.
+  if (typedSearch && !searchText.trim()) return [];
   const ageFilterOn = filters.ageMin !== null || filters.ageMax !== null;
   const shown = [];
 

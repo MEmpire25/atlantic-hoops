@@ -6,9 +6,14 @@ export function escapeHtml(text) {
   ));
 }
 
-// Lower-case and accent-free, so "jokic" finds "Jokić".
+// Lower-case, accent-free and punctuation-free, so "jokic" finds "Jokić", "pj tucker" finds "P.J. Tucker" and "oneal"
+// finds "O'Neal". Dots and apostrophes vanish (people type "pj", "oneal"); a hyphen becomes a space so that both
+// "gilgeous alexander" and "gilgeous-alexander" find "Shai Gilgeous-Alexander". Names and queries both pass through here.
 export function normalizeForSearch(text) {
-  return String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return String(text).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[.'’]/g, '')
+    .replace(/-/g, ' ')
+    .toLowerCase();
 }
 
 // Column keys contain characters such as % + / : that are awkward in URLs and ids, so every character that is not a
