@@ -14,23 +14,23 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=fae68bd980';
-import { findTab } from './columns.js?v=fae68bd980';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=fae68bd980';
-import { pickerHtml, pickerLabel } from './picker.js?v=fae68bd980';
-import { naturalSortDirection, sortRows } from './sorting.js?v=fae68bd980';
-import { playerCellRanking } from './ranks.js?v=fae68bd980';
-import { escapeHtml } from './text.js?v=fae68bd980';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=fae68bd980';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=fae68bd980';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=fae68bd980';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=fae68bd980';
-import { saveCardImage } from './card-shot.js?v=fae68bd980';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=fae68bd980';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=fae68bd980';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=fae68bd980';
-import { setUpTooltip } from './tooltip.js?v=fae68bd980';
-import { playerStampText } from './stamp.js?v=fae68bd980';
+import { loadPlayer, loadBoxes } from './data.js?v=ef4b38a05e';
+import { findTab } from './columns.js?v=ef4b38a05e';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=ef4b38a05e';
+import { pickerHtml, pickerLabel } from './picker.js?v=ef4b38a05e';
+import { naturalSortDirection, sortRows } from './sorting.js?v=ef4b38a05e';
+import { playerCellRanking } from './ranks.js?v=ef4b38a05e';
+import { escapeHtml } from './text.js?v=ef4b38a05e';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=ef4b38a05e';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=ef4b38a05e';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=ef4b38a05e';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=ef4b38a05e';
+import { saveCardImage } from './card-shot.js?v=ef4b38a05e';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=ef4b38a05e';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=ef4b38a05e';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=ef4b38a05e';
+import { setUpTooltip } from './tooltip.js?v=ef4b38a05e';
+import { playerStampText } from './stamp.js?v=ef4b38a05e';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';
@@ -78,10 +78,13 @@ export function setUpPlayerTile(host) {
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
-  function open(entityId, linkElement, windowToMark = null) {
+  // `linkElement` is what had focus before, to give it back on close; its text (a name in the table) is shown while the file loads, so an icon
+  // button gives none. `startTab` is the tab to open on instead of the stats page's own (the player search always opens on Impact).
+  function open(entityId, linkElement, windowToMark = null, startTab = null) {
     trigger = linkElement;
-    history.pushState({ tile: true }, '', urlWithPlayer(entityId));
-    show(String(entityId), linkElement?.textContent ?? null, windowToMark);
+    // The start tab is kept in the entry so that Back then Forward reopens the card on it, not on the table's tab of that moment.
+    history.pushState({ tile: true, startTab }, '', urlWithPlayer(entityId));
+    show(String(entityId), linkElement?.textContent || null, windowToMark, startTab);
   }
 
   // Closing goes back one history step when this page added the tile's entry; a page that was opened on a ?player= link has
@@ -95,12 +98,12 @@ export function setUpPlayerTile(host) {
   // Makes the screen match the address: tile open for ?player=<id>, closed without it (Back, Forward, a pasted link).
   function showFromUrl() {
     const id = new URLSearchParams(location.search).get(PLAYER_PARAM);
-    if (id === null) hide(); else show(id);
+    if (id === null) hide(); else show(id, null, null, history.state?.startTab ?? null);
   }
 
   // `name` is the player's name when the card is opened from the table, so the loading panel can use it; a link has only the id.
   // `windowToMark` comes only from a Best X row (see the top of this file).
-  function show(id, name = null, windowToMark = null) {
+  function show(id, name = null, windowToMark = null, startTab = null) {
     if (id === openId) return;
     const wasClosed = openId === null;
     openId = id;
@@ -109,7 +112,7 @@ export function setUpPlayerTile(host) {
     if (wasClosed) {
       pageTitle = document.title;
       type = host.type();
-      tab = host.tab();
+      tab = startTab ?? host.tab();
       sort = null;
       setBackgroundInert(true);
     }

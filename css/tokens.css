@@ -480,6 +480,31 @@ html[data-theme="light"] {
   --bracket-label-halo: 10px;         /* the panel-coloured outline that cuts the line around its label: 5px of line-free space each side */
 }
 
+/* ---------- player search (the magnifier in the masthead, its pop-up on a computer and its bar on a phone) ---------- */
+:root {
+  --search-pop-width: 320px;
+  --search-pop-pad: 8px;
+  --search-pop-gap: 8px;            /* between the magnifier button and the pop-up under it */
+  --search-pop-radius: 8px;
+  --search-button-gap: 8px;         /* between the magnifier and the theme button on a phone: the least that keeps the links on one row from 430px */
+  --search-row-gap: 10px;           /* between the field and Cancel */
+  --search-box-pad-left: 8px;
+  --search-box-pad-left-phone: 10px;
+  --search-box-gap: 6px;            /* between the field's magnifier and the typed text */
+  --search-icon-size: 14px;
+  --search-clear-size: 24px;        /* the x in the field: the least a target may be (WCAG 2.5.8) */
+  --search-input-phone: 16px;       /* iOS zooms the page when an input's text is under 16px */
+  --search-list-gap: 4px;           /* between the field and its list */
+  --search-row-height: 28px;
+  --search-row-height-phone: 44px;  /* the same as the site's sheet rows */
+  --search-row-pad-right: 10px;
+  --search-span-gap: 12px;          /* between a name and its seasons */
+  --fs-search-name: 15px;           /* names are words, so they take the serif */
+  --fs-search-name-phone: 17px;
+  --search-match-weight: 600;       /* the typed letters inside a name */
+  --search-bar-rule-gap: 8px;       /* a phone's bar: between its content and the double rule that closes it */
+}
+
 /* ---------- glossary page ---------- */
 :root {
   /* type: serif for the title, section heads, terms and definitions; Inter for the labels and small notes */

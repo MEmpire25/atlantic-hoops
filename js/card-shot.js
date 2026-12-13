@@ -8,11 +8,11 @@
 //
 // The module is used in two places. saveCardImage runs in the page. drawCardForImage runs inside the hidden frame (the frame imports this
 // same file), because measuring and drawing use the `document` and the width of the window they run in.
-import { fitCardTable } from './measure.js?v=fae68bd980';
-import { playerTableHtml } from './player-table.js?v=fae68bd980';
-import { drawBoxChart, chartSectionHtml, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=fae68bd980';
+import { fitCardTable } from './measure.js?v=ef4b38a05e';
+import { playerTableHtml } from './player-table.js?v=ef4b38a05e';
+import { drawBoxChart, chartSectionHtml, COMFORTABLE_CHART_HEIGHT } from './box-chart.js?v=ef4b38a05e';
 
-const LIBRARY_URL = 'js/vendor/html-to-image.js?v=fae68bd980';
+const LIBRARY_URL = 'js/vendor/html-to-image.js?v=ef4b38a05e';
 const PIXEL_RATIO = 2;   // the picture has twice the card's pixels, so it stays sharp on screens that scale it
 
 // What the copy of the card leaves out: the photo, the link/camera/close row, the Columns button and its list, the Hide chart button, the

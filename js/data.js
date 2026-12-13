@@ -1,5 +1,5 @@
 // Loads the data files. Only the manifest, the glossary and the season being viewed are ever fetched (the player tile adds
-// one player file, and one box file per column it draws), and each file is fetched once: later requests reuse the cached
+// one player file, and one box file per column it draws; the player search adds the player index when first used), and each file is fetched once: later requests reuse the cached
 // promise (player files are the one exception, see loadPlayer). URLs are relative so the site works from a sub-path
 // (GitHub Pages project site).
 //
@@ -7,7 +7,7 @@
 // with an old cached season file (a column the manifest lists but the file lacks). So the manifest is always revalidated
 // (a "304 Not Modified" costs almost nothing), and every other file is requested as `<path>?d=<stamp>` with the stamp taken
 // from the manifest: a changed file gets a new URL, an unchanged one keeps its URL and stays cached.
-import { normalizeForSearch } from './text.js?v=fae68bd980';
+import { normalizeForSearch } from './text.js?v=ef4b38a05e';
 
 const cache = new Map();
 
@@ -95,6 +95,12 @@ export async function loadPlayer(entityId) {
     if (error.status === 404) return null;
     throw error;
   }
+}
+
+// Every player in one file, for the player search: { id, name, rs, po, rsSeasons } as parallel lists (see the data contract). It sits in
+// the players folder, so it carries that folder's stamp. It is fetched only when the search is first used.
+export async function loadPlayerIndex() {
+  return fetchJsonOnce(await stampedUrl('data/players/index.json', (stamps) => stamps.players));
 }
 
 // The box-plot numbers of one column for every season of a season type. File names replace characters that file names and

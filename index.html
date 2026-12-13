@@ -28,10 +28,10 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=fae68bd980">
-<link rel="stylesheet" href="css/site.css?v=fae68bd980">
-<link rel="stylesheet" href="css/player-tile.css?v=fae68bd980">
-<script src="js/theme.js?v=fae68bd980"></script>
+<link rel="stylesheet" href="css/tokens.css?v=ef4b38a05e">
+<link rel="stylesheet" href="css/site.css?v=ef4b38a05e">
+<link rel="stylesheet" href="css/player-tile.css?v=ef4b38a05e">
+<script src="js/theme.js?v=ef4b38a05e"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -44,6 +44,27 @@
       <a href="glossary.html">Glossary</a>
       <a href="about.html">About</a>
       <a href="https://substack.com/@atlantichoops/posts" target="_blank" rel="noopener">Substack &#8599;</a>
+      <!-- Player search (js/player-search.js): the magnifier opens a field under it (a bar over the masthead on a phone). Separate from the table's name filter. -->
+      <div class="ps" id="ps" role="search">
+        <button type="button" class="theme-btn ps-toggle" id="ps-toggle" aria-label="Find a player" title="Find a player (press /)" aria-expanded="false" aria-controls="ps-pop"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14 14"/></svg></button>
+        <div class="ps-pop" id="ps-pop" hidden>
+          <div class="ps-pop-row">
+            <div class="ps-box">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14 14"/></svg>
+              <input class="ps-input" id="ps-input" type="text" role="combobox" aria-label="Find a player" aria-expanded="false" aria-controls="ps-list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Find any player">
+              <button type="button" class="ps-clear" id="ps-clear" aria-label="Clear the player search" hidden>&times;</button>
+            </div>
+            <button type="button" class="link-btn ps-cancel" id="ps-cancel">Cancel</button>
+          </div>
+          <div class="ps-drop" id="ps-drop" hidden>
+            <ul class="ps-list" id="ps-list" role="listbox" aria-label="Players" hidden></ul>
+            <div class="ps-note" id="ps-note" hidden></div>
+          </div>
+          <div class="ps-endrule" aria-hidden="true"><div class="double-rule"></div></div>
+        </div>
+        <div class="ps-scrim" id="ps-scrim" hidden></div>
+        <span class="sr-only" id="ps-status" role="status"></span>
+      </div>
       <button id="theme" class="theme-btn" type="button" aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg></button>
     </nav>
   </div>
@@ -238,8 +259,8 @@
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/analytics.js?v=fae68bd980"></script>
-<script type="module" src="js/masthead.js?v=fae68bd980"></script>
-<script type="module" src="js/main.js?v=fae68bd980"></script>
+<script type="module" src="js/analytics.js?v=ef4b38a05e"></script>
+<script type="module" src="js/masthead.js?v=ef4b38a05e"></script>
+<script type="module" src="js/main.js?v=ef4b38a05e"></script>
 </body>
 </html>

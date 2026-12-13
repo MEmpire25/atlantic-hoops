@@ -16,11 +16,11 @@
 //   bannerTitles:     Map key -> banner title; empty, the card has no banners (groupStartKeys still asks),
 //   glossary:         the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=fae68bd980';
-import { formatValue } from './format.js?v=fae68bd980';
-import { playerCellRanking } from './ranks.js?v=fae68bd980';
-import { BLANK_MARK, creditTagHtml, groupStartKeys, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=fae68bd980';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=fae68bd980';
+import { escapeHtml } from './text.js?v=ef4b38a05e';
+import { formatValue } from './format.js?v=ef4b38a05e';
+import { playerCellRanking } from './ranks.js?v=ef4b38a05e';
+import { BLANK_MARK, creditTagHtml, groupStartKeys, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=ef4b38a05e';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=ef4b38a05e';
 
 const SEASON_KEY = 'Season';
 
