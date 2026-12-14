@@ -71,7 +71,8 @@ function placeSideways(dots, laneRoom, mayMoveDown) {
 
 // `entries`: [{ row, value }] for every row with a value. `direction`: the column's manifest rank ("lower" puts the lowest value at the top,
 // anything else the highest). `width`: the swarm's width in pixels.
-// Returns { dots: [{ row, value, x, y }] (x from the spine), spineX, plotHeight, height, yOf(value), min, max, width }.
+// Returns { dots: [{ row, value, x, y }] (x from the spine), spineX, plotHeight, height, yOf(value), min, max, width },
+// or null when the lane is too narrow to hold even one dot (no swarm is drawn).
 export function layoutSwarm(entries, direction, width) {
   const values = entries.map((entry) => entry.value);
   const min = Math.min(...values);
@@ -79,6 +80,8 @@ export function layoutSwarm(entries, direction, width) {
   const span = max - min || 1;
   const lowestAtTop = direction === 'lower';
   const laneRoom = (width - LANE_LEFT) / 2 - DOT_RADIUS - 1;
+  // With negative room no spot is ever free, so the move-down loop in placeSideways would never end.
+  if (laneRoom < 0) return null;
 
   const drawAt = (plotHeight, mayMoveDown) => {
     const yOf = (value) => AIR_ABOVE + ((lowestAtTop ? value - min : max - value) / span) * plotHeight;

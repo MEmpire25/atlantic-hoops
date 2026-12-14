@@ -1,6 +1,6 @@
 // Filter state and the filtering step: season file + filters -> indexes of the rows to show (source order).
 // Ranks are computed over exactly this set.
-import { normalizeForSearch } from './text.js?v=ef4b38a05e';
+import { normalizeForSearch } from './text.js?v=08533f30d9';
 
 export function emptyFilters() {
   return { pos: '', team: '', minSeasons: 1, minMp: null, minGp: null, ageMin: null, ageMax: null, search: '' };   // minSeasons: Multi mode only

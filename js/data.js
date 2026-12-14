@@ -7,7 +7,7 @@
 // with an old cached season file (a column the manifest lists but the file lacks). So the manifest is always revalidated
 // (a "304 Not Modified" costs almost nothing), and every other file is requested as `<path>?d=<stamp>` with the stamp taken
 // from the manifest: a changed file gets a new URL, an unchanged one keeps its URL and stays cached.
-import { normalizeForSearch } from './text.js?v=ef4b38a05e';
+import { normalizeForSearch } from './text.js?v=08533f30d9';
 
 const cache = new Map();
 
