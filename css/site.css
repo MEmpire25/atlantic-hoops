@@ -421,8 +421,8 @@ th[aria-sort="ascending"] .tri { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
 .pick-input:hover:not(:checked) + .pick-box { border-color: var(--text2); }
 .pick-input:checked + .pick-box { border-color: var(--accent); }   /* ticked: accent border and accent tick, the box stays empty */
 .pick-input:checked + .pick-box::after { content: ""; position: absolute; left: 2px; top: 0; width: 2px; height: 4px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#grid:has(.player:hover) .pick-box, .player:has(.pick-input:focus-visible) .pick-box, .player:has(.pick-input:checked) .pick-box { opacity: 1; }
-#grid:has(.player:hover) tbody .player, tbody .player:has(.pick-input:focus-visible), tbody .player:has(.pick-input:checked) { padding-left: var(--player-pad-left-pick); }
+#grid:has(:is(thead, tbody) .player:hover) .pick-box, .player:has(.pick-input:focus-visible) .pick-box, .player:has(.pick-input:checked) .pick-box { opacity: 1; }
+#grid:has(:is(thead, tbody) .player:hover) tbody .player, tbody .player:has(.pick-input:focus-visible), tbody .player:has(.pick-input:checked) { padding-left: var(--player-pad-left-pick); }
 @media (hover: none) {
   .pick::after { inset: var(--pick-hit-touch); }
   .pick-box { opacity: 1; }
@@ -434,6 +434,18 @@ tbody tr:hover > * { background: var(--hover); }
 td.is-sorted { background: var(--sorted); }
 tbody tr:hover > td.is-sorted { background: var(--hover); }
 td.blank .value { color: var(--text3); }
+
+/* The Average row: the table's last row, pinned to the bottom of the box (and so on its closing rule, above the stamp bar) while the rows
+   scroll, and frozen at the left like the Player column. Its cells have their own compact height (measured 20px with the rule above them: 2px, one
+   14px line, 2px, the 1px rule, and the line box the mixed type sizes make a pixel taller) so it costs the table little room. Words and figures are in the serif italic, which sets it apart from the player rows; the figures keep
+   the column's own slot (the invisible rank copy in each cell), so they end where the column's figures end. No hover fill and no compare box. */
+#table-wrap tfoot > tr > * { position: sticky; bottom: 0; z-index: 3; padding-block: var(--avg-pad-y); border-top: 1px solid var(--text3); border-bottom: 0;
+  font-size: var(--avg-figure-size); line-height: var(--avg-line); color: var(--text2); }
+#table-wrap tfoot > tr > td.context { color: var(--text3); }
+#table-wrap tfoot > tr > th.player { z-index: 5; padding-left: var(--player-pad-left); font-size: var(--fs-value); cursor: help; }   /* the cell keeps the table's size, so the 12px word sits on the same baseline as the figures */
+#table-wrap tfoot .avg-word { font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: var(--avg-label-size); line-height: var(--avg-line); letter-spacing: .005em; }
+#table-wrap tfoot .value { font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: var(--avg-figure-size); font-variant-numeric: lining-nums tabular-nums; }
+#table-wrap tfoot .rank { visibility: hidden; }
 
 /* Rank mode (default): the rank is a small colored number after the value. Each ranked cell carries d1..d4, the digit
    count of the widest number its column shows, and main.js writes --rank-slot-1..4 (measured), so values line up. */

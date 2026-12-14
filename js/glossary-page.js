@@ -1,12 +1,13 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=08533f30d9';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=08533f30d9';
-import { escapeHtml, columnAnchorId } from './text.js?v=08533f30d9';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=08533f30d9';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=08533f30d9';
-import { setUpSectionIndex } from './glossary-index.js?v=08533f30d9';
+import { loadManifest, loadGlossary } from './data.js?v=7b408c2f5f';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=7b408c2f5f';
+import { escapeHtml, columnAnchorId } from './text.js?v=7b408c2f5f';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=7b408c2f5f';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=7b408c2f5f';
+import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=7b408c2f5f';
+import { setUpSectionIndex } from './glossary-index.js?v=7b408c2f5f';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.
@@ -45,8 +46,8 @@ function sectionHtml(id, title, tabName, columns, glossary, bannerTitles) {
     '</section>';
 }
 
-// The text of a mode (Multi, then Best X), after the column sections. Not a column entry: the mode's switch tooltip and the Seasons
-// tooltips link to its anchor.
+// The text of a mode (Multi, then Best X) and of the Average row, after the column sections. Not a column entry: the mode's switch tooltip
+// and the Seasons tooltips (or the Average label's) link to its anchor.
 function modeGlossaryHtml(anchor, text) {
   return `<div class="multi-glossary glossary-section" id="${anchor}"><h2>${escapeHtml(text.title)}</h2>` +
     text.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') +
@@ -92,8 +93,9 @@ async function start() {
 
   document.getElementById('sections').innerHTML = sections
     .map((section) => sectionHtml(section.id, section.title, section.tabName, section.columns, glossary, bannerTitles)).join('') +
-    modeGlossaryHtml(MULTI_ANCHOR, MULTI_GLOSSARY) + modeGlossaryHtml(BEST_X_ANCHOR, BEST_X_GLOSSARY);
-  const holdSectionAfterLanding = setUpSectionIndex([...sections, { id: MULTI_ANCHOR, title: MULTI_GLOSSARY.title }, { id: BEST_X_ANCHOR, title: BEST_X_GLOSSARY.title }]);
+    modeGlossaryHtml(MULTI_ANCHOR, MULTI_GLOSSARY) + modeGlossaryHtml(BEST_X_ANCHOR, BEST_X_GLOSSARY) + modeGlossaryHtml(AVERAGE_ANCHOR, AVERAGE_GLOSSARY);
+  const holdSectionAfterLanding = setUpSectionIndex([...sections, { id: MULTI_ANCHOR, title: MULTI_GLOSSARY.title }, { id: BEST_X_ANCHOR, title: BEST_X_GLOSSARY.title },
+    { id: AVERAGE_ANCHOR, title: AVERAGE_GLOSSARY.title }]);
   scrollToLinkedEntry(holdSectionAfterLanding);
 }
 

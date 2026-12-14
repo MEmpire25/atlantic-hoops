@@ -9,8 +9,8 @@
 //   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss.
 // The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
 // window of seasons for every player.
-import { normalizeForSearch } from './text.js?v=08533f30d9';
-import { SEASONS_KEY } from './multi-copy.js?v=08533f30d9';
+import { normalizeForSearch } from './text.js?v=7b408c2f5f';
+import { SEASONS_KEY } from './multi-copy.js?v=7b408c2f5f';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
 const DECIMALS = { int: 0, '1dp': 1, pct1: 1, '2dp': 2 };   // display decimals of each column format (see format.js)
@@ -21,6 +21,11 @@ function roundHalfUp(value, decimals) {
   const [mantissa, exponent = '0'] = String(Math.abs(value)).split('e');
   const rounded = Number(`${Math.round(Number(`${mantissa}e${Number(exponent) + decimals}`))}e${-decimals}`);
   return value < 0 && rounded !== 0 ? -rounded : rounded;
+}
+
+// A value rounded to the decimals its column shows.
+export function roundToColumn(value, column) {
+  return roundHalfUp(value, DECIMALS[column.format]);
 }
 
 // Each player's qualifying seasons, oldest first: a season counts if MP reaches that season's floor.
@@ -48,29 +53,38 @@ function mostCommonPosition(seasons) {
   }
 }
 
+// One column over a list of entries ({ cols, row }: a player's seasons here, the rows of a table in the Average row): the sum of the
+// values, or for a possession-weighted column the sum of value x possessions, with the possessions' sum and how many entries had a value.
+// An entry with no value leaves the average (or total) out.
+export function combineEntries(entries, column) {
+  const possessionKey = POSSESSION_COLUMN[column.multi];
+  let total = 0;
+  let possessionTotal = 0;
+  let used = 0;
+  for (const { cols, row } of entries) {
+    const value = cols[column.key][row];
+    if (value === null) continue;
+    used++;
+    if (possessionKey) {
+      const possessions = cols[possessionKey][row];
+      total += value * possessions;
+      possessionTotal += possessions;
+    } else {
+      total += value;
+    }
+  }
+  return { total, possessionTotal, used, isWeighted: possessionKey !== undefined };
+}
+
 // One column for all players: the aggregated values (rounded for display) and, per player, how many seasons had a value.
 function aggregateColumn(players, column) {
-  const possessionKey = POSSESSION_COLUMN[column.multi];
   const values = [];
   const contributed = new Uint8Array(players.length);
 
   players.forEach((player, index) => {
-    let total = 0;
-    let possessionTotal = 0;
-    for (const { cols, row } of player.seasons) {
-      const value = cols[column.key][row];
-      if (value === null) continue;   // this season has no value: it leaves the average (or total) out
-      contributed[index]++;
-      if (possessionKey) {
-        const possessions = cols[possessionKey][row];
-        total += value * possessions;
-        possessionTotal += possessions;
-      } else {
-        total += value;
-      }
-    }
-    if (contributed[index] === 0) values.push(null);
-    else values.push(roundHalfUp(possessionKey ? total / possessionTotal : total, DECIMALS[column.format]));
+    const { total, possessionTotal, used, isWeighted } = combineEntries(player.seasons, column);
+    contributed[index] = used;
+    values.push(used === 0 ? null : roundToColumn(isWeighted ? total / possessionTotal : total, column));
   });
   return { values, contributed };
 }

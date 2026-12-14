@@ -9,14 +9,16 @@
 //   selected:     Map EntityId -> name of the players ticked for compare (their checkboxes are drawn checked),
 //   rankMode:     'rank' or 'percentile': which number is shown beside each value,
 //   rankDigits:   Map key -> digits of the widest number the column shows (the cell's d1..d4 class sizes its number slot),
+//   averages:     Map key -> value of the Average row's cell, or null for a blank one (see average-row.js),
 //   sort:         { key, direction },
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=08533f30d9';
-import { formatValue } from './format.js?v=08533f30d9';
-import { colorStep, shownNumber } from './ranks.js?v=08533f30d9';
-import { sourceTag } from './columns.js?v=08533f30d9';
+import { escapeHtml } from './text.js?v=7b408c2f5f';
+import { formatValue } from './format.js?v=7b408c2f5f';
+import { colorStep, shownNumber } from './ranks.js?v=7b408c2f5f';
+import { sourceTag } from './columns.js?v=7b408c2f5f';
+import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=7b408c2f5f';
 
 export const BLANK_MARK = '–';
 
@@ -173,6 +175,27 @@ function cellHtml(row, column, view, placement) {
     `${rankHtml(rankTable, value, view.rankMode)}</td>`;
 }
 
+// One cell of the Average row. It takes the column's own classes (digit slot, sorted wash, context) and, where the column shows a rank,
+// an invisible copy of one, so the figure ends exactly where the column's figures end in Rank and in Percentile mode. A column
+// with nothing to average stays empty.
+function averageCellHtml(column, view, placement) {
+  const average = view.averages.get(column.key);
+  const sortedClass = view.sort.key === column.key ? ' is-sorted' : '';
+  if (average === null) return `<td class="${column.format === 'text' ? 'txt' : 'num'}${placement}${sortedClass}"></td>`;
+  const digits = view.rankDigits.get(column.key);
+  const rankSlot = view.rankTables.has(column.key) ? `<span class="rank" aria-hidden="true">${'0'.repeat(digits)}</span>` : '';
+  const slotClass = rankSlot ? ` d${digits}` : '';
+  return `<td class="num${slotClass}${placement}${sortedClass}"><span class="value">${formatValue(average, column)}</span>${rankSlot}</td>`;
+}
+
+// The Average row closes the table (a <tfoot>: the rows that are sorted and counted are the <tbody>'s). Its first cell is named for a screen
+// reader as the average, not as a player; it has no compare box and no link.
+function averageRowHtml(view, placements) {
+  const label = `<th scope="row" class="player avg-label" aria-label="${AVERAGE_SCREEN_READER_NAME}" data-tip="${escapeHtml(AVERAGE_TIP.text)}" data-tip-href="${AVERAGE_TIP.href}"><span class="avg-word">${AVERAGE_LABEL}</span></th>`;
+  const cells = view.columns.slice(1).map((column, index) => averageCellHtml(column, view, placements[index + 1])).join('');
+  return `<tfoot><tr>${label}${cells}</tr></tfoot>`;
+}
+
 export function tableHtml(view) {
   const groupStarts = groupStartKeys(view);
   const colgroup = `<colgroup>${view.columns.map(() => '<col>').join('')}</colgroup>`;
@@ -182,5 +205,5 @@ export function tableHtml(view) {
   const bodyRows = view.rows
     .map((row) => `<tr>${view.columns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`)
     .join('');
-  return { hasBanner: bannerRow !== '', html: `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>` };
+  return { hasBanner: bannerRow !== '', html: `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>${averageRowHtml(view, placements)}` };
 }

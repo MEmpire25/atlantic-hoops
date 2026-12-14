@@ -208,6 +208,10 @@ html[data-theme="light"] {
   --rule-thickness: 2px;    /* the rules above the header and below the body of the stats table */
   --row-line: color-mix(in oklab, var(--text) 6%, transparent);          /* the faint line under every row */
   --row-line-fifth: color-mix(in oklab, var(--text) 17%, transparent);   /* the stronger line under every fifth visible row */
+  --avg-pad-y: 2px;         /* the Average row at the foot of the table: 20px tall with its rule, at every spacing step and on phones */
+  --avg-line: 14px;
+  --avg-label-size: 12px;
+  --avg-figure-size: 10.5px;
 
   /* Spacing of the stats table. These are today's compact values, which phones keep; on a desktop window measure.js sets the
      roomiest of its spacing steps that fits (STEPS there) on the table itself, over these. */

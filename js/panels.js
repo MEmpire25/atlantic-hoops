@@ -1,5 +1,5 @@
 // Messages shown in place of the table: loading, load error, no matching players, a tab with no data this season.
-import { escapeHtml } from './text.js?v=08533f30d9';
+import { escapeHtml } from './text.js?v=7b408c2f5f';
 
 const SKELETON_ROWS = 10;
 
