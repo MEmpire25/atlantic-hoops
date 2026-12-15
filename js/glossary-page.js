@@ -1,13 +1,14 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=7b408c2f5f';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=7b408c2f5f';
-import { escapeHtml, columnAnchorId } from './text.js?v=7b408c2f5f';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=7b408c2f5f';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=7b408c2f5f';
-import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=7b408c2f5f';
-import { setUpSectionIndex } from './glossary-index.js?v=7b408c2f5f';
+import { loadManifest, loadGlossary } from './data.js?v=90da575ac8';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=90da575ac8';
+import { escapeHtml, columnAnchorId } from './text.js?v=90da575ac8';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=90da575ac8';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=90da575ac8';
+import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=90da575ac8';
+import { setUpSectionIndex } from './glossary-index.js?v=90da575ac8';
+import { setUpGlossarySearch } from './glossary-search.js?v=90da575ac8';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.
@@ -34,9 +35,15 @@ function compactItemHtml(column, text) {
 }
 
 // The columns arrive in the order of the stats table's tab, so each section opens with its headline metric. Filtering keeps that order.
+function splitByGlossaryText(columns, glossary) {
+  return {
+    withEntry: columns.filter((column) => glossary.entries[column.key].glossary),
+    withoutEntry: columns.filter((column) => !glossary.entries[column.key].glossary),
+  };
+}
+
 function sectionHtml(id, title, tabName, columns, glossary, bannerTitles) {
-  const withEntry = columns.filter((column) => glossary.entries[column.key].glossary);
-  const withoutEntry = columns.filter((column) => !glossary.entries[column.key].glossary);
+  const { withEntry, withoutEntry } = splitByGlossaryText(columns, glossary);
   const statsLink = tabName ? `<a href="index.html?tab=${encodeURIComponent(tabName)}">View on the stats page \u2192</a>` : '';
   return `<section class="glossary-section" id="${id}"><h2>${escapeHtml(title)}${statsLink}</h2>` +
     withEntry.map((column) => entryHtml(column, glossary.entries[column.key], bannerTitles.get(column.key))).join('') +
@@ -52,6 +59,22 @@ function modeGlossaryHtml(anchor, text) {
   return `<div class="multi-glossary glossary-section" id="${anchor}"><h2>${escapeHtml(text.title)}</h2>` +
     text.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') +
     '</div>';
+}
+
+// What the search looks through: one item per entry, compact line and text block, in the order they stand on the page, with the words
+// that are on screen for it (not its tooltip, which only the table shows).
+function searchItemsOfSection(columns, glossary, bannerTitles) {
+  const { withEntry, withoutEntry } = splitByGlossaryText(columns, glossary);
+  const entryItems = withEntry.map((column) => {
+    const { glossary: definition, how_to_read: howToRead, credit } = glossary.entries[column.key];
+    return { id: columnAnchorId(column.key), name: column.name, text: [bannerTitles.get(column.key), definition, howToRead, credit].filter(Boolean).join(' ') };
+  });
+  const compactItems = withoutEntry.map((column) => ({ id: columnAnchorId(column.key), name: column.name, text: glossary.entries[column.key].tooltip }));
+  return [...entryItems, ...compactItems];
+}
+
+function searchItemOfTextBlock(anchor, text) {
+  return { id: anchor, name: text.title, text: text.paragraphs.join(' ') };
 }
 
 // Jump to the entry named in the link and highlight it. The browser only does this itself for ids that exist when the
@@ -94,9 +117,15 @@ async function start() {
   document.getElementById('sections').innerHTML = sections
     .map((section) => sectionHtml(section.id, section.title, section.tabName, section.columns, glossary, bannerTitles)).join('') +
     modeGlossaryHtml(MULTI_ANCHOR, MULTI_GLOSSARY) + modeGlossaryHtml(BEST_X_ANCHOR, BEST_X_GLOSSARY) + modeGlossaryHtml(AVERAGE_ANCHOR, AVERAGE_GLOSSARY);
-  const holdSectionAfterLanding = setUpSectionIndex([...sections, { id: MULTI_ANCHOR, title: MULTI_GLOSSARY.title }, { id: BEST_X_ANCHOR, title: BEST_X_GLOSSARY.title },
-    { id: AVERAGE_ANCHOR, title: AVERAGE_GLOSSARY.title }]);
-  scrollToLinkedEntry(holdSectionAfterLanding);
+  // The index and the search need each other: a jump from the index ends the search, and the search tells the index when the sections
+  // are hidden by results (so it marks none) or back.
+  const sectionIndex = setUpSectionIndex([...sections, { id: MULTI_ANCHOR, title: MULTI_GLOSSARY.title }, { id: BEST_X_ANCHOR, title: BEST_X_GLOSSARY.title },
+    { id: AVERAGE_ANCHOR, title: AVERAGE_GLOSSARY.title }], () => search.leaveSearch());
+  const search = setUpGlossarySearch([
+    ...sections.flatMap((section) => searchItemsOfSection(section.columns, glossary, bannerTitles)),
+    searchItemOfTextBlock(MULTI_ANCHOR, MULTI_GLOSSARY), searchItemOfTextBlock(BEST_X_ANCHOR, BEST_X_GLOSSARY), searchItemOfTextBlock(AVERAGE_ANCHOR, AVERAGE_GLOSSARY),
+  ], { onModeChange: sectionIndex.markCurrentSection });
+  scrollToLinkedEntry(sectionIndex.holdSectionAfterLanding);
 }
 
 start().catch(() => {

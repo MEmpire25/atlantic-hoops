@@ -556,6 +556,7 @@ html[data-theme="light"] {
   --glossary-anchor-offset: 12px;      /* room kept above a linked entry or a section */
   --glossary-anchor-offset-phone: calc(var(--jump-bar-height) + 12px);   /* a phone also clears its sticky "Jump to" bar */
   --glossary-linked-pad: 10px;         /* the highlighted entry's fill reaches this far beyond its text */
+  --glossary-search-gap: 12px;         /* between the index's search box and the list of sections under it */
 }
 
 /* ---------- about page ---------- */

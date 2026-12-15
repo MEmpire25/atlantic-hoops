@@ -28,9 +28,9 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=7b408c2f5f">
-<link rel="stylesheet" href="css/site.css?v=7b408c2f5f">
-<script src="js/theme.js?v=7b408c2f5f"></script>
+<link rel="stylesheet" href="css/tokens.css?v=90da575ac8">
+<link rel="stylesheet" href="css/site.css?v=90da575ac8">
+<script src="js/theme.js?v=90da575ac8"></script>
 </head>
 <body>
 <header class="top">
@@ -49,18 +49,30 @@
 </header>
 
 <div class="glossary-page">
-  <!-- Wide screens: the sticky index. Phones: the sticky "Jump to" bar. Both are filled in by js/glossary-page.js. -->
+  <!-- Wide screens: the sticky index. Phones: the sticky "Jump to" bar. Both are filled in by js/glossary-page.js. The search box
+       (#gs) is written here, at the top of the index; js/glossary-search.js moves it into the "Jump to" bar on a phone. -->
   <nav class="glossary-index" aria-label="Sections">
+    <div class="gs" id="gs" role="search">
+      <div class="gs-box">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14 14"/></svg>
+        <input class="gs-input" id="gs-input" type="text" aria-label="Search the glossary" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search the glossary">
+        <button type="button" class="gs-clear" id="gs-clear" aria-label="Clear the glossary search" hidden>&times;</button>
+      </div>
+      <button type="button" class="link-btn gs-cancel" id="gs-cancel">Cancel</button>
+    </div>
     <p class="index-label">Sections</p>
     <ul id="section-nav"></ul>
   </nav>
   <div class="jump-bar">
     <label class="jump-picker"><span>Jump to</span><select id="jump-select"></select></label>
+    <button type="button" class="gs-toggle" id="gs-toggle" aria-label="Search the glossary" title="Search the glossary (press /)" aria-expanded="false" aria-controls="gs"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14 14"/></svg></button>
   </div>
   <main class="glossary" id="glossary">
     <h1>Glossary</h1>
     <p>What the columns mean, grouped like the tabs on the stats page. Each column header on the stats page links here.</p>
     <div id="sections">Loading…</div>
+    <div class="gs-results" id="gs-results" hidden></div>
+    <span class="sr-only" id="gs-status" role="status"></span>
   </main>
 </div>
 
@@ -68,8 +80,8 @@
   <p class="owner-line-end">NBA data, built with passion, from the other side of the Atlantic</p>
 </footer>
 
-<script type="module" src="js/analytics.js?v=7b408c2f5f"></script>
-<script type="module" src="js/masthead.js?v=7b408c2f5f"></script>
-<script type="module" src="js/glossary-page.js?v=7b408c2f5f"></script>
+<script type="module" src="js/analytics.js?v=90da575ac8"></script>
+<script type="module" src="js/masthead.js?v=90da575ac8"></script>
+<script type="module" src="js/glossary-page.js?v=90da575ac8"></script>
 </body>
 </html>

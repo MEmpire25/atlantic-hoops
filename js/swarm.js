@@ -1,8 +1,8 @@
 // Draws the margin note's swarm as SVG: the axis, the season box, one dot per row, and the marker for the row under the pointer.
 // The positions come from swarm-layout.js; the colours are CSS classes (css/site.css), so both themes and the table's rank steps
 // are followed from one place. Hand-drawn SVG like box-chart.js, no chart library.
-import { DOT_RADIUS, LANE_LEFT } from './swarm-layout.js?v=7b408c2f5f';
-import { escapeHtml } from './text.js?v=7b408c2f5f';
+import { DOT_RADIUS, LANE_LEFT } from './swarm-layout.js?v=90da575ac8';
+import { escapeHtml } from './text.js?v=90da575ac8';
 
 const MINUS = '−';
 const AXIS_LABELS_RIGHT = 25;          // tick labels end here, right-aligned

@@ -1,14 +1,16 @@
 // The glossary's section index: a sticky list on wide screens and a "Jump to" picker on phones. Both mark the section in view
 // (as the page scrolls) and take the reader to a section when used. Returns the function that keeps a section marked when the
-// page itself scrolled to it (a link with the section's address).
-import { escapeHtml } from './text.js?v=7b408c2f5f';
+// page itself scrolled to it (a link with the section's address), and the function that re-marks after the sections were hidden or
+// shown again by the search. `beforeJump` runs before every jump from the index: the sections must be on screen to be jumped to.
+import { escapeHtml } from './text.js?v=90da575ac8';
 
 const READING_LINE = 0.3;      // a section counts as "in view" once its top has passed this fraction of the window's height
 const SAME_SPOT = 2;           // px: scrolling less than this from where a jump landed does not cancel the jump
 
-export function setUpSectionIndex(sections) {
+export function setUpSectionIndex(sections, beforeJump) {
   const nav = document.getElementById('section-nav');
   const jumpSelect = document.getElementById('jump-select');
+  const sectionsElement = document.getElementById('sections');
   nav.innerHTML = sections.map(({ id, title }) => `<li><a href="#${id}">${escapeHtml(title)}</a></li>`).join('');
   jumpSelect.innerHTML = sections.map(({ id, title }) => `<option value="${id}">${escapeHtml(title)}</option>`).join('');
   const links = [...nav.querySelectorAll('a')];
@@ -36,12 +38,13 @@ export function setUpSectionIndex(sections) {
   }
 
   function markCurrentSection() {
-    const currentId = sectionInView();
+    // While search results replace the sections, none is in view. The picker keeps the last section it named.
+    const currentId = sectionsElement.hidden ? null : sectionInView();
     links.forEach((link) => {
       if (link.hash === `#${currentId}`) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
-    jumpSelect.value = currentId;
+    if (currentId) jumpSelect.value = currentId;
   }
 
   // Called once the page has been scrolled to an element: when that element is a section, it stays current (see lastJump).
@@ -52,6 +55,7 @@ export function setUpSectionIndex(sections) {
   }
 
   function jumpToSection(id) {
+    beforeJump();
     document.getElementById(id).scrollIntoView();
     history.replaceState(null, '', `#${id}`);   // so a reload or a copied link comes back here
     holdSectionAfterLanding(id);
@@ -66,5 +70,5 @@ export function setUpSectionIndex(sections) {
   jumpSelect.addEventListener('change', () => jumpToSection(jumpSelect.value));
   window.addEventListener('scroll', markCurrentSection, { passive: true });
   markCurrentSection();
-  return holdSectionAfterLanding;
+  return { holdSectionAfterLanding, markCurrentSection };
 }

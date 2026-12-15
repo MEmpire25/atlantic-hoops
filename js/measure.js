@@ -8,9 +8,9 @@
 //
 // Phone: unchanged from before the rule existed. The Player column has a fixed width, every other column is as wide as its widest value
 // plus number or its header name on two lines (the "i" button sits below the name), and the table scrolls sideways.
-import { cellText, groupStartKeys, headerContentHtml, headerPieces } from './table.js?v=7b408c2f5f';
-import { decideWidths } from './width-rule.js?v=7b408c2f5f';
-import { escapeHtml } from './text.js?v=7b408c2f5f';
+import { cellText, groupStartKeys, headerContentHtml, headerPieces } from './table.js?v=90da575ac8';
+import { decideWidths } from './width-rule.js?v=90da575ac8';
+import { escapeHtml } from './text.js?v=90da575ac8';
 
 const CANDIDATE_TEXT_LIMIT = 10;   // text columns: only the longest few strings can be the widest
 const SAFETY_PIXELS = 1;           // absorbs sub-pixel rounding

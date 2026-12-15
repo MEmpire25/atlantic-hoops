@@ -584,7 +584,7 @@ td[data-tip] { cursor: help; }
 .glossary-index { position: sticky; top: var(--glossary-index-top); align-self: start; max-height: calc(100vh - 2 * var(--glossary-index-top)); overflow-y: auto; font-size: var(--fs-glossary-index); }   /* a short window scrolls the index itself */
 .glossary-index ul { margin: 0; padding: 0; list-style: none; }
 /* The small capital labels: SECTIONS, JUMP TO, HOW TO READ, SOURCE, ALSO IN THIS SECTION. */
-.index-label, .jump-picker span, .read b, .compact-title { font-size: var(--fs-kicker); font-weight: var(--kicker-weight); letter-spacing: var(--kicker-tracking); text-transform: uppercase; color: var(--text3); }
+.index-label, .jump-picker span, .read b, .compact-title, .gs-divider { font-size: var(--fs-kicker); font-weight: var(--kicker-weight); letter-spacing: var(--kicker-tracking); text-transform: uppercase; color: var(--text3); }
 .index-label { margin: 0 0 8px; }
 /* The current section carries the same small orange marker as tabs and buttons: a thicker accent rule, with the padding giving back the extra width so the text stays put. */
 .glossary-index a { display: block; padding: 3px 0 3px var(--glossary-index-pad); border-left: var(--hairline) solid var(--line); color: var(--text2); text-decoration: none; }
@@ -592,6 +592,14 @@ td[data-tip] { cursor: help; }
 .glossary-index a:focus-visible { outline-offset: var(--focus-ring-inset); }   /* inside the link: the index scrolls, which would clip a ring drawn outside */
 .glossary-index a[aria-current] { padding-left: calc(var(--glossary-index-pad) - var(--marker-thickness) + var(--hairline)); border-left: var(--marker-thickness) solid var(--accent); color: var(--text); font-weight: var(--glossary-index-current-weight); }
 .jump-bar { display: none; }
+
+/* The search box, at the top of the sticky index. It stays put while a short window scrolls the list under it. Its field looks like the
+   player search's (the rules are shared above). Cancel and the magnifier button only exist on a phone. */
+.gs { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--search-row-gap); padding-bottom: var(--glossary-search-gap); background: var(--bg); }
+.gs-cancel, .gs-toggle { display: none; }
+/* The results stand where the sections were: the count line takes the place of a section head, with the same rule under it. */
+.gs-count { margin: var(--glossary-section-gap) 0 0; padding-bottom: 8px; color: var(--text2); font-size: var(--fs-note); border-bottom: var(--rule-thickness) solid var(--rule); }
+.gs-divider { margin: var(--glossary-section-gap) 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 
 .glossary h1 { margin: 0; font-family: var(--font-serif); font-size: var(--fs-glossary-title); font-weight: var(--glossary-heading-weight); letter-spacing: var(--glossary-title-tracking); line-height: 1; }
 .glossary > p { margin: 8px 0 0; font-family: var(--font-serif); font-style: italic; font-size: var(--fs-glossary-intro); color: var(--text2); }
@@ -639,9 +647,15 @@ td[data-tip] { cursor: help; }
   /* Glossary: no index; the "Jump to" bar sticks under the masthead, and linked entries stop below it. */
   .glossary-page { display: block; padding: 0 0 var(--glossary-pad-bottom); --glossary-anchor-offset: var(--glossary-anchor-offset-phone); }
   .glossary-index { display: none; }
-  .jump-bar { display: block; position: sticky; top: 0; z-index: 10; height: var(--jump-bar-height); padding: var(--jump-bar-pad-y) var(--gutter); background: var(--bg); border-bottom: var(--hairline) solid var(--line); }
-  .jump-picker { position: relative; display: flex; align-items: center; height: var(--phone-control-height); padding-left: var(--jump-picker-pad-left); background: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); box-shadow: inset var(--phone-picker-marker) 0 0 var(--accent); }
+  .jump-bar { display: flex; gap: var(--search-row-gap); position: sticky; top: 0; z-index: 10; height: var(--jump-bar-height); padding: var(--jump-bar-pad-y) var(--gutter); background: var(--bg); border-bottom: var(--hairline) solid var(--line); }
+  .jump-picker { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; height: var(--phone-control-height); padding-left: var(--jump-picker-pad-left); background: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); box-shadow: inset var(--phone-picker-marker) 0 0 var(--accent); }
   .jump-picker span { letter-spacing: var(--jump-label-tracking); }
+  /* The magnifier sits beside the picker and looks like it. Its field opens over the whole bar, so the bar keeps its height. */
+  .gs-toggle { flex: none; display: grid; place-items: center; width: var(--phone-control-height); height: var(--phone-control-height); padding: 0; background: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text2); cursor: pointer; }
+  .gs-toggle:hover { color: var(--text); }
+  .jump-bar .gs { display: none; position: absolute; inset: 0; padding: var(--jump-bar-pad-y) var(--gutter); }
+  .jump-bar.is-searching .gs { display: flex; }
+  .gs-cancel { display: inline-block; padding: 8px 2px; font-size: var(--fs-phone-control); }
   /* The select covers the whole box, so a tap anywhere opens it; its text sits at the right, beside the caret. */
   .jump-picker select { position: absolute; inset: 0; width: 100%; padding: 0 var(--select-caret-room) 0 var(--jump-picker-pad-left); appearance: none; background: linear-gradient(45deg, transparent 50%, var(--text2) 50%) right calc(var(--caret-inset) + var(--caret-size)) center / var(--caret-size) var(--caret-size) no-repeat, linear-gradient(135deg, var(--text2) 50%, transparent 50%) right var(--caret-inset) center / var(--caret-size) var(--caret-size) no-repeat; border: 0; color: var(--text); font-size: var(--fs-phone-control); font-weight: var(--pressed-weight); text-align: right; text-align-last: right; cursor: pointer; }
   .glossary { padding: var(--glossary-pad-top-phone) var(--gutter) 0; }
@@ -738,15 +752,15 @@ td[data-tip] { cursor: help; }
 .ps-toggle[aria-expanded="true"] { background: var(--hover); color: var(--text); box-shadow: var(--accent-underline); }
 .ps-pop { position: absolute; z-index: 60; right: 0; top: calc(100% + var(--search-pop-gap)); width: var(--search-pop-width); padding: var(--search-pop-pad); background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--search-pop-radius); box-shadow: var(--shadow); font-size: var(--fs-body); font-weight: 400; }
 .ps-pop-row { display: flex; align-items: center; gap: var(--search-row-gap); }
-.ps-box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--search-box-gap); height: var(--control-height); padding: 0 4px 0 var(--search-box-pad-left); background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text2); }
-.ps-box:hover { border-color: var(--text2); }
-.ps-box:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }   /* one 2px edge: the border, thickened inward */
-.ps-box svg { flex: none; width: var(--search-icon-size); height: var(--search-icon-size); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ps-input, .ps-input:focus-visible { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-size: var(--fs-body); text-overflow: ellipsis; }   /* the box shows the focus */
-.ps-input::placeholder { color: var(--text3); font-family: var(--font-serif); font-style: italic; font-size: var(--fs-filter-placeholder); opacity: 1; }
-.ps-clear { position: relative; flex: none; display: grid; place-items: center; width: var(--search-clear-size); height: var(--search-clear-size); padding: 0; background: none; border: 0; border-radius: 50%; color: var(--text2); font-size: var(--fs-clear-x); line-height: 1; cursor: pointer; }
-.ps-clear[hidden] { display: none; }
-.ps-clear:hover { color: var(--text); background: var(--hover); }
+.ps-box, .gs-box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--search-box-gap); height: var(--control-height); padding: 0 4px 0 var(--search-box-pad-left); background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text2); }
+.ps-box:hover, .gs-box:hover { border-color: var(--text2); }
+.ps-box:focus-within, .gs-box:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }   /* one 2px edge: the border, thickened inward */
+.ps-box svg, .gs-box svg, .gs-toggle svg { flex: none; width: var(--search-icon-size); height: var(--search-icon-size); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ps-input, .ps-input:focus-visible, .gs-input, .gs-input:focus-visible { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-size: var(--fs-body); text-overflow: ellipsis; }   /* the box shows the focus */
+.ps-input::placeholder, .gs-input::placeholder { color: var(--text3); font-family: var(--font-serif); font-style: italic; font-size: var(--fs-filter-placeholder); opacity: 1; }
+.ps-clear, .gs-clear { position: relative; flex: none; display: grid; place-items: center; width: var(--search-clear-size); height: var(--search-clear-size); padding: 0; background: none; border: 0; border-radius: 50%; color: var(--text2); font-size: var(--fs-clear-x); line-height: 1; cursor: pointer; }
+.ps-clear[hidden], .gs-clear[hidden] { display: none; }
+.ps-clear:hover, .gs-clear:hover { color: var(--text); background: var(--hover); }
 .ps-cancel, .ps-scrim, .ps-endrule { display: none; }
 .ps-drop { margin-top: var(--search-list-gap); }
 .ps-drop[hidden] { display: none; }
@@ -772,9 +786,9 @@ td[data-tip] { cursor: help; }
      --ps-masthead-height makes the bar at least as tall as the masthead, so with nothing typed its rule lands on the masthead's own). */
   .ps-pop:not([hidden]) { display: flex; flex-direction: column; }
   .ps-pop { position: fixed; left: 0; right: 0; top: var(--ps-visible-top, 0px); width: auto; min-height: var(--ps-masthead-height, 0px); max-height: var(--ps-visible-height, 100vh); overflow-y: auto; padding: var(--masthead-pad-top-phone) var(--gutter) 0; background: var(--bg); border: 0; border-radius: 0; box-shadow: none; }
-  .ps-box { height: var(--phone-control-height); padding-left: var(--search-box-pad-left-phone); }
-  .ps-input, .ps-input:focus-visible, .ps-input::placeholder { font-size: var(--search-input-phone); }
-  .ps-clear::after { content: ""; position: absolute; inset: -8px; }   /* a tap area 40px square around the 24px x */
+  .ps-box, .gs-box { height: var(--phone-control-height); padding-left: var(--search-box-pad-left-phone); }
+  .ps-input, .ps-input:focus-visible, .ps-input::placeholder, .gs-input, .gs-input:focus-visible, .gs-input::placeholder { font-size: var(--search-input-phone); }
+  .ps-clear::after, .gs-clear::after { content: ""; position: absolute; inset: -8px; }   /* a tap area 40px square around the 24px x */
   .ps-cancel { display: inline-block; padding: 8px 2px; font-size: var(--fs-phone-control); }
   .ps-scrim:not([hidden]) { position: fixed; inset: 0; z-index: 55; display: block; background: var(--scrim); }
   .ps-opt { height: var(--search-row-height-phone); font-size: var(--fs-search-name-phone); }
