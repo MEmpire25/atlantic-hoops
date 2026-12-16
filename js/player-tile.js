@@ -14,23 +14,23 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=90da575ac8';
-import { findTab } from './columns.js?v=90da575ac8';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=90da575ac8';
-import { pickerHtml, pickerLabel } from './picker.js?v=90da575ac8';
-import { naturalSortDirection, sortRows } from './sorting.js?v=90da575ac8';
-import { playerCellRanking } from './ranks.js?v=90da575ac8';
-import { escapeHtml } from './text.js?v=90da575ac8';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=90da575ac8';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=90da575ac8';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=90da575ac8';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=90da575ac8';
-import { saveCardImage } from './card-shot.js?v=90da575ac8';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=90da575ac8';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=90da575ac8';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=90da575ac8';
-import { setUpTooltip } from './tooltip.js?v=90da575ac8';
-import { playerStampText } from './stamp.js?v=90da575ac8';
+import { loadPlayer, loadBoxes } from './data.js?v=0d2ed52d0c';
+import { findTab } from './columns.js?v=0d2ed52d0c';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=0d2ed52d0c';
+import { pickerHtml, pickerLabel } from './picker.js?v=0d2ed52d0c';
+import { naturalSortDirection, sortRows } from './sorting.js?v=0d2ed52d0c';
+import { playerCellRanking } from './ranks.js?v=0d2ed52d0c';
+import { escapeHtml } from './text.js?v=0d2ed52d0c';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=0d2ed52d0c';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=0d2ed52d0c';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=0d2ed52d0c';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=0d2ed52d0c';
+import { saveCardImage } from './card-shot.js?v=0d2ed52d0c';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=0d2ed52d0c';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=0d2ed52d0c';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=0d2ed52d0c';
+import { setUpTooltip } from './tooltip.js?v=0d2ed52d0c';
+import { playerStampText } from './stamp.js?v=0d2ed52d0c';
 
 const PLAYER_PARAM = 'player';
 const SEASON_KEY = 'Season';

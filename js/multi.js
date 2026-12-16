@@ -9,11 +9,11 @@
 //   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss.
 // The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
 // window of seasons for every player.
-import { normalizeForSearch } from './text.js?v=90da575ac8';
-import { SEASONS_KEY } from './multi-copy.js?v=90da575ac8';
+import { normalizeForSearch } from './text.js?v=0d2ed52d0c';
+import { SEASONS_KEY } from './multi-copy.js?v=0d2ed52d0c';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
-const DECIMALS = { int: 0, '1dp': 1, pct1: 1, '2dp': 2 };   // display decimals of each column format (see format.js)
+const DECIMALS = { int: 0, '1dp': 1, pct1: 1, pct2: 2, '2dp': 2 };   // display decimals of each column format (see format.js)
 
 // Round half up, like the single-season export does. The decimal shift goes through the number's text, so a value
 // such as 1.005 is rounded as the decimal it reads, not as the binary fraction behind it.

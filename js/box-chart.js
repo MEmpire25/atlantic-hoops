@@ -21,9 +21,9 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=90da575ac8';
-import { escapeHtml } from './text.js?v=90da575ac8';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=90da575ac8';
+import { formatValue } from './format.js?v=0d2ed52d0c';
+import { escapeHtml } from './text.js?v=0d2ed52d0c';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=0d2ed52d0c';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -111,7 +111,7 @@ function niceTicks(min, max) {
 function tickLabel(tick, step, column) {
   const decimals = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9));
   const digits = Math.abs(tick).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return (tick < 0 ? MINUS : '') + digits + (column.format === 'pct1' ? '%' : '');
+  return (tick < 0 ? MINUS : '') + digits + (column.format.startsWith('pct') ? '%' : '');
 }
 
 // The value range the chart shows. A few extreme outliers must not squash the boxes, so the range is cut near the

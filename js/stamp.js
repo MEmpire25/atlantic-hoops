@@ -1,8 +1,8 @@
 // The stamp bar under the stats table and at the bottom of the player card: it says what the table on screen shows, so a screenshot of it
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made.
-import { ageRangeText } from './filters.js?v=90da575ac8';
-import { seasonAndTypeText } from './caption.js?v=90da575ac8';
+import { ageRangeText } from './filters.js?v=0d2ed52d0c';
+import { seasonAndTypeText } from './caption.js?v=0d2ed52d0c';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 

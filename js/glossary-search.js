@@ -6,7 +6,7 @@
 //
 // `items` are the searchable entries (see glossary-search-match.js). `onModeChange` is called after the results or the sections have
 // been put on screen, so the section index can mark (or stop marking) the section in view.
-import { prepareItems, normalizeQuery, findEntries, MIN_QUERY_LENGTH } from './glossary-search-match.js?v=90da575ac8';
+import { prepareItems, normalizeQuery, findEntries, MIN_QUERY_LENGTH } from './glossary-search-match.js?v=0d2ed52d0c';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the phone breakpoint in site.css
 

@@ -1,14 +1,14 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=90da575ac8';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=90da575ac8';
-import { escapeHtml, columnAnchorId } from './text.js?v=90da575ac8';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=90da575ac8';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=90da575ac8';
-import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=90da575ac8';
-import { setUpSectionIndex } from './glossary-index.js?v=90da575ac8';
-import { setUpGlossarySearch } from './glossary-search.js?v=90da575ac8';
+import { loadManifest, loadGlossary } from './data.js?v=0d2ed52d0c';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=0d2ed52d0c';
+import { escapeHtml, columnAnchorId, tabSectionId } from './text.js?v=0d2ed52d0c';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=0d2ed52d0c';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=0d2ed52d0c';
+import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=0d2ed52d0c';
+import { setUpSectionIndex } from './glossary-index.js?v=0d2ed52d0c';
+import { setUpGlossarySearch } from './glossary-search.js?v=0d2ed52d0c';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.
@@ -105,7 +105,7 @@ async function start() {
   const sections = manifest.tabs.map((tab, index) => {
     const columns = tab.columns.map(({ key }) => columnsByKey.get(key)).filter((column) => !placed.has(column.key));
     columns.forEach((column) => placed.add(column.key));
-    return { id: `section-${index}`, title: tab.name, tabName: tab.name, columns };
+    return { id: tabSectionId(index), title: tab.name, tabName: tab.name, columns };
   });
   sections.push({
     id: 'section-all-tables',

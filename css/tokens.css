@@ -612,3 +612,19 @@ html[data-theme="light"] {
   --marker-thickness: 2px;  /* the accent line on the current tab and under the sorted column's header */
   --accent-underline: inset 0 calc(var(--marker-thickness) * -1) 0 var(--accent);   /* the pressed and sorted marker: a line under the element, inside its box */
 }
+
+/* ---------- keyboard shortcuts list (opened by pressing ?) ---------- */
+:root {
+  --keys-width: 480px;
+  --keys-pad: 20px;
+  --keys-radius: 8px;
+  --keys-head-gap: 12px;           /* between the title row and the list */
+  --keys-cell-pad-y: 6px;
+  --keys-cell-gap: 20px;           /* between the list's columns */
+  --keys-close-size: 28px;
+  --keys-close-glyph: 12px;
+  --fs-keys-title: 20px;
+  --fs-keys-key: 12px;
+  --keys-key-min-width: 26px;
+  --keys-key-pad-x: 7px;
+}

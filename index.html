@@ -28,10 +28,10 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=90da575ac8">
-<link rel="stylesheet" href="css/site.css?v=90da575ac8">
-<link rel="stylesheet" href="css/player-tile.css?v=90da575ac8">
-<script src="js/theme.js?v=90da575ac8"></script>
+<link rel="stylesheet" href="css/tokens.css?v=0d2ed52d0c">
+<link rel="stylesheet" href="css/site.css?v=0d2ed52d0c">
+<link rel="stylesheet" href="css/player-tile.css?v=0d2ed52d0c">
+<script src="js/theme.js?v=0d2ed52d0c"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -259,8 +259,19 @@
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
 
-<script type="module" src="js/analytics.js?v=90da575ac8"></script>
-<script type="module" src="js/masthead.js?v=90da575ac8"></script>
-<script type="module" src="js/main.js?v=90da575ac8"></script>
+<!-- The keyboard shortcuts list (js/shortcuts-overlay.js): linked from nowhere, opened by pressing ? (not on a phone). -->
+<div id="keys-scrim" class="keys-scrim" hidden>
+  <section class="keys" id="keys" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1">
+    <header class="keys-head">
+      <h2 id="keys-title">Keyboard shortcuts</h2>
+      <button type="button" class="keys-close" id="keys-close" aria-label="Close keyboard shortcuts"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+    </header>
+    <table class="keys-table" id="keys-table"></table>
+  </section>
+</div>
+
+<script type="module" src="js/analytics.js?v=0d2ed52d0c"></script>
+<script type="module" src="js/masthead.js?v=0d2ed52d0c"></script>
+<script type="module" src="js/main.js?v=0d2ed52d0c"></script>
 </body>
 </html>

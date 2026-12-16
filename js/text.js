@@ -26,3 +26,8 @@ export function columnAnchorId(key) {
 export function glossaryLink(key) {
   return `glossary.html#${columnAnchorId(key)}`;
 }
+
+// The glossary's section for the stats tab at `tabIndex` (manifest order), as the glossary page numbers its sections.
+export function tabSectionId(tabIndex) {
+  return `section-${tabIndex}`;
+}

@@ -8,6 +8,7 @@ function formatMagnitude(magnitude, format) {
     case '1dp': return magnitude.toFixed(1);
     case '2dp': return magnitude.toFixed(2);
     case 'pct1': return `${magnitude.toFixed(1)}%`;
+    case 'pct2': return `${magnitude.toFixed(2)}%`;   // small shares (per drive) that need two decimals to separate players
     default: return String(magnitude);
   }
 }

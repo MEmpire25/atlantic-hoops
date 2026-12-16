@@ -1,8 +1,8 @@
 // Draws the margin note's swarm as SVG: the axis, the season box, one dot per row, and the marker for the row under the pointer.
 // The positions come from swarm-layout.js; the colours are CSS classes (css/site.css), so both themes and the table's rank steps
 // are followed from one place. Hand-drawn SVG like box-chart.js, no chart library.
-import { DOT_RADIUS, LANE_LEFT } from './swarm-layout.js?v=90da575ac8';
-import { escapeHtml } from './text.js?v=90da575ac8';
+import { DOT_RADIUS, LANE_LEFT } from './swarm-layout.js?v=0d2ed52d0c';
+import { escapeHtml } from './text.js?v=0d2ed52d0c';
 
 const MINUS = '−';
 const AXIS_LABELS_RIGHT = 25;          // tick labels end here, right-aligned
@@ -33,7 +33,7 @@ function niceTicks(min, max, plotHeight) {
 function tickLabel(tick, step, column) {
   const decimals = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step) - 1e-9));
   const text = Math.abs(tick).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return `${tick < 0 ? MINUS : ''}${text}${column.format === 'pct1' ? '%' : ''}`;
+  return `${tick < 0 ? MINUS : ''}${text}${column.format.startsWith('pct') ? '%' : ''}`;
 }
 
 function axisHtml(layout, column) {

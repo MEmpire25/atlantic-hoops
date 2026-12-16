@@ -802,3 +802,23 @@ td[data-tip] { cursor: help; }
   .ps { display: contents; }
   .ps-toggle { position: absolute; top: var(--masthead-pad-top-phone); right: calc(var(--gutter) + var(--theme-btn-size) + var(--search-button-gap)); }
 }
+
+/* ---------- keyboard shortcuts list ---------- */
+/* A small dialog over everything, the player card included (the card's scrim is z-index 100). Nothing in the page links to it; "?" opens it. */
+.keys-scrim { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: var(--gutter); background: var(--scrim); overflow: auto; }
+.keys { width: min(var(--keys-width), 100%); max-height: 100%; overflow: auto; padding: var(--keys-pad); background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--keys-radius); box-shadow: var(--shadow); }
+.keys:focus-visible { outline: 0; }   /* a click inside moves focus to the dialog; it is not a control */
+.keys-head { display: flex; align-items: center; justify-content: space-between; gap: var(--keys-cell-gap); margin-bottom: var(--keys-head-gap); }
+.keys-head h2 { margin: 0; font-family: var(--font-serif); font-size: var(--fs-keys-title); font-weight: 600; }
+.keys-close { display: grid; place-items: center; width: var(--keys-close-size); height: var(--keys-close-size); padding: 0; background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text2); cursor: pointer; }
+.keys-close:hover { color: var(--accent); border-color: var(--accent); }
+.keys-close svg { width: var(--keys-close-glyph); height: var(--keys-close-glyph); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.keys-table { table-layout: auto; font-size: var(--fs-body); font-variant-numeric: normal; }
+.keys-table th, .keys-table td { padding: var(--keys-cell-pad-y) var(--keys-cell-gap) var(--keys-cell-pad-y) 0; background: transparent; text-align: left; font-weight: 400; color: var(--text2); }
+.keys-table thead th { position: static; padding-bottom: var(--keys-cell-pad-y); font-size: var(--fs-note); font-weight: var(--pressed-weight); color: var(--text3); border-bottom: 1px solid var(--ctl); }
+.keys-table td:last-child, .keys-table thead th:last-child { padding-right: 0; }
+.keys-table kbd { display: inline-block; min-width: var(--keys-key-min-width); padding: 1px var(--keys-key-pad-x); text-align: center; font: inherit; font-size: var(--fs-keys-key); font-weight: var(--pressed-weight); color: var(--text); background: var(--hover); border: 1px solid var(--ctl); border-radius: var(--radius-small); }
+/* The list is not offered on a phone (shortcuts-overlay.js does not open it there); the 640px of the other phone rules above. */
+@media (max-width: 640px) {
+  .keys-scrim { display: none !important; }
+}
