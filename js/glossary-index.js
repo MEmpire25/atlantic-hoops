@@ -2,7 +2,7 @@
 // (as the page scrolls) and take the reader to a section when used. Returns the function that keeps a section marked when the
 // page itself scrolled to it (a link with the section's address), and the function that re-marks after the sections were hidden or
 // shown again by the search. `beforeJump` runs before every jump from the index: the sections must be on screen to be jumped to.
-import { escapeHtml } from './text.js?v=0d2ed52d0c';
+import { escapeHtml } from './text.js?v=b381fad69f';
 
 const READING_LINE = 0.3;      // a section counts as "in view" once its top has passed this fraction of the window's height
 const SAME_SPOT = 2;           // px: scrolling less than this from where a jump landed does not cancel the jump

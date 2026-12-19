@@ -1,7 +1,7 @@
 // Header tooltip, used by the stats table and by the player card's seasons table (each with its own tip element and grid). Opens on hover or
 // keyboard focus of the header's small "i" button only; a click or tap on the "i" (or Enter) pins it and moves focus to its glossary
 // link. Esc closes it and returns focus to the button.
-import { escapeHtml, glossaryLink } from './text.js?v=0d2ed52d0c';
+import { escapeHtml, glossaryLink } from './text.js?v=b381fad69f';
 
 const HIDE_DELAY_MS = 180;   // lets the pointer travel from the header to the tooltip without it closing
 
@@ -26,7 +26,8 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
     }
   }
 
-  function show(key, headerCell, pin) {
+  // The tooltip is placed under the "i" button's header cell; a button outside a table (the player card's Standouts view) anchors on itself.
+  function show(key, button, pin) {
     clearTimeout(hideTimer);
     shownKey = key;
     pinnedKey = pin ? key : null;
@@ -35,8 +36,8 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
 
     // Measure at the left edge first: a tooltip last shown near the right edge would otherwise wrap narrower.
     tipElement.style.left = '0px';
-    const anchor = headerCell.getBoundingClientRect();
-    const infoLeft = headerCell.querySelector('.info').getBoundingClientRect().left;
+    const anchor = (button.closest('th') ?? button).getBoundingClientRect();
+    const infoLeft = button.getBoundingClientRect().left;
     const width = tipElement.offsetWidth;
     const height = tipElement.offsetHeight;
     const below = anchor.bottom + 6;
@@ -77,14 +78,14 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
     pointerY = event.clientY;
     const button = event.target.closest('.info');
     if (button && shownKey === button.dataset.info) clearTimeout(hideTimer);   // back on the "i" whose tooltip is open: keep it open
-    if (moved && button && !pinnedKey && shownKey !== button.dataset.info) show(button.dataset.info, button.closest('th'), false);
+    if (moved && button && !pinnedKey && shownKey !== button.dataset.info) show(button.dataset.info, button, false);
   });
   grid.addEventListener('mouseout', (event) => {
     if (event.target.closest('.info') && !pinnedKey) hideSoon();
   });
   grid.addEventListener('focusin', (event) => {
     const button = event.target.closest('.info');
-    if (button && !pinnedKey && !ignoreFocus) show(button.dataset.info, button.closest('th'), false);
+    if (button && !pinnedKey && !ignoreFocus) show(button.dataset.info, button, false);
   });
   grid.addEventListener('focusout', () => { if (!pinnedKey) hideSoon(); });
   tipElement.addEventListener('mouseenter', () => clearTimeout(hideTimer));
@@ -97,7 +98,7 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
     if (pinnedKey === key) {
       hide(true);
     } else {
-      show(key, button.closest('th'), true);
+      show(key, button, true);
       tipElement.querySelector('.tip-link').focus();
     }
   });

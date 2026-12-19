@@ -1,0 +1,139 @@
+/* The back of the player card, the Fingerprint (js/fingerprint-back.js), and the button on the Standouts view that turns the card over.
+   Colours, fonts and sizes are the site's tokens (tokens.css); the new values are the --fp-* and --turn-* ones below, in the card's own theme. */
+:root {
+  --turn-out: 180ms;              /* the front turns away (ease in) ... */
+  --turn-in: 240ms;               /* ... the back turns in (ease out): 420ms in all; with reduced motion a crossfade of --turn-fade */
+  --turn-fade: 160ms;
+  --turn-perspective: 1800px;
+  --fp-button-height: 20px;       /* the button under the chart and the one that turns back: one size, close around the icon and word */
+  --fp-button-hit: 24px;          /* ... but the area that takes the click stays 24px tall (WCAG 2.5.8), invisible beyond the border */
+  --fp-button-gap: 8px;           /* between the chart and the button */
+  --fp-icon-size: 15px;           /* = the card's tool icons */
+  --fp-row: 22px;                 /* one tab's row; the script fits it between 14 and 30px */
+  --fp-zone-opacity: .09;         /* the two end tenths (0-10 rose, 90-100 blue) */
+  --fp-tick-width: 1.4px;
+  --fp-tick-ink: .5;              /* a middle mark: text2 at half strength (3.1:1 on the dark panel) */
+  --fp-tick-end: .9;              /* a mark in an end tenth, in its step colour (5.2:1 to 6.7:1) */
+  --fp-label-gap: 14px;           /* between two names on one side */
+  --fp-side-pad: 12px;            /* between the names and the strip */
+  --fpb-name-size: 30px;          /* the name on the back: smaller than the front's 42px, so the print gets the room */
+}
+html[data-theme="light"] { --fp-tick-ink: .62; }   /* on the light panel half strength is 2.6:1; .62 gives 3.4:1 (graphics need 3:1) */
+
+/* ---------- the button (under the chart on the front; at the right end of the back's control row) ---------- */
+.fp-turn { position: relative; display: inline-flex; align-items: center; gap: 5px; height: var(--fp-button-height); padding: 0 8px 0 6px; font-size: 12px; font-weight: 600; line-height: 1;
+  color: var(--text2); background: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.fp-turn::after { content: ''; position: absolute; left: -1px; right: -1px; top: 50%; height: var(--fp-button-hit); transform: translateY(-50%); }   /* the click area */
+.fp-turn:hover { color: var(--accent); border-color: var(--accent); }   /* as the card's tool buttons */
+.fp-icon { width: var(--fp-icon-size); height: var(--fp-icon-size); fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.so-career .fp-turn { margin-top: var(--fp-button-gap); }
+
+/* ---------- the turn: the whole card rotates on its upright axis; the other face is put in place while the card is edge-on ---------- */
+/* (With reduced motion the script does not rotate the card: it only adds .is-fading.) */
+.tile.is-turning-out { transition: transform var(--turn-out) cubic-bezier(.55, 0, .9, .55); transform: perspective(var(--turn-perspective)) rotateY(90deg); }
+.tile.is-turning-in { animation: fp-turn-in var(--turn-in) cubic-bezier(.1, .45, .4, 1); }
+@keyframes fp-turn-in { from { transform: perspective(var(--turn-perspective)) rotateY(-90deg); } to { transform: none; } }
+.tile.is-fading { animation: fp-fade var(--turn-fade) ease-out; }
+@keyframes fp-fade { from { opacity: 0; } }
+/* A card that is turning swings past the scrim's edge, which must not give it scroll bars. */
+.tile-scrim:has(.tile:is(.is-turning-out, .is-turning-in)) { overflow: hidden; }
+
+/* ---------- the back ---------- */
+.fpb { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-radius: inherit; background: var(--panel); color: var(--text); }
+.fpb[hidden] { display: none; }
+.fpb.is-waiting { visibility: hidden; }   /* laid out so that it can be measured, but not yet in view (see fingerprint-back.js) */
+.fpb .tile-head { min-height: 0; flex: none; }                   /* no photo on the back: the head is as tall as its words */
+.fpb .tile-id h2 { font-size: var(--fpb-name-size); }
+.fpb [data-card-act="shot"] { background: none; border-style: dashed; border-color: var(--line); color: var(--text3); opacity: var(--disabled-opacity); cursor: not-allowed; }
+.fpb [data-card-act="shot"]:hover { color: var(--text3); border-color: var(--line); }
+.fpb-controls { --control-fill: var(--bg); flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px var(--gutter) 8px; }
+.fpb .so-season-field { display: inline-flex; }
+.fpb .so-season-field[hidden] { display: none; }
+.fpb-front { margin-left: auto; }
+.fpb-body { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 6px var(--gutter) 10px; }
+
+/* ---------- the print ---------- */
+.fp-host { position: relative; }
+.fp { display: grid; grid-template-columns: max-content max-content minmax(220px, 1fr) max-content; }
+.fp-row { display: contents; }
+.fp-row > * { display: flex; align-items: center; min-width: 0; height: var(--fp-row); border-bottom: 1px solid var(--row-line); }
+.fp-headrow > * { height: 26px; align-items: flex-end; padding-bottom: 3px; border-bottom: 1px solid var(--ctl); }
+.fp-h { margin: 0; font-family: var(--font-serif); font-optical-sizing: auto; font-style: italic; font-size: var(--so-fs-heading); font-weight: 500; line-height: 1.2; color: var(--text); }
+.fp-h-tab, .fp-tab { font-family: inherit; font-style: normal; font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking); text-transform: uppercase; }
+.fp-h-tab { color: var(--text3); padding-right: 16px; }
+.fp-h-w { justify-content: flex-end; padding-right: var(--fp-side-pad); }
+.fp-h-b { padding-left: var(--fp-side-pad); }
+.fp-axis { position: relative; }
+.fp-axis span { position: absolute; bottom: 4px; left: calc(4px + (100% - 8px) * var(--p) / 100); transform: translateX(-50%); font-size: 10px; font-variant-numeric: tabular-nums; color: var(--text3); }
+.fp-axis span:first-child { transform: none; left: 0; }
+.fp-axis span:nth-child(5) { transform: translateX(-100%); left: 100%; }
+.fp-axis em { position: absolute; bottom: 4px; left: calc(4px + (100% - 8px) * .3); transform: translateX(-50%); font-family: var(--font-serif); font-size: 12px; color: var(--text3); }
+.fp-tab, .fp-lab { padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
+.fp-tab { padding-right: 16px; color: var(--text2); }
+.fp-tab:hover, .fp-tab:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ctl); }
+.fp-side { gap: var(--fp-label-gap); white-space: nowrap; }
+.fp-w { justify-content: flex-end; padding-right: var(--fp-side-pad); }
+.fp-b { padding-left: var(--fp-side-pad); }
+.fp-lab { display: inline-flex; align-items: center; gap: 6px; font-size: var(--so-fs-name); color: var(--text); }
+.fp-lab-name { font-weight: 550; }
+.fp-lab-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fp-lab .so-pct, .fp-flag .so-pct { min-width: 25px; height: 15px; line-height: 15px; }
+.fp-lab .so-credit { margin-left: 0; }
+.fp-lab:hover .fp-lab-name, .fp-lab:focus-visible .fp-lab-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ctl); }
+.fp-strip svg { display: block; overflow: visible; }
+.fp-zone-lo { fill: var(--r5); fill-opacity: var(--fp-zone-opacity); }
+.fp-zone-hi { fill: var(--r1); fill-opacity: var(--fp-zone-opacity); }
+.fp-base { stroke: var(--line); stroke-width: 1; }
+.fp-mid { stroke: var(--so-tick); stroke-width: 1; }
+.fp-tick { stroke: var(--text2); stroke-opacity: var(--fp-tick-ink); stroke-width: var(--fp-tick-width); }
+.fp-tick-hi { stroke: var(--r1); stroke-opacity: var(--fp-tick-end); }
+.fp-tick-lo { stroke: var(--r5); stroke-opacity: var(--fp-tick-end); }
+.fp-dot { stroke: var(--panel); stroke-width: 1.6; }
+.fp-dot.r1 { fill: var(--r1); } .fp-dot.r2 { fill: var(--r2); } .fp-dot.r3 { fill: var(--r3); } .fp-dot.r4 { fill: var(--r4); } .fp-dot.r5 { fill: var(--r5); }
+.fp-dot.is-lit { stroke: var(--accent); stroke-width: 2.2; }
+.fp-ring { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.fp-note { margin: 7px 0 0; font-family: var(--font-serif); font-style: italic; font-size: var(--so-fs-note); line-height: 1.3; color: var(--text2); }
+.fp-flag { position: absolute; z-index: 5; display: flex; align-items: center; gap: 7px; padding: 3px 7px; font-size: 11.5px; white-space: nowrap; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--ctl); border-radius: var(--radius); box-shadow: var(--shadow); }
+.fp-flag[hidden] { display: none; }
+.fp-flag b { font-weight: 600; }
+.fp-flag .so-credit { margin-left: 0; }
+.fp-flag-tab { font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking); text-transform: uppercase; color: var(--text3); }
+.fp-flag-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the compact set (a short card, e.g. 1366 at 125 % on small laptops): the note moves into the "percentile" label's tooltip */
+[data-fp-compact] .fp-headrow > * { height: 18px; padding-bottom: 1px; }
+[data-fp-compact] .fp-h:not(.fp-h-tab) { font-size: 14.5px; }
+[data-fp-compact] .fp-axis span, [data-fp-compact] .fp-axis em { bottom: 2px; }
+[data-fp-compact] .fp-lab { font-size: 11.5px; gap: 5px; max-height: var(--fp-row); }   /* a name is never taller than its row (14px in a very short window), so neighbours do not overlap; the words stay centred in it */
+[data-fp-compact] .fp-lab .so-pct { min-width: 23px; height: 13px; line-height: 13px; font-size: 10px; }
+[data-fp-compact] .fp-lab .so-credit { padding-top: 0; padding-bottom: 0; }
+[data-fp-compact] .fp-note { display: none; }
+[data-fp-compact] .fp-axis em { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+
+/* narrow (phones, and tablets upright where the four columns do not fit): one block per tab, the names under the strip; the back scrolls */
+[data-fp-narrow] .fp { display: block; }
+[data-fp-narrow] .fp-row { display: grid; grid-template-columns: 1fr 1fr; }
+[data-fp-narrow] .fp-row:not(.fp-headrow) { grid-template-areas: "tab tab" "strip strip" "w b"; padding: 6px 0 7px; border-bottom: 1px solid var(--row-line); }
+[data-fp-narrow] .fp-row > * { height: auto; border: 0; }
+[data-fp-narrow] .fp-tab { grid-area: tab; padding: 0 0 2px; }
+[data-fp-narrow] .fp-strip { grid-area: strip; height: 22px; }
+[data-fp-narrow] .fp-w { grid-area: w; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; padding: 4px 0 0; }
+[data-fp-narrow] .fp-b { grid-area: b; flex-direction: column; align-items: flex-end; gap: 3px; padding: 4px 0 0; }
+[data-fp-narrow] .fp-headrow { grid-template-areas: "w b" "strip strip"; padding: 0; border-bottom: 1px solid var(--ctl); }
+[data-fp-narrow] .fp-headrow > * { height: auto; border: 0; padding: 0; }
+[data-fp-narrow] .fp-h-tab { display: none; }
+[data-fp-narrow] .fp-h-w { grid-area: w; justify-content: flex-start; }
+[data-fp-narrow] .fp-h-b { grid-area: b; justify-content: flex-end; }
+[data-fp-narrow] .fp-axis { grid-area: strip; height: 20px; }
+[data-fp-narrow] .fp-lab { font-size: 12px; }
+
+/* ---------- phones (640px and less) ---------- */
+@media (max-width: 640px) {
+  .fpb-controls { padding: 8px var(--gutter-phone); }
+  .fpb-body { padding: 4px var(--gutter-phone) 12px; }
+  .fpb .so-season-field select { height: var(--phone-control-height); font-size: var(--fs-phone-control); }
+  .fp-turn { --fp-button-height: 28px; --fp-button-hit: var(--phone-control-height); padding: 0 10px 0 8px; gap: 6px; font-size: 13px; }   /* close around its content; the thumb still gets the phone's 36px */
+  .fp-turn .fp-icon { width: 16px; height: 16px; }
+  .fpb-head .fpb-front { grid-column: 1; grid-row: 1; justify-self: start; align-self: center; margin-left: 0; }   /* centred on the tools' row */
+}

@@ -10,29 +10,48 @@
 // Opened from a row of the Best X table, the card also receives that player's window ({ type, x, seasons, skipped }: the season type, the
 // number of seasons, and the labels of the counted and of the skipped seasons, oldest first) and marks it: the counted rows of the table,
 // the bracket over them in the chart, and the kicker and legend that name it. The marking shows only while the card is on the window's
-// season type. Opened any other way, the card gets no window and nothing is marked.
+// season type, and not on the Standouts view. Opened any other way, the card gets no window and nothing is marked.
+//
+// Besides the category tabs the card has a star tab, first in the row: the Standouts view (standouts-view.js), a chart of the player's Impact
+// seasons and his best and worst stats in one season. The card never opens on it by itself; only a link with ?standouts=<season> does (and
+// &type=po for the playoffs). The season of the view is chosen when the player file has loaded (see initialStandoutsSeason) and kept while the
+// card stays open, also while the visitor looks at a data tab and comes back.
+//
+// Under the Standouts chart a button turns the card over to its back, the Fingerprint (fingerprint-back.js). The back has no state of its
+// own: the player, the season and the season type are the card's, so a change made on either face is a change on both. A link with
+// ?fingerprint=<season> (and &type=po) opens the card turned over. However the card closes, it opens face up the next time.
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=0d2ed52d0c';
-import { findTab } from './columns.js?v=0d2ed52d0c';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=0d2ed52d0c';
-import { pickerHtml, pickerLabel } from './picker.js?v=0d2ed52d0c';
-import { naturalSortDirection, sortRows } from './sorting.js?v=0d2ed52d0c';
-import { playerCellRanking } from './ranks.js?v=0d2ed52d0c';
-import { escapeHtml } from './text.js?v=0d2ed52d0c';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=0d2ed52d0c';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=0d2ed52d0c';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=0d2ed52d0c';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=0d2ed52d0c';
-import { saveCardImage } from './card-shot.js?v=0d2ed52d0c';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=0d2ed52d0c';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=0d2ed52d0c';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=0d2ed52d0c';
-import { setUpTooltip } from './tooltip.js?v=0d2ed52d0c';
-import { playerStampText } from './stamp.js?v=0d2ed52d0c';
+import { loadPlayer, loadBoxes } from './data.js?v=b381fad69f';
+import { findTab } from './columns.js?v=b381fad69f';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=b381fad69f';
+import { pickerHtml, pickerLabel } from './picker.js?v=b381fad69f';
+import { naturalSortDirection, sortRows } from './sorting.js?v=b381fad69f';
+import { playerCellRanking } from './ranks.js?v=b381fad69f';
+import { escapeHtml } from './text.js?v=b381fad69f';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=b381fad69f';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=b381fad69f';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=b381fad69f';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=b381fad69f';
+import { saveCardImage } from './card-shot.js?v=b381fad69f';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=b381fad69f';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=b381fad69f';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=b381fad69f';
+import { setUpTooltip } from './tooltip.js?v=b381fad69f';
+import { playerStampText, standoutsStampText } from './stamp.js?v=b381fad69f';
+import { setUpStandoutsView } from './standouts-view.js?v=b381fad69f';
+import { defaultSeason } from './standouts-season.js?v=b381fad69f';
+import { STAR_SVG } from './standouts-html.js?v=b381fad69f';
+import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=b381fad69f';
+import { setUpFingerprintBack } from './fingerprint-back.js?v=b381fad69f';
+import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=b381fad69f';
 
 const PLAYER_PARAM = 'player';
+const STANDOUTS_PARAM = 'standouts';     // ?standouts=<season> opens the card on the Standouts view
+const FINGERPRINT_PARAM = 'fingerprint'; // ?fingerprint=<season> opens it turned over, on the Fingerprint
+const TYPE_PARAM = 'type';               // with either, type=po means the playoffs (without it, the regular season)
+const SAVE_IMAGE_TITLE = 'Save image of this card';
 const SEASON_KEY = 'Season';
 const RESIZE_DELAY_MS = 120;
 const RESULT_SHOWN_MS = 1500;         // how long a tool button shows its check or cross
@@ -59,6 +78,11 @@ export function setUpPlayerTile(host) {
   let player = null;       // the player file, once loaded
   let type = 'rs';
   let bestXWindow = null;  // the window of the Best X row the card was opened from (see above), or null
+  let seasonsInView = null;   // the seasons of the table the card was opened from (one, or Multi's ticked ones), or null (Best X, search, link)
+  let requestedSeason = null; // the season of a ?standouts= or ?fingerprint= link, or null
+  let opensTurned = false; // the link that opened the card asks for the back: it is turned over once the player has loaded
+  let onStandouts = false; // the star tab is the one shown
+  let chosenSeason = null; // the Standouts season, once the player file has loaded
   let kickerFacts = { position: null, team: null, age: null };   // what the kicker shows besides its first words (see renderKicker)
   let tab = null;
   let sort = null;         // { key, direction }, or null = newest season first and no chart
@@ -70,21 +94,26 @@ export function setUpPlayerTile(host) {
   let tableView = null;    // what the table on screen was drawn from, to fit its columns again after a resize
   let chartDrawn = null;   // what the chart on screen was drawn from, for the picture of the card (see shotSource), or null
   const resultTimers = new Map();   // button -> the timer that ends its "done" or "failed" state
+  // The tab row: the star tab (Standouts) first, then the manifest's tabs. The star is drawn instead of a name.
+  const cardTabs = [{ name: VIEW_NAME, icon: STAR_SVG }, ...host.manifest.tabs];
 
   // ---------- opening and closing ----------
+  // The card's own parameters are replaced, never carried over: a page opened on a Standouts link must not hand its ?standouts= to the next card.
   function urlWithPlayer(id) {
     const url = new URL(location.href);
+    for (const name of [STANDOUTS_PARAM, FINGERPRINT_PARAM, TYPE_PARAM]) url.searchParams.delete(name);
     if (id === null) url.searchParams.delete(PLAYER_PARAM); else url.searchParams.set(PLAYER_PARAM, id);
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
   // `linkElement` is what had focus before, to give it back on close; its text (a name in the table) is shown while the file loads, so an icon
-  // button gives none. `startTab` is the tab to open on instead of the stats page's own (the player search always opens on Impact).
-  function open(entityId, linkElement, windowToMark = null, startTab = null) {
+  // button gives none. `options`: `windowToMark` (a Best X row's window), `seasonsInView` (the seasons of the table it was opened from, for
+  // the Standouts season) and `startTab` (the tab to open on instead of the stats page's own: the player search always opens on Impact).
+  function open(entityId, linkElement, options = {}) {
     trigger = linkElement;
     // The start tab is kept in the entry so that Back then Forward reopens the card on it, not on the table's tab of that moment.
-    history.pushState({ tile: true, startTab }, '', urlWithPlayer(entityId));
-    show(String(entityId), linkElement?.textContent || null, windowToMark, startTab);
+    history.pushState({ tile: true, startTab: options.startTab ?? null }, '', urlWithPlayer(entityId));
+    show(String(entityId), linkElement?.textContent || null, options);
   }
 
   // Closing goes back one history step when this page added the tile's entry; a page that was opened on a ?player= link has
@@ -97,23 +126,35 @@ export function setUpPlayerTile(host) {
 
   // Makes the screen match the address: tile open for ?player=<id>, closed without it (Back, Forward, a pasted link).
   function showFromUrl() {
-    const id = new URLSearchParams(location.search).get(PLAYER_PARAM);
-    if (id === null) hide(); else show(id, null, null, history.state?.startTab ?? null);
+    const params = new URLSearchParams(location.search);
+    const id = params.get(PLAYER_PARAM);
+    if (id === null) { hide(); return; }
+    const fingerprintSeason = params.get(FINGERPRINT_PARAM);
+    const season = fingerprintSeason ?? params.get(STANDOUTS_PARAM);
+    const standoutsLink = season === null ? null : { season, type: params.get(TYPE_PARAM) === 'po' ? 'po' : 'rs', turned: fingerprintSeason !== null };
+    show(id, null, { startTab: history.state?.startTab ?? null, standoutsLink });
   }
 
   // `name` is the player's name when the card is opened from the table, so the loading panel can use it; a link has only the id.
-  // `windowToMark` comes only from a Best X row (see the top of this file).
-  function show(id, name = null, windowToMark = null, startTab = null) {
+  // `options` are those of open(), and `standoutsLink` ({ season, type, turned }) for an address with ?standouts= or ?fingerprint=.
+  function show(id, name = null, { windowToMark = null, seasonsInView: seasonsOfTable = null, startTab = null, standoutsLink = null } = {}) {
     if (id === openId) return;
     const wasClosed = openId === null;
     openId = id;
     nameFromTable = name;
     bestXWindow = windowToMark;
+    seasonsInView = seasonsOfTable;
+    back.reset();
+    opensTurned = standoutsLink?.turned ?? false;
+    // A card that replaces an open one (Back or Forward to another ?player=) starts as fresh as one that opens on a closed page.
+    type = standoutsLink?.type ?? host.type();
+    tab = startTab ?? host.tab();
+    onStandouts = standoutsLink !== null;
+    requestedSeason = standoutsLink?.season ?? null;
+    sort = null;
+    closePicker();   // one left open on the card this replaces would stay open over the new one
     if (wasClosed) {
       pageTitle = document.title;
-      type = host.type();
-      tab = startTab ?? host.tab();
-      sort = null;
       setBackgroundInert(true);
     }
     scrim.hidden = false;
@@ -142,7 +183,25 @@ export function setUpPlayerTile(host) {
     player = loaded;
     status = loadFailed ? 'error' : player ? 'ready' : 'not-found';
     if (player && !player[type]) type = type === 'rs' ? 'po' : 'rs';   // a link opens on the season type the player has
+    if (player) chosenSeason = initialStandoutsSeason();
     render();
+    if (status === 'ready' && opensTurned) back.turn(true, { animate: false });
+    opensTurned = false;
+  }
+
+  // The Standouts season a card starts on: the one a ?standouts= link names if the player has it, otherwise by the rules of defaultSeason
+  // (standouts-season.js), from the seasons of the table the card was opened from, or the Best X window's counted seasons.
+  function initialStandoutsSeason() {
+    const block = player[type];
+    if (block.seasons.includes(requestedSeason)) return requestedSeason;
+    return defaultSeason(block, type, host.manifest, bestXWindow?.seasons ?? seasonsInView);
+  }
+
+  // Switching the season type keeps the chosen season when the player has it in the new type; otherwise the plain rule applies.
+  function setType(newType) {
+    type = newType;
+    const block = player[type];
+    if (block && !block.seasons.includes(chosenSeason)) chosenSeason = defaultSeason(block, type, host.manifest, null);
   }
 
   function hide() {
@@ -154,6 +213,7 @@ export function setUpPlayerTile(host) {
     chartTicket++;
     drawnChartLayout = null;
     scrim.hidden = true;
+    back.reset();   // the next card opens face up
     setBackgroundInert(false);
     closePicker();
     tooltip.hide();
@@ -169,8 +229,8 @@ export function setUpPlayerTile(host) {
     }
   }
 
-  // The Best X window to mark: only while the card shows the season type the window was found in.
-  const markedWindow = () => (bestXWindow?.type === type ? bestXWindow : null);
+  // The Best X window to mark: only while the card shows the season type the window was found in, and never on the Standouts view.
+  const markedWindow = () => (!onStandouts && bestXWindow?.type === type ? bestXWindow : null);
 
   // ---------- header block ----------
   // Rows of both season types, newest first; within a season the playoffs row counts as the later one.
@@ -241,8 +301,10 @@ export function setUpPlayerTile(host) {
 
   // ---------- controls ----------
   function renderControls() {
-    const tabs = host.manifest.tabs;
-    updateTabs($('tile-tabs'), $('tile-tab-select'), tabs, tab, NO_EMPTY_COLUMNS);
+    updateTabs($('tile-tabs'), $('tile-tab-select'), cardTabs, onStandouts ? VIEW_NAME : tab, NO_EMPTY_COLUMNS);
+    $('tile').classList.toggle('so-on', onStandouts);
+    $('so-phone').setAttribute('aria-pressed', String(onStandouts));
+    renderCamera();
     for (const button of scrim.querySelectorAll('[data-tile-type]')) button.setAttribute('aria-pressed', String(button.dataset.tileType === type));
     for (const button of scrim.querySelectorAll('[data-tile-mode]')) button.setAttribute('aria-pressed', String(button.dataset.tileMode === host.rankMode()));
     renderPicker();
@@ -251,18 +313,52 @@ export function setUpPlayerTile(host) {
       labels.map((label, index) => `<span class="rank r${index + 1}">${label}</span>`).join('');
   }
 
-  // The stamp bar at the bottom of the card, so a screenshot of it carries its own context and link. It shows only for a player that has loaded.
+  // The Save image button is greyed out on the Standouts view (it has no picture yet). aria-disabled, not disabled, keeps its title readable.
+  function renderCamera() {
+    if (onStandouts) $('tile-shot').setAttribute('aria-disabled', 'true'); else $('tile-shot').removeAttribute('aria-disabled');
+    $('tile-shot').title = onStandouts ? NO_PICTURE_TITLE : SAVE_IMAGE_TITLE;
+  }
+
+  // The address of the Standouts view (the front), or of the Fingerprint (the back): the card's own parameters plus the season, and the
+  // season type if it is the playoffs.
+  function standoutsParams(onBack) {
+    const params = new URLSearchParams({ [onBack ? FINGERPRINT_PARAM : STANDOUTS_PARAM]: chosenSeason });
+    if (type === 'po') params.set(TYPE_PARAM, 'po');
+    return params;
+  }
+
+  // The stamp bar at the bottom of the card, so a screenshot of it carries its own context and link: the part of the address after
+  // ?player= and the words on its right. Each face has its own stamp bar; `onBack` says which one this is for.
+  function stampOfView(onBack) {
+    const dataDate = host.manifest.data_date ?? host.manifest.exported_at;   // see main.js: an older cached manifest has no data date
+    const playerName = $('tile-name').textContent;
+    const typeName = SEASON_TYPE_NAME[type];
+    const id = openId + (onStandouts ? [...standoutsParams(onBack)].map(([name, value]) => `&${name}=${value}`).join('') : '');
+    if (!onStandouts) return { id, state: playerStampText({ playerName, tabName: tab, typeName, percentile: host.rankMode() === 'percentile', dataDate }) };
+    const viewName = onBack ? FINGERPRINT_VIEW_NAME : VIEW_NAME;
+    return { id, state: standoutsStampText({ playerName, viewName, seasonLabel: chosenSeason, typeName, dataDate }) };
+  }
+
+  // It shows only for a player that has loaded.
   function renderStamp() {
     $('tile-stamp').hidden = status !== 'ready';
     if (status !== 'ready') return;
-    $('tile-stamp-id').textContent = openId;
-    $('tile-stamp-state').textContent = playerStampText({
-      playerName: $('tile-name').textContent,
-      tabName: tab,
-      typeName: SEASON_TYPE_NAME[type],
-      percentile: host.rankMode() === 'percentile',
-      dataDate: host.manifest.data_date ?? host.manifest.exported_at,   // see main.js: an older cached manifest has no data date
-    });
+    const stamp = stampOfView(false);
+    $('tile-stamp-id').textContent = stamp.id;
+    $('tile-stamp-state').textContent = stamp.state;
+  }
+
+  // What the back shows now (fingerprint-back.js asks whenever it draws).
+  function backState() {
+    return {
+      name: $('tile-name').textContent,
+      kickerHtml: $('tile-kicker').innerHTML,
+      type,
+      season: chosenSeason,
+      block: player[type],
+      noSeasonsHtml: noSeasonsHtml(),
+      stamp: stampOfView(true),
+    };
   }
 
   function renderPicker() {
@@ -289,10 +385,40 @@ export function setUpPlayerTile(host) {
 
   const closePicker = () => setPickerOpen(false);
 
+  // What the table and the Standouts view say for a season type the player has no season in.
+  const noSeasonsHtml = () => `<h3>No ${SEASON_TYPE_NAME[type]} seasons</h3><div>${escapeHtml($('tile-name').textContent)} has no ${SEASON_TYPE_NAME[type]} season above the minutes floor.</div>`;
+
+  // ---------- standouts ----------
+  function renderStandouts() {
+    tooltip.hide();   // the view is drawn again: a tooltip may point at an "i" that is gone
+    setShortHeader(isShortWindow());
+    const block = player[type];
+    if (block) standoutsView.render({ block, type, season: chosenSeason }); else standoutsView.renderMessage(noSeasonsHtml());
+  }
+
+  // A link of the Standouts view or of the back to a tab. A line of Best or Worst, or a name on the back, names a stat (`key`): the tab opens
+  // sorted by it, so the stat's box chart shows at once, and a column the visitor hid with Columns is ticked again (the choice is shared
+  // with the stats table). A tab label on the back names no stat and only opens the tab. On the back the card turns face up first.
+  async function openTab(tabName, key) {
+    if (back.isTurned()) await back.turn(false);
+    if (key !== null) {
+      const picks = host.picksOf(tabName);
+      if (!picks.has(key)) {
+        picks.add(key);
+        host.picksChanged();
+      }
+      sort = { key, direction: naturalSortDirection(host.columnsByKey.get(key)) };
+    }
+    onStandouts = false;
+    tab = tabName;
+    refresh();
+    // The link that was clicked is gone with the view.
+    if (key !== null) $('tile-table-wrap').focus({ preventScroll: true }); else $('tile-tabs').querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+  }
+
   // ---------- table ----------
   function renderTable() {
     const block = player[type];
-    const typeName = SEASON_TYPE_NAME[type];
     const seasonCount = block?.seasons.length ?? 0;
     tooltip.hide();   // the table is drawn again: a tooltip may point at a header that is gone
     $('tile-meta').hidden = seasonCount === 0;
@@ -300,7 +426,7 @@ export function setUpPlayerTile(host) {
     $('tile-table-wrap').hidden = seasonCount === 0;
     $('tile-note').hidden = true;
     if (seasonCount === 0) {
-      $('tile-empty').innerHTML = `<h3>No ${typeName} seasons</h3><div>${escapeHtml($('tile-name').textContent)} has no ${typeName} season above the minutes floor.</div>`;
+      $('tile-empty').innerHTML = noSeasonsHtml();
       return;
     }
 
@@ -337,7 +463,7 @@ export function setUpPlayerTile(host) {
 
   // The columns first, then the table's height: wrapped headers change it.
   function fitTable() {
-    if (status !== 'ready' || $('tile-table-wrap').hidden) return;   // before a card has loaded there is no table to measure
+    if (status !== 'ready' || onStandouts || $('tile-table-wrap').hidden) return;   // before a card has loaded, or under the Standouts view, there is no table to measure
     fitColumns();
     capTableForChart();
   }
@@ -508,6 +634,11 @@ export function setUpPlayerTile(host) {
     renderKicker(kickerFacts.position, kickerFacts.team, kickerFacts.age);
     renderControls();
     renderStamp();
+    if (onStandouts) {   // the table and the box chart are hidden then, so they are not drawn
+      renderStandouts();
+      back.draw();   // a turned card shows the same season and type on its back
+      return;
+    }
     renderTable();
     // The chart is drawn after its data arrives, and drawing it can change the header's size (see drawChartInRoom), so the picker is
     // fitted once that has happened. This also covers the toolbar wrapping differently after a choice, which moves the Columns button.
@@ -524,18 +655,29 @@ export function setUpPlayerTile(host) {
 
   // A tool button shows its answer for a moment: its icon turns into a check or a cross, and the hidden status line says it for screen readers.
   function showResult(button, succeeded, message) {
+    const status = back.isTurned() ? back.toolStatus() : $('tile-tool-status');
     button.dataset.state = succeeded ? 'ok' : 'fail';
-    $('tile-tool-status').textContent = message;
+    status.textContent = message;
     clearTimeout(resultTimers.get(button));
-    resultTimers.set(button, setTimeout(() => { delete button.dataset.state; $('tile-tool-status').textContent = ''; }, RESULT_SHOWN_MS));
+    resultTimers.set(button, setTimeout(() => { delete button.dataset.state; status.textContent = ''; }, RESULT_SHOWN_MS));
   }
 
-  async function copyLink() {
+  // The address of the view on screen: the page's own, with the card's Standouts or Fingerprint parameters only while one of them is shown
+  // (a page opened on such a link keeps them in the address bar after the visitor moves on to a data tab).
+  function linkToCopy() {
+    const url = new URL(location.href);
+    for (const name of [STANDOUTS_PARAM, FINGERPRINT_PARAM, TYPE_PARAM]) url.searchParams.delete(name);
+    if (onStandouts) for (const [name, value] of standoutsParams(back.isTurned())) url.searchParams.set(name, value);
+    return url.href;
+  }
+
+  // `button` is the link button of the face that was clicked: each face has one.
+  async function copyLink(button) {
     try {
-      await navigator.clipboard.writeText(location.href);   // not available on a page without a secure connection
-      showResult($('tile-copy'), true, 'Link copied');
+      await navigator.clipboard.writeText(linkToCopy());   // not available on a page without a secure connection
+      showResult(button, true, 'Link copied');
     } catch (error) {
-      showResult($('tile-copy'), false, 'Could not copy link');
+      showResult(button, false, 'Could not copy link');
     }
   }
 
@@ -583,9 +725,16 @@ export function setUpPlayerTile(host) {
     }
   }
 
+  // `name` is a data tab's, or the Standouts view's.
   function selectTab(name) {
-    if (!findTab(host.manifest, name)) return;
-    tab = name;
+    if (name === VIEW_NAME) {
+      onStandouts = true;
+    } else if (findTab(host.manifest, name)) {
+      onStandouts = false;
+      tab = name;
+    } else {
+      return;
+    }
     refresh();
   }
 
@@ -593,9 +742,11 @@ export function setUpPlayerTile(host) {
     const target = event.target;
     // A phone's Columns sheet dims the card behind it, so it acts like a dialog: a tap anywhere outside it only closes it.
     if (host.isPhone() && !$('tile-picker').hidden && !target.closest('#tile-picker')) return closePicker();
-    if (target === scrim || target.closest('#tile-close')) return close();
-    if (target.closest('#tile-copy')) return copyLink();
-    if (target.closest('#tile-shot')) return saveImage();
+    const tool = target.closest('[data-card-act]');   // the tool buttons of either face
+    if (target === scrim || tool?.dataset.cardAct === 'close') return close();
+    if (tool?.dataset.cardAct === 'copy') return copyLink(tool);
+    if (tool?.dataset.cardAct === 'shot') { if (!onStandouts) saveImage(); return; }   // greyed out on the Standouts view and on the back
+    if (target.closest('[data-turn-card]')) return back.turn(!back.isTurned());
     if (target.closest('#tile-picker-btn')) return setPickerOpen($('tile-picker').hidden);
     if (!target.closest('#tile-picker')) closePicker();
 
@@ -604,8 +755,12 @@ export function setUpPlayerTile(host) {
     const modeButton = target.closest('[data-tile-mode]');
     const headerCell = target.closest('thead th[data-key]');
     const pickAction = target.closest('[data-pick-action]');
+    const tabLink = target.closest('[data-so-tab]');
+    const tabLabel = target.closest('[data-fp-tab]');
     if (tabButton) selectTab(tabButton.dataset.tab);
-    else if (typeButton) { type = typeButton.dataset.tileType; refresh(); }
+    else if (tabLink) openTab(tabLink.dataset.soTab, tabLink.dataset.soKey);
+    else if (tabLabel) openTab(tabLabel.dataset.fpTab, null);
+    else if (typeButton) { setType(typeButton.dataset.tileType); refresh(); }
     else if (modeButton) { host.setRankMode(modeButton.dataset.tileMode); refresh(); }   // one choice for the stats page and the tile
     else if (headerCell && !target.closest('.info')) sortBy(headerCell.dataset.key);   // anywhere in the header cell sorts, except on its "i" button
     else if (target.closest('[data-hide-chart]')) { sort = null; refresh(); }
@@ -623,22 +778,31 @@ export function setUpPlayerTile(host) {
       refresh();
     } else if (event.target.id === 'tile-tab-select') {
       selectTab(event.target.value);
+    } else if (event.target.dataset.cardSeason !== undefined) {   // the Season select of either face
+      chosenSeason = event.target.value;
+      refresh();
     }
   }
 
   // Runs before the tooltip's own Escape handler (capture phase, see below): while a tooltip is open the key closes only the tooltip.
+  // On the back the first Escape turns the card face up; the next one closes it.
   function onKeydown(event) {
     if (openId === null || event.key !== 'Escape' || !$('tile-tip').hidden) return;
     event.preventDefault();
+    if (back.isTurned()) { back.turn(false); return; }
     if ($('tile-picker').hidden) { close(); return; }
     closePicker();
     $('tile-picker-btn').focus();
   }
 
-  buildTabs($('tile-tabs'), $('tile-tab-select'), host.manifest.tabs, 'tile-tab');
-  wireTabKeys($('tile-tabs'), host.manifest.tabs, () => tab, selectTab);
+  buildTabs($('tile-tabs'), $('tile-tab-select'), cardTabs, 'tile-tab');
+  wireTabKeys($('tile-tabs'), cardTabs, () => (onStandouts ? VIEW_NAME : tab), selectTab);
+  $('so-phone').innerHTML = STAR_SVG;
+  const standoutsView = setUpStandoutsView({ manifest: host.manifest, columnsByKey: host.columnsByKey, isPhone: host.isPhone });
+  const back = setUpFingerprintBack({ manifest: host.manifest, isPhone: host.isPhone, current: backState });
   // The card's own tooltip element sits inside the scrim, above the card; the stats page's one is behind the scrim and inert while the card is open.
-  const tooltip = setUpTooltip($('tile-tip'), $('tile-grid'), host.describeColumn);
+  // It serves the "i" buttons of the table's headers and of the Standouts view, so it listens on the whole card.
+  const tooltip = setUpTooltip($('tile-tip'), $('tile'), host.describeColumn);
   $('tile-table-wrap').addEventListener('scroll', tooltip.hide);
   markWhileHiddenOnRight($('tile-table-wrap'), $('tile-table-wrap'), 'has-more-columns', [$('tile-grid')]);   // the box fades at its right edge while columns are out of sight
   scrim.addEventListener('click', onClick);
@@ -650,16 +814,34 @@ export function setUpPlayerTile(host) {
     tooltip.hide();
     clearTimeout(resizeTimer);
     // The picker is fitted once a redrawn chart has settled the tile's height (see refresh).
-    resizeTimer = setTimeout(async () => { if (drawnChartLayout === null) setShortHeader(isShortWindow()); const redrawn = redrawChartIfLayoutChanged(); fitTable(); await redrawn; fitPickerToTile(); }, RESIZE_DELAY_MS);
+    resizeTimer = setTimeout(async () => {
+      if (onStandouts) {   // the view measures the card again from scratch
+        if (status === 'ready') renderStandouts();
+        return;
+      }
+      if (drawnChartLayout === null) setShortHeader(isShortWindow());
+      const redrawn = redrawChartIfLayoutChanged();
+      fitTable();
+      await redrawn;
+      fitPickerToTile();
+    }, RESIZE_DELAY_MS);
   });
   document.fonts.addEventListener('loadingdone', () => {   // the web font changes the widths of the names: measure again
     forgetMeasurements();
     fitTable();
+    if (onStandouts && status === 'ready') { renderStandouts(); back.draw(); }
   });
+
+  // F: turns the card over and back. It only means something on Standouts (and on the back, which is Standouts turned over). A front with
+  // no season of this type has no back to turn to, but a back showing that message can still be turned face up.
+  function turnCard() {
+    if (onStandouts && status === 'ready' && (player[type] || back.isTurned())) back.turn(!back.isTurned());
+  }
 
   return {
     open,
     showFromUrl,
-    state: () => ({ open: openId !== null, id: openId, status, type, tab, sort, hasChart: !$('tile-chart').hidden }),
+    turnCard,
+    state: () => ({ open: openId !== null, id: openId, status, type, tab, sort, hasChart: !$('tile-chart').hidden, standouts: onStandouts, standoutsSeason: chosenSeason, turned: back.isTurned() }),
   };
 }

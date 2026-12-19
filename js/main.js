@@ -1,44 +1,44 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=0d2ed52d0c';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=0d2ed52d0c';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=0d2ed52d0c';
-import { formatValue } from './format.js?v=0d2ed52d0c';
-import { naturalSortDirection, sortRows } from './sorting.js?v=0d2ed52d0c';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=b381fad69f';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=b381fad69f';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=b381fad69f';
+import { formatValue } from './format.js?v=b381fad69f';
+import { naturalSortDirection, sortRows } from './sorting.js?v=b381fad69f';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=0d2ed52d0c';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=0d2ed52d0c';
-import { tableHtml } from './table.js?v=0d2ed52d0c';
-import { averageValues } from './average-row.js?v=0d2ed52d0c';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=0d2ed52d0c';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=0d2ed52d0c';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=0d2ed52d0c';
-import { markWhilePointerOver } from './scroll-hover.js?v=0d2ed52d0c';
-import { pickerHtml, pickerLabel } from './picker.js?v=0d2ed52d0c';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=0d2ed52d0c';
-import { setUpTooltip } from './tooltip.js?v=0d2ed52d0c';
-import { setUpHint } from './hint.js?v=0d2ed52d0c';
-import { aggregateSeasons } from './multi.js?v=0d2ed52d0c';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=0d2ed52d0c';
-import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=0d2ed52d0c';
+} from './columns.js?v=b381fad69f';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=b381fad69f';
+import { tableHtml } from './table.js?v=b381fad69f';
+import { averageValues } from './average-row.js?v=b381fad69f';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=b381fad69f';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=b381fad69f';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=b381fad69f';
+import { markWhilePointerOver } from './scroll-hover.js?v=b381fad69f';
+import { pickerHtml, pickerLabel } from './picker.js?v=b381fad69f';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=b381fad69f';
+import { setUpTooltip } from './tooltip.js?v=b381fad69f';
+import { setUpHint } from './hint.js?v=b381fad69f';
+import { aggregateSeasons } from './multi.js?v=b381fad69f';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=b381fad69f';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=b381fad69f';
 import {
   SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
   BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
-} from './best-x-copy.js?v=0d2ed52d0c';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=0d2ed52d0c';
-import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=0d2ed52d0c';
-import { stampText } from './stamp.js?v=0d2ed52d0c';
-import { escapeHtml, glossaryLink } from './text.js?v=0d2ed52d0c';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=0d2ed52d0c';
-import { layoutSwarm } from './swarm-layout.js?v=0d2ed52d0c';
-import { swarmHtml } from './swarm.js?v=0d2ed52d0c';
-import { setUpSwarmNote } from './swarm-note.js?v=0d2ed52d0c';
-import { setUpPlayerTile } from './player-tile.js?v=0d2ed52d0c';
-import { setUpPlayerSearch } from './player-search.js?v=0d2ed52d0c';
-import { setUpShortcuts } from './shortcuts.js?v=0d2ed52d0c';
+} from './best-x-copy.js?v=b381fad69f';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=b381fad69f';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=b381fad69f';
+import { stampText } from './stamp.js?v=b381fad69f';
+import { escapeHtml, glossaryLink } from './text.js?v=b381fad69f';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=b381fad69f';
+import { layoutSwarm } from './swarm-layout.js?v=b381fad69f';
+import { swarmHtml } from './swarm.js?v=b381fad69f';
+import { setUpSwarmNote } from './swarm-note.js?v=b381fad69f';
+import { setUpPlayerTile } from './player-tile.js?v=b381fad69f';
+import { setUpPlayerSearch } from './player-search.js?v=b381fad69f';
+import { setUpShortcuts } from './shortcuts.js?v=b381fad69f';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -1136,7 +1136,10 @@ function wireTable() {
     const opensNewTab = event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0;
     if (playerLink && !opensNewTab) {
       event.preventDefault();
-      playerTile.open(playerLink.dataset.player, playerLink, season?.windowsByPlayer?.get(Number(playerLink.dataset.player)));   // only a Best X table has windows; during a reload there is no table yet
+      playerTile.open(playerLink.dataset.player, playerLink, {
+        windowToMark: season?.windowsByPlayer?.get(Number(playerLink.dataset.player)),   // only a Best X table has windows; during a reload there is no table yet
+        seasonsInView: state.bestX ? null : activeSeasons(),   // the card's Standouts season is the player's best of these (a Best X row has its window instead)
+      });
     }
   });
   $('panel').addEventListener('click', (event) => {   // the message panels and the Multi loading overlay
@@ -1198,7 +1201,7 @@ function installTestHook() {
     select: (entityId, on = true) => toggleSelected(entityId, season.cols.Player[season.id.indexOf(entityId)], on),   // a player of the season on screen
     setCompare,
     showAll,
-    openPlayer: (entityId, windowToMark) => playerTile.open(entityId, null, windowToMark),   // without a window, like a link or a single-season row
+    openPlayer: (entityId, windowToMark) => playerTile.open(entityId, null, { windowToMark }),   // without a window, like a link or a single-season row
     playerTile: () => playerTile.state(),
     data: () => (season ? { id: season.id, cols: season.cols, contributed: season.contributed ? Object.fromEntries([...season.contributed].map(([key, counts]) => [key, Array.from(counts)])) : null } : null),   // every cell of the data on screen (all columns, all players)
     rankOf: (entityId, key) => numberOver(entityId, key, lookupRank),
@@ -1280,8 +1283,8 @@ async function start() {
     pickColumns,
   });
   // A player found by the search opens on the first tab, Impact, whatever tab the table is on; the table keeps its own tab.
-  setUpPlayerSearch({ phone, openPlayer: (entityId, returnFocusTo) => playerTile.open(entityId, returnFocusTo, null, manifest.tabs[0].name) });
-  setUpShortcuts({ phone, cardIsOpen: () => playerTile.state().open, currentTabIndex: () => manifest.tabs.findIndex((tab) => tab.name === state.tab) });
+  setUpPlayerSearch({ phone, openPlayer: (entityId, returnFocusTo) => playerTile.open(entityId, returnFocusTo, { startTab: manifest.tabs[0].name }) });
+  setUpShortcuts({ phone, cardIsOpen: () => playerTile.state().open, cardShowsStandouts: () => playerTile.state().standouts, cardIsTurned: () => playerTile.state().turned, turnCard: () => playerTile.turnCard(), currentTabIndex: () => manifest.tabs.findIndex((tab) => tab.name === state.tab) });
   installTestHook();
   placeLegend();
   phone.addEventListener('change', placeLegend);

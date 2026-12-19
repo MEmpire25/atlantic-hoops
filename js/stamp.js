@@ -1,8 +1,8 @@
 // The stamp bar under the stats table and at the bottom of the player card: it says what the table on screen shows, so a screenshot of it
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made.
-import { ageRangeText } from './filters.js?v=0d2ed52d0c';
-import { seasonAndTypeText } from './caption.js?v=0d2ed52d0c';
+import { ageRangeText } from './filters.js?v=b381fad69f';
+import { seasonAndTypeText } from './caption.js?v=b381fad69f';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 
@@ -51,4 +51,10 @@ export function playerStampText(s) {
   if (s.percentile) parts.push('percentiles');
   parts.push(updatedText(s.dataDate));
   return parts.join(' · ');
+}
+
+// The same for the card's Standouts view: "Nikola Jokić · Standouts · 2025-26 Regular Season · updated 16 Dec 2026". `s`: playerName,
+// viewName, seasonLabel, typeName, dataDate.
+export function standoutsStampText(s) {
+  return [s.playerName, s.viewName, seasonAndTypeText(s.seasonLabel, s.typeName), updatedText(s.dataDate)].join(' · ');
 }

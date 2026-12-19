@@ -14,11 +14,11 @@
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=0d2ed52d0c';
-import { formatValue } from './format.js?v=0d2ed52d0c';
-import { colorStep, shownNumber } from './ranks.js?v=0d2ed52d0c';
-import { sourceTag } from './columns.js?v=0d2ed52d0c';
-import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=0d2ed52d0c';
+import { escapeHtml } from './text.js?v=b381fad69f';
+import { formatValue } from './format.js?v=b381fad69f';
+import { colorStep, shownNumber } from './ranks.js?v=b381fad69f';
+import { sourceTag } from './columns.js?v=b381fad69f';
+import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=b381fad69f';
 
 export const BLANK_MARK = '–';
 

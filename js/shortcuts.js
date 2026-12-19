@@ -4,8 +4,8 @@
 // Every shortcut presses the control it stands for (`.click()`), so what it does is exactly what the click does, a disabled control
 // included, and nothing here repeats the page's logic. Keys that other modules already handle are listed without an action:
 // "/" (player-search.js) and Esc (the pop-ups and the player card).
-import { tabSectionId } from './text.js?v=0d2ed52d0c';
-import { setUpShortcutsOverlay } from './shortcuts-overlay.js?v=0d2ed52d0c';
+import { tabSectionId } from './text.js?v=b381fad69f';
+import { setUpShortcutsOverlay } from './shortcuts-overlay.js?v=b381fad69f';
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,23 +53,27 @@ function buildShortcuts(host, openList) {
   return [
     { key: '?', label: '?', table: showOrHideList, card: showOrHideList },
     { key: '/', label: '/', table: { text: 'Find a player' } },
-    { key: '[', label: '[', table: { text: 'Previous tab', run: () => clickNeighbourTab($('tabs'), -1) }, card: { text: 'Previous card tab', run: () => clickNeighbourTab($('tile-tabs'), -1) } },
-    { key: ']', label: ']', table: { text: 'Next tab', run: () => clickNeighbourTab($('tabs'), 1) }, card: { text: 'Next card tab', run: () => clickNeighbourTab($('tile-tabs'), 1) } },
+    // The card's tab keys do nothing on the back: its tabs are out of reach there.
+    { key: '[', label: '[', table: { text: 'Previous tab', run: () => clickNeighbourTab($('tabs'), -1) },
+      card: { text: 'Previous card tab', run: () => { if (!host.cardIsTurned()) clickNeighbourTab($('tile-tabs'), -1); } } },
+    { key: ']', label: ']', table: { text: 'Next tab', run: () => clickNeighbourTab($('tabs'), 1) },
+      card: { text: 'Next card tab', run: () => { if (!host.cardIsTurned()) clickNeighbourTab($('tile-tabs'), 1); } } },
+    { key: 'f', label: 'F', card: { text: 'Turn the card (Fingerprint)', run: host.turnCard } },
     { key: 'r', label: 'R', table: { text: 'Regular Season', run: click('type-rs') } },
     { key: 'p', label: 'P', table: { text: 'Playoffs', run: click('type-po') } },
     { key: 'k', label: 'K', table: { text: 'Switch between Rank and Percentile', run: () => clickOtherRankButton('[data-rank-mode]') },
-      card: { text: 'Switch between Rank and Percentile', run: () => clickOtherRankButton('[data-tile-mode]') } },
+      card: { text: 'Switch between Rank and Percentile', run: () => { if (!host.cardShowsStandouts()) clickOtherRankButton('[data-tile-mode]'); } } },   // the Standouts view hides that switch
     { key: 'c', label: 'C', table: { text: 'Open the column picker', run: () => { $('picker-btn').click(); $('picker-btn').focus(); } } },   // focus on the button, so Tab walks into the open picker
     { key: 'm', label: 'M', table: { text: 'Multi seasons on or off', run: click('multi-switch') } },
     { key: 'b', label: 'B', table: { text: 'Best X seasons on or off', run: click('best-x-switch') } },
     { key: 'g', label: 'G', table: { text: 'Glossary, at this tab', run: () => location.assign(`glossary.html#${tabSectionId(host.currentTabIndex())}`) } },
     { key: 't', label: 'T', table: { text: 'Switch theme', run: click('theme') } },
-    { key: 'escape', label: 'Esc', table: { text: 'Close what is open' }, card: { text: 'Close the card' } },
+    { key: 'escape', label: 'Esc', table: { text: 'Close what is open' }, card: { text: 'Turn the card back, or close it' } },
   ];
 }
 
-// `host` is what the shortcuts share with the stats page (main.js): `phone` (the phone breakpoint's MediaQueryList), `cardIsOpen()` and
-// `currentTabIndex()`, the position of the tab on screen in the manifest's tab list.
+// `host` is what the shortcuts share with the stats page (main.js): `phone` (the phone breakpoint's MediaQueryList), `cardIsOpen()`,
+// `cardShowsStandouts()`, `cardIsTurned()`, `turnCard()` and `currentTabIndex()`, the position of the tab on screen in the manifest's tab list.
 export function setUpShortcuts(host) {
   const overlay = setUpShortcutsOverlay(host.phone);
   const shortcuts = buildShortcuts(host, overlay.open);

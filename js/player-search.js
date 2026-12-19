@@ -5,8 +5,8 @@
 //
 // `host` is what the search shares with the stats page (main.js): `phone`, the phone breakpoint's MediaQueryList, and
 // `openPlayer(entityId, returnFocusTo)`, which opens the player's card.
-import { loadPlayerIndex } from './data.js?v=0d2ed52d0c';
-import { prepareIndex, normalizeQuery, findPlayers, MIN_QUERY_LENGTH } from './player-search-match.js?v=0d2ed52d0c';
+import { loadPlayerIndex } from './data.js?v=b381fad69f';
+import { prepareIndex, normalizeQuery, findPlayers, MIN_QUERY_LENGTH } from './player-search-match.js?v=b381fad69f';
 
 const LIST_LIMIT = 8;
 const PHONE_LIST_LIMIT = 5;   // so the list fits above a phone's keyboard

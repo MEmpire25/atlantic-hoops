@@ -1,0 +1,191 @@
+/* The player card's Standouts view (js/standouts-view.js): the star tab, the control row's Season field and Impact figures, the chart and
+   the Best and Worst lists. Colours, fonts and sizes are the site's tokens (tokens.css); the few new sizes are the --so-* values below.
+   The card has the class .so-on while the view is shown, and data-so-fit says how the view is arranged (wide, split, single or phone):
+   the script measures the card and picks it, see standouts-view.js. */
+:root {
+  --so-tab-width: 38px;                 /* the star tab: about as wide as it is tall */
+  --so-star-size: 15px;
+  --so-star-stroke: 1.4;
+  --so-star-stroke-on: 1.9;             /* the selected tab's star: a heavier stroke, as the selected word tab is bolder */
+  --so-tab-after: 5px;                  /* extra room after the star tab, on top of the tab gap */
+  /* A list line always has 220px for the stat's name, its (i) and its tab link (the longest stat needs 218px), so no link is ever cut. */
+  --so-label-room: 220px;
+  --so-line-gap: 9px;
+  --so-pct-width: 28px;
+  --so-list-width: calc(var(--so-label-room) + 148px);   /* + three gaps, a value, the bar at its narrowest and the percentile */
+  --so-season-width: calc(2 * var(--so-list-width) + var(--so-col-gap));
+  --so-career-min: 240px;
+  --so-columns: minmax(var(--so-career-min), 1fr) minmax(var(--so-season-width), 2.2fr);   /* wider cards give most of the extra width to the lists */
+  --so-col-gap: clamp(20px, 2.2vw, 36px);
+  --so-pad-top: 12px;
+  --so-line: 30px;                      /* one list line; the script fits it between 20 and 38px on a computer */
+  --so-fs-name: 12.5px;
+  --so-fs-tab-link: 10.5px;
+  --so-fs-value: 12.5px;
+  --so-fs-heading: 16px;                /* Best / Worst */
+  --so-fs-chart-title: 17px;
+  --so-fs-note: 13px;
+  --so-fs-figure: 22px;
+  --so-bar-height: 4px;
+  --so-track: color-mix(in oklab, var(--text) 11%, transparent);
+  --so-tick: color-mix(in oklab, var(--text) 42%, transparent);   /* the 50 mark on every bar */
+  --so-line-impact-width: 2.2px;
+  --so-line-other-width: 1.4px;
+}
+
+/* ---------- the star tab (computers) ---------- */
+.tab-icon { display: grid; place-items: center; width: var(--so-tab-width); padding: 0; margin-right: var(--so-tab-after); }
+.so-star { width: var(--so-star-size); height: var(--so-star-size); fill: none; stroke: currentColor; stroke-width: var(--so-star-stroke); stroke-linejoin: round; }
+.tab-icon.is-active .so-star { stroke-width: var(--so-star-stroke-on); }
+/* While Standouts is on, the data tab that was current looks like any other tab; the star tab is the current one. */
+.tile.so-on #tile-tabs .tab.is-active:not(.tab-icon) { top: 0; background: var(--bg); border-color: var(--line); color: var(--text2); font-weight: var(--tab-weight); box-shadow: none; }
+
+/* ---------- the star button of a phone, before the tab dropdown ---------- */
+.so-phone { display: none; }
+
+/* ---------- what the view hides and shows ---------- */
+.so-view, .so-season-field, .so-figures { display: none; }
+.so-season-field[hidden] { display: none !important; }
+.tile.so-on :is(#tile-meta, #tile-note, #tile-table-wrap, #tile-empty, #tile-chart) { display: none !important; }
+.tile.so-on .tile-right { display: none; }
+.tile.so-on .so-view { display: grid; }
+.tile.so-on .so-season-field { display: inline-flex; }
+.tile.so-on .so-figures { display: block; }
+.so-view > .panel-msg { grid-column: 1 / -1; }
+/* The camera: greyed out like a card that cannot be saved (aria-disabled keeps its hover title readable). */
+.tile.so-on #tile-shot { background: none; border-style: dashed; border-color: var(--line); color: var(--text3); opacity: var(--disabled-opacity); cursor: not-allowed; }
+.tile.so-on #tile-shot:hover { color: var(--text3); border-color: var(--line); }
+
+/* ---------- the control row ---------- */
+/* Wide: the same two columns as the view, so Season and the figures stand over the lists. */
+@media (min-width: 641px) {
+  .tile.so-on .tile-controls { display: grid; grid-template-columns: var(--so-columns); column-gap: var(--so-col-gap); justify-items: start; }
+  .tile.so-on .tile-controls > .seg { grid-column: 1; grid-row: 1; }
+  .tile.so-on .so-season-field { grid-column: 2; grid-row: 1; }
+  .tile.so-on .so-figures { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
+}
+/* Split and single: one wrapping row, the figures at its right end (on a line of their own when they do not fit). */
+@media (min-width: 641px) {
+  .tile.so-on:is([data-so-fit="split"], [data-so-fit="single"]) .tile-controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; row-gap: 10px; }
+  .tile.so-on:is([data-so-fit="split"], [data-so-fit="single"]) .so-figures { margin-left: auto; }
+}
+.so-season-field { align-items: center; gap: 8px; height: var(--control-height); color: var(--text3); }
+.so-season-field > span:first-child { font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking); text-transform: uppercase; }
+.so-season-field select { appearance: none; height: var(--control-height); min-width: var(--season-select-width); padding: 2px var(--select-caret-room) 2px 8px; font-size: var(--fs-body); font-weight: var(--pressed-weight);
+  background-color: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text); cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(135deg, var(--text2) 50%, transparent 50%);
+  background-position: right calc(var(--caret-inset) + var(--caret-size)) center, right var(--caret-inset) center; background-size: var(--caret-size) var(--caret-size); background-repeat: no-repeat; }
+.so-season-field select:hover { border-color: var(--text2); }
+.so-live { font-size: var(--fs-rank); }
+
+/* The three Impact Aggregates of the chosen season: each a small caps head over an italic figure and its percentile chip. */
+.so-figures-row { display: flex; }
+.so-figure-cell { display: flex; flex-direction: column; gap: 3px; margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--line); }
+.so-figure-head { display: flex; align-items: center; gap: 5px; font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking);
+  text-transform: uppercase; line-height: 1; color: var(--text3); white-space: nowrap; }
+.so-figure-head .so-swatch { width: 16px; }
+.so-figure-value { display: flex; align-items: center; gap: 7px; }
+.so-figure-value .so-fig { font-size: var(--so-fs-figure); }
+.so-fig { font-family: var(--font-serif); font-optical-sizing: auto; font-style: italic; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; line-height: 1;
+  letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
+.name-short { display: none; }
+.so-figures.short-names .name-full { display: none; }
+.so-figures.short-names .name-short { display: inline; }
+.so-figure-head .info, .so-name .info { margin-left: 0; }
+.so-swatch { flex: none; width: 22px; height: 8px; overflow: visible; }
+.so-swatch .so-l { fill: none; stroke-linecap: round; }
+.so-swatch .so-l1 { stroke: var(--chart-line); stroke-width: var(--so-line-impact-width); }
+.so-swatch .so-l2 { stroke: var(--text2); stroke-width: var(--so-line-other-width); }
+.so-swatch .so-l3 { stroke: var(--text2); stroke-width: calc(var(--so-line-other-width) + .5px); stroke-dasharray: 0 3.6; }
+
+/* ---------- the view ---------- */
+.so-view { grid-template-columns: var(--so-columns); column-gap: var(--so-col-gap); align-items: start; margin: 0 var(--gutter); padding-top: var(--so-pad-top); }
+.so-career { min-width: 0; }
+.so-career h3 { margin: 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: var(--so-fs-chart-title); font-weight: 600; line-height: 1.25; }
+.so-plot { margin-top: 2px; }
+.so-svg { display: block; overflow: visible; }
+.so-season { min-width: 0; }
+
+/* the chart */
+.so-svg .so-lane { fill: var(--window-wash); }
+.so-svg .so-l { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.so-svg .so-l1 { stroke: var(--chart-line); stroke-width: var(--so-line-impact-width); }
+.so-svg .so-l2 { stroke: var(--text2); stroke-width: var(--so-line-other-width); }
+.so-svg .so-l3 { stroke: var(--text2); stroke-width: calc(var(--so-line-other-width) + .5px); stroke-dasharray: 0 3.6; }   /* dots */
+.so-svg .so-live-step { opacity: .45; }
+.so-svg .so-d1 { fill: var(--chart-line); } .so-svg .so-d2, .so-svg .so-d3 { fill: var(--text2); }
+.so-svg .so-mk { stroke: var(--panel); stroke-width: var(--chart-marker-edge); }
+.so-svg .so-m1 { fill: var(--chart-line); } .so-svg .so-m2 { fill: var(--text2); }
+.so-svg .so-m3 { fill: var(--panel); stroke: var(--text2); stroke-width: 1.4px; }   /* D-Impact: an open ring, so the three differ by shape too */
+.so-svg .so-mk-live.so-m1, .so-svg .so-mk-live.so-m2 { fill: var(--panel); stroke-width: 1.6px; }
+.so-svg .so-mk-live.so-m1 { stroke: var(--chart-line); } .so-svg .so-mk-live.so-m2 { stroke: var(--text2); }
+.so-svg .so-flag-text, .so-svg .so-end { font-size: var(--fs-chart-value); font-weight: 650; }
+.so-svg .so-flag-text { font-size: 11px; }
+.so-svg .so-v1 { fill: var(--accent); } .so-svg .so-v2 { fill: var(--text); } .so-svg .so-v3 { fill: var(--text2); }
+.so-svg .so-flag-season { fill: var(--text); font-weight: var(--window-axis-weight); }
+.so-svg .so-flag-none { fill: var(--text3); font-weight: 500; font-style: italic; }
+.so-svg .so-guide { stroke: var(--text3); stroke-width: 1; stroke-dasharray: 1 2.5; }
+.so-svg .so-leader { stroke: var(--text3); stroke-width: 1; fill: none; }
+.so-svg .so-zero-note { fill: var(--text3); font-size: var(--fs-rank); font-style: italic; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+.so-svg .ax.so-chosen { fill: var(--text); font-weight: var(--window-axis-weight); }
+.so-svg .ax.now.so-chosen { fill: var(--accent); }
+.so-svg .ax.so-missing { opacity: .55; }
+
+/* the lists */
+.so-lists { display: grid; grid-template-columns: repeat(2, minmax(var(--so-list-width), 1fr)); column-gap: var(--so-col-gap); }
+.so-list h3 { margin: 0; padding-bottom: 2px; font-family: var(--font-serif); font-optical-sizing: auto; font-style: italic; font-size: var(--so-fs-heading); font-weight: 500; line-height: 1.2; border-bottom: 1px solid var(--ctl); }
+.so-list ol, .so-readout-lines { margin: 0; padding: 0; list-style: none; }
+.so-line { display: grid; grid-template-columns: minmax(0, 1fr) auto clamp(48px, calc(100% - 320px), 110px) var(--so-pct-width); align-items: center; column-gap: var(--so-line-gap); height: var(--so-line); border-bottom: 1px solid var(--row-line); }
+.so-label { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; line-height: 1.2; white-space: nowrap; }   /* the tab link goes under the name only where a line is narrower than 220px (phones) */
+.so-name { flex: none; font-size: var(--so-fs-name); font-weight: 550; color: var(--text); }
+.so-name .info { margin-left: 4px; vertical-align: 1px; }
+.so-credit { display: inline-block; margin-left: 6px; padding: var(--credit-tag-pad); font-size: var(--fs-rank); font-weight: 700; letter-spacing: .05em; line-height: 1.15; color: var(--text3); border: 1px solid var(--ctl); border-radius: var(--radius-small); vertical-align: 1px; }   /* the table's credit tag, inline */
+.so-tablink { padding: 0; background: none; border: 0; font-size: var(--so-fs-tab-link); color: var(--text3); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; cursor: pointer; }
+.so-tablink:hover, .so-tablink:focus-visible { color: var(--text); text-decoration-color: var(--accent); }
+.so-val { font-size: var(--so-fs-value); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); text-align: right; white-space: nowrap; }
+.so-bar { position: relative; display: block; height: var(--so-bar-height); background: var(--so-track); border-radius: 1px; }
+.so-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 1px; }
+.so-bar i.r1 { background: var(--r1); } .so-bar i.r2 { background: var(--r2); } .so-bar i.r3 { background: var(--r3); } .so-bar i.r4 { background: var(--r4); } .so-bar i.r5 { background: var(--r5); }
+.so-bar u { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--so-tick); }
+/* The percentile chip, drawn like the stats table's chip in percentile mode (see site.css). */
+.so-pct { --chip: var(--r3); --chip-fill: var(--chip-fill-weak); justify-self: end; min-width: 26px; height: 16px; padding: 0 3px; line-height: 16px; text-align: center; border-radius: var(--chip-radius);
+  font-size: var(--fs-label); font-weight: var(--fw-chip); font-variant-numeric: tabular-nums; color: var(--text);
+  background: color-mix(in srgb, var(--chip) var(--chip-fill), transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip) var(--chip-edge), transparent); }
+.so-pct.r1 { --chip: var(--r1); --chip-fill: var(--chip-fill-strong); } .so-pct.r2 { --chip: var(--r2); --chip-fill: var(--chip-fill-medium); }
+.so-pct.r3 { --chip: var(--r3); --chip-fill: var(--chip-fill-weak); } .so-pct.r4 { --chip: var(--r4); --chip-fill: var(--chip-fill-medium); }
+.so-pct.r5 { --chip: var(--r5); --chip-fill: var(--chip-fill-strong); }
+.so-figure-value .so-pct { justify-self: auto; }
+.so-note { margin: 7px 0 0; font-family: var(--font-serif); font-style: italic; font-size: var(--so-fs-note); line-height: 1.3; color: var(--text2); }
+
+/* ---------- compact set: the script sets data-compact when lines of 26px would not fit the card's height ---------- */
+.so-view[data-compact] { padding-top: 5px; }
+.so-view[data-compact] .so-career h3 { font-size: 16px; }
+.so-view[data-compact] .so-list h3 { font-size: 15px; padding-bottom: 1px; }
+.so-view[data-compact] .so-note { margin-top: 3px; font-size: 12px; }
+
+/* ---------- split and single: Best above Worst ---------- */
+.tile[data-so-fit="split"] .so-view { grid-template-columns: minmax(var(--so-career-min), 1fr) minmax(var(--so-list-width), 1fr); }
+.tile[data-so-fit="single"] .so-view { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+.tile:is([data-so-fit="split"], [data-so-fit="single"]) .so-lists { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+.tile:is([data-so-fit="split"], [data-so-fit="single"]) .so-view[data-compact] .so-lists { row-gap: 4px; }
+
+/* ---------- phone: 640px and below ---------- */
+@media (max-width: 640px) {
+  .tile.so-on .tile-controls { row-gap: 8px; }
+  .so-phone { display: grid; place-items: center; flex: none; width: var(--phone-control-height); height: var(--phone-control-height); padding: 0; background: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text2); cursor: pointer; }
+  .so-phone .so-star { width: 17px; height: 17px; }
+  .so-phone[aria-pressed="true"] { background: var(--hover); color: var(--text); box-shadow: var(--accent-underline); }
+  .so-phone[aria-pressed="true"] .so-star { stroke-width: var(--so-star-stroke-on); }
+  .tile .tile-tabsel { flex: 1 1 calc(100% - var(--phone-control-height) - 12px); }   /* beside the star button, not under it */
+  .so-season-field select { height: var(--phone-control-height); font-size: var(--fs-phone-control); }
+  .tile.so-on .so-season-field { height: var(--phone-control-height); }
+  .tile.so-on .so-figures { display: none; }
+  .so-view, .tile.so-on .so-view { display: block; margin: 0 var(--gutter-phone); padding: 4px 4px 0; }
+  .so-season { margin-top: 16px; }
+  .so-readout-lines { margin: 0 0 18px; border-top: 1px solid var(--ctl); }
+  .so-readout-lines .so-label { align-items: center; }
+  .so-readout-lines .so-fig { font-size: 20px; }
+  .so-lists { grid-template-columns: 1fr; row-gap: 18px; }
+  .so-line { height: auto; min-height: 32px; grid-template-columns: minmax(0, 1fr) auto 56px var(--so-pct-width); }
+}
+.so-readout-lines .so-swatch { margin-right: -2px; }

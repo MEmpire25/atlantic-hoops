@@ -28,10 +28,12 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=0d2ed52d0c">
-<link rel="stylesheet" href="css/site.css?v=0d2ed52d0c">
-<link rel="stylesheet" href="css/player-tile.css?v=0d2ed52d0c">
-<script src="js/theme.js?v=0d2ed52d0c"></script>
+<link rel="stylesheet" href="css/tokens.css?v=b381fad69f">
+<link rel="stylesheet" href="css/site.css?v=b381fad69f">
+<link rel="stylesheet" href="css/player-tile.css?v=b381fad69f">
+<link rel="stylesheet" href="css/standouts.css?v=b381fad69f">
+<link rel="stylesheet" href="css/fingerprint.css?v=b381fad69f">
+<script src="js/theme.js?v=b381fad69f"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -191,19 +193,19 @@
       </div>
       <!-- Each tool button holds all of its icons; data-state (set by js/player-tile.js) says which one shows. -->
       <div class="tile-tools">
-        <button type="button" class="tile-tool" id="tile-copy" aria-label="Copy link" title="Copy link">
+        <button type="button" class="tile-tool" id="tile-copy" data-card-act="copy" aria-label="Copy link" title="Copy link">
           <svg class="icon-rest" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.6 9.4a3 3 0 0 0 4.2 0l2.2-2.2a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.4 6.6a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l.8-.8"/></svg>
           <svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
           <svg class="icon-fail" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
-        <button type="button" class="tile-tool" id="tile-shot" aria-label="Save image of this card" title="Save image of this card">
+        <button type="button" class="tile-tool" id="tile-shot" data-card-act="shot" aria-label="Save image of this card" title="Save image of this card">
           <svg class="icon-rest" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 5.5h2.2l1.3-2h5l1.3 2H14a.5.5 0 0 1 .5.5v6.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5z"/><circle cx="8" cy="9" r="2.4"/></svg>
           <svg class="icon-busy" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5" stroke-dasharray="22 13"/></svg>
           <svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
           <svg class="icon-fail" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
         <span class="tool-divider" aria-hidden="true"></span>
-        <button type="button" class="tile-close" id="tile-close" aria-label="Close player tile"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+        <button type="button" class="tile-close" id="tile-close" data-card-act="close" aria-label="Close player tile"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
       </div>
       <!-- The AH of the About page (letters and ball, without its own two rules): the header's double rule takes their place, and the cut opens it around the ball. -->
       <svg class="tile-mark" viewBox="44 126 424 298" role="img" aria-label="Atlantic Hoops" focusable="false">
@@ -221,11 +223,16 @@
       <div class="tile-toolbar">
         <div class="tab-scroll"><div class="tab-row" id="tile-tabs" role="tablist" aria-label="Stat categories"></div></div>
         <div class="tile-controls">
+          <!-- Phone only: the star tab's place (the tab row is a dropdown there); js/player-tile.js fills the star and sets its state. -->
+          <button type="button" class="so-phone" id="so-phone" data-tab="Standouts" aria-label="Standouts" title="Standouts" aria-pressed="false"></button>
           <label class="tile-tabsel"><span class="sr-only">Category</span><select id="tile-tab-select" aria-label="Stat category"></select></label>
           <div class="seg" role="group" aria-label="Season type">
             <button type="button" data-tile-type="rs">Regular Season</button>
             <button type="button" data-tile-type="po">Playoffs</button>
           </div>
+          <!-- The Standouts view's controls (js/standouts-view.js fills them; the stylesheet shows them only on that view). -->
+          <label class="so-season-field" id="so-season-field"><span>Season</span><select id="so-season-select" data-card-season></select><span class="live-tag so-live" id="so-season-live" hidden>in progress</span></label>
+          <div class="so-figures" id="so-figures"></div>
           <div class="tile-right">
             <div class="seg" role="group" aria-label="Show rank or percentile beside values">
               <button type="button" data-tile-mode="rank">Rank</button>
@@ -246,6 +253,7 @@
         </div>
       </div>
       <div class="tile-body quiet-box" id="tile-body">
+        <section class="so-view" id="so-view" aria-label="Standouts"></section>
         <div class="meta" id="tile-meta"><span id="tile-count" aria-live="polite"></span><span class="legend" id="tile-legend"></span></div>
         <div class="notice" id="tile-note" role="status" hidden></div>
         <div class="table-wrap" id="tile-table-wrap" tabindex="0" aria-label="Seasons table (scrolls sideways)"><table id="tile-grid" class="tile-grid"></table></div>
@@ -270,8 +278,8 @@
   </section>
 </div>
 
-<script type="module" src="js/analytics.js?v=0d2ed52d0c"></script>
-<script type="module" src="js/masthead.js?v=0d2ed52d0c"></script>
-<script type="module" src="js/main.js?v=0d2ed52d0c"></script>
+<script type="module" src="js/analytics.js?v=b381fad69f"></script>
+<script type="module" src="js/masthead.js?v=b381fad69f"></script>
+<script type="module" src="js/main.js?v=b381fad69f"></script>
 </body>
 </html>
