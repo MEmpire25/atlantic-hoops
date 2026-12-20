@@ -180,7 +180,7 @@
   .so-season-field select { height: var(--phone-control-height); font-size: var(--fs-phone-control); }
   .tile.so-on .so-season-field { height: var(--phone-control-height); }
   .tile.so-on .so-figures { display: none; }
-  .so-view, .tile.so-on .so-view { display: block; margin: 0 var(--gutter-phone); padding: 4px 4px 0; }
+  .tile.so-on .so-view { display: block; margin: 0 var(--gutter-phone); padding: 4px 4px 0; }
   .so-season { margin-top: 16px; }
   .so-readout-lines { margin: 0 0 18px; border-top: 1px solid var(--ctl); }
   .so-readout-lines .so-label { align-items: center; }

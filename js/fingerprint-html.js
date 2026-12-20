@@ -3,13 +3,13 @@
 // The back has two kinds of markup. The frame (head, control row, body, stamp bar) is written once when the card is first turned over, and
 // afterwards only filled in, so a control the visitor used is never replaced and keeps the keyboard focus. The print (the head row, one
 // row per tab and the note) is written again whenever the season, the season type or the card's size changes.
-import { escapeHtml } from './text.js?v=b381fad69f';
-import { formatValue } from './format.js?v=b381fad69f';
-import { sourceTag } from './columns.js?v=b381fad69f';
-import { percentileChipHtml } from './standouts-html.js?v=b381fad69f';
-import { tabLinkTitle } from './standouts-copy.js?v=b381fad69f';
-import { frontButtonHtml } from './fingerprint-button.js?v=b381fad69f';
-import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=b381fad69f';
+import { escapeHtml } from './text.js?v=98a90cf207';
+import { formatValue } from './format.js?v=98a90cf207';
+import { sourceTag } from './columns.js?v=98a90cf207';
+import { percentileChipHtml } from './standouts-html.js?v=98a90cf207';
+import { tabLinkTitle } from './standouts-copy.js?v=98a90cf207';
+import { frontButtonHtml } from './fingerprint-button.js?v=98a90cf207';
+import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=98a90cf207';
 
 const AXIS_PERCENTILES = [0, 10, 50, 90, 100];
 

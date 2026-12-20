@@ -7,7 +7,7 @@
 // and at most 2 from the same tab. When fewer than 5 pass the cut the list is topped up to 5 with the next stats in line, under the same
 // per-tab cap. Stats with the same whole percentile are told apart by the share of other players ranked ahead of the player, then by tab
 // order, then by column order. A stat is never in both lists: Best is picked first.
-import { IMPACT_LINES } from './standouts-copy.js?v=b381fad69f';
+import { IMPACT_LINES } from './standouts-copy.js?v=98a90cf207';
 
 const BEST_FROM_PERCENTILE = 90;
 const WORST_UP_TO_PERCENTILE = 10;
