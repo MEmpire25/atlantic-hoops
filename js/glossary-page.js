@@ -1,14 +1,14 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=98a90cf207';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=98a90cf207';
-import { escapeHtml, columnAnchorId, tabSectionId } from './text.js?v=98a90cf207';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=98a90cf207';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=98a90cf207';
-import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=98a90cf207';
-import { setUpSectionIndex } from './glossary-index.js?v=98a90cf207';
-import { setUpGlossarySearch } from './glossary-search.js?v=98a90cf207';
+import { loadManifest, loadGlossary } from './data.js?v=7112ca16e7';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=7112ca16e7';
+import { escapeHtml, columnAnchorId, tabSectionId } from './text.js?v=7112ca16e7';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=7112ca16e7';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=7112ca16e7';
+import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=7112ca16e7';
+import { setUpSectionIndex } from './glossary-index.js?v=7112ca16e7';
+import { setUpGlossarySearch } from './glossary-search.js?v=7112ca16e7';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.

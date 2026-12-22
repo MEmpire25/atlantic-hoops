@@ -174,14 +174,12 @@ html[data-theme="light"] {
   --table-fade-width: 24px;            /* fade at the right edge of the stats table while columns are hidden to the right */
   --table-fade-color: var(--bg);       /* the colour that fade ends in: the surface behind the table (the player card sets its own) */
   /* stamp bar under the stats table */
-  --fs-stamp: 10px;                    /* its right-hand text */
-  --fs-stamp-phone: 9px;
-  --fs-stamp-name: 13px;               /* its signature, Atlantic Hoops */
-  --fs-stamp-name-phone: 12px;
+  --fs-stamp: 10px;                    /* its words (also on a phone) */
+  --fs-stamp-name: 12px;               /* its signature, AtlanticHoops.app */
   --stamp-name-weight: 600;
   --stamp-name-italic-weight: 500;
-  --stamp-pad: 6px 8px 7px;
-  --stamp-gap: 2px 16px;               /* between its lines and between its two sides */
+  --stamp-pad: 3px 0 1px 12px;         /* the rule runs 9px below its top; the left pad is the stub of rule before the ball */
+  --stamp-pad-phone: 3px 0 1px 8px;
   --fs-owner-line-end: 11px;           /* the owner's line at the bottom of a phone page */
   --owner-line-end-pad: 14px var(--gutter-phone) 22px;
   --credit-tag-pad: 0 3px;             /* the source tag under a header and in the column picker (CtG, BBall Index, ...) */
@@ -415,7 +413,7 @@ html[data-theme="light"] {
   --shot-head-pad-bottom: 22px;       /* and below it, so the mark's letters stay clear of the deck's level */
   --shot-pad-bottom-chart: 8px;       /* with the chart: between its key and the stamp bar */
   --shot-pad-bottom-table: 0px;       /* without it: the table's closing rule sits directly on the stamp bar */
-  --tile-stamp-room: 34px;   /* the room the stamp bar takes at the bottom of the card; taken off the table heights below, so the body fits as it did without the bar */
+  --tile-stamp-room: 27px;  /* the room the stamp bar takes at the bottom of the card; taken off the table heights below, so the body fits as it did without the bar */
   --tile-table-height: clamp(200px, calc(60vh - var(--tile-stamp-room)), 640px);   /* the season table's own scroll area without the chart (with the chart on a computer, player-tile.js sets it) */
   --tile-table-height-tall: clamp(200px, calc(64vh - var(--tile-stamp-room)), 860px);   /* the cap without a chart in a window 900px tall or more */
   --tile-picker-width: min(660px, calc(100vw - 60px));   /* the tile's 3-column picker; in window units because its parent is only as wide as the Columns button */
@@ -448,8 +446,8 @@ html[data-theme="light"] {
   --tile-chip-gap-phone: 1px;
   --tile-chip-pad-phone: 1px;
   /* Stamp bar at the bottom of the card: its text lines up with the header's. */
-  --tile-stamp-pad: 7px var(--tile-head-pad-x) 8px;
-  --tile-stamp-pad-phone: 7px var(--tile-head-pad-x-phone) 10px;
+  --tile-stamp-pad: 3px var(--tile-head-pad-x) 9px calc(var(--tile-head-pad-x) - 5px);   /* the left pad is 5px short: the ball's own pad makes up the rest, so the ball lines up with the content */
+  --tile-stamp-pad-phone: 3px var(--tile-head-pad-x-phone) 10px calc(var(--tile-head-pad-x-phone) - 5px);
   /* The card's chart (css/player-tile.css, js/box-chart.js). Its colours are --chart-* above. */
   --fs-chart-title: 20px;             /* "<Column>, season by season" in the serif */
   --fs-chart-sub: 14px;               /* the sentence under it, serif italic */

@@ -568,11 +568,26 @@ td[data-tip] { cursor: help; }
 
 /* ---------- stamp bar (inside the table frame, under the table box) ---------- */
 /* It says what the table shows (main.js fills .stamp-state). Its width is set to zero and stretched back to the frame's, so its text never makes
-   the frame, and with it the table's columns, wider. */
-.stamp { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--stamp-gap); width: 0; min-width: 100%; padding: var(--stamp-pad); background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-stamp); color: var(--text3); }
-.stamp-name { font-family: var(--font-serif); font-size: var(--fs-stamp-name); font-weight: var(--stamp-name-weight); color: var(--text2); }
+   the frame, and with it the table's columns, wider.
+   The bar is one line threaded on a rule: ::before draws the rule across the full width, 9px from the top, and the cut (ball and name, on the card
+   also the address) and the state are inline boxes painted in the surface colour, so they hide the rule where the words are. The rule shows as a
+   short stub before the ball and runs on after the last word. A state too long for the line wraps under the rule at the same indent
+   (box-decoration-break: clone gives every line its own padding and fill). */
+.stamp { position: relative; display: block; width: 0; min-width: 100%; font-size: var(--fs-stamp); line-height: 14px; color: var(--text3); }
+.stamp::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: var(--stamp-rule-h); background: var(--stamp-rule-c); }
+.stamp :is(.stamp-cut, .stamp-sep, .stamp-state) { position: relative; background: var(--stamp-surface); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.stamp-cut { padding-left: 5px; }
+.stamp-state { padding-right: 7px; }
+.stamp-sep { white-space: pre; }   /* the first dot is real text between the address and the words, so a copy of the whole stamp reads "AtlanticHoops.app · Impact · ..." */
+.stamp-ball { width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; color: var(--text2); }
+.stamp-name { font-family: var(--font-serif); font-size: var(--fs-stamp-name); font-weight: var(--stamp-name-weight); letter-spacing: -.005em; color: var(--text2); white-space: nowrap; }
 .stamp-name i { font-weight: var(--stamp-name-italic-weight); color: var(--accent); }   /* --accent, not --brand: the brand orange is under 4.5:1 on the light panel at this size */
-.stamp-state { text-align: right; }
+.stamp-part, .stamp-path > span { white-space: nowrap; }   /* a line breaks only at a dot, or before an "&" in the address */
+
+/* The stats table: the box's closing rule gives way to the stamp's, 9px lower. Its border is kept (same box size) but painted in the page colour,
+   so rows sliding under the pinned Average row never show a line. The stamp is opaque and above the table's sticky cells. */
+.table-frame > .stamp { z-index: 7; padding: var(--stamp-pad); background: var(--bg); --stamp-surface: var(--bg); --stamp-rule-h: var(--rule-thickness); --stamp-rule-c: var(--rule); }
+#table-wrap { border-bottom-color: var(--bg); }
 
 /* The owner's line at the bottom of the page: shown on phones only, where the masthead drops it. */
 .page-end { display: none; }
@@ -703,9 +718,12 @@ td[data-tip] { cursor: help; }
   .pk-item input { --check-size: var(--check-size-phone); }
   .table-wrap, .panel-msg, .skeleton { margin: 0 var(--gutter-phone); }
   .table-frame { margin: 0 var(--gutter-phone); }
-  .stamp { font-size: var(--fs-stamp-phone); }
-  .stamp-name { font-size: var(--fs-stamp-name-phone); }
-  .stamp-state { flex-basis: 100%; text-align: left; }   /* the signature takes the first line, the state the second */
+  /* The ball and the name (on the card, with the address) stay on the rule; the words drop to their own line under it, with no fill and no leading dot. */
+  .table-frame > .stamp { padding: var(--stamp-pad-phone); }
+  .stamp-cut { padding-right: 7px; }
+  .stamp-state { display: block; margin-top: 2px; padding: 0; background: none; }
+  .stamp-sep { display: none; }   /* the words start their own line; a copy of the stamp puts a line break there */
+  .table-frame > .stamp .stamp-state { margin-left: -8px; }   /* the words start at the frame's edge, like the table */
   .player { white-space: normal; text-overflow: clip; }
   /* Header: the "i" button sits below the name at the bottom of the cell, right-aligned (centred in a text column). */
   :is(#table-wrap, #tile-table-wrap) .th-in { padding-bottom: var(--info-size); }

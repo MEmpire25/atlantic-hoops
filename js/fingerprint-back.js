@@ -9,15 +9,16 @@
 // has none of it.
 //
 // `host`: manifest, isPhone() and current(), which returns what the back shows now:
-//   { name, kickerHtml, type, season, block, noSeasonsHtml, stamp: { id, state } }
+//   { name, kickerHtml, type, season, block, noSeasonsHtml, stamp: { path, state } }
 // `block` is undefined for a season type the player has no season in; `noSeasonsHtml` is then what the back says.
-import { buildRankedPool, buildStatPool, pickStandouts } from './standouts-lists.js?v=98a90cf207';
-import { markRows, countMarks } from './fingerprint-marks.js?v=98a90cf207';
-import { backFrameHtml, printHtml, flagHtml } from './fingerprint-html.js?v=98a90cf207';
-import { fitPrint } from './fingerprint-fit.js?v=98a90cf207';
-import { drawStrips, nearestMark, markX, ringMark } from './fingerprint-strips.js?v=98a90cf207';
-import { stripLabel } from './fingerprint-copy.js?v=98a90cf207';
-import { NO_PICTURE_TITLE } from './standouts-copy.js?v=98a90cf207';
+import { buildRankedPool, buildStatPool, pickStandouts } from './standouts-lists.js?v=7112ca16e7';
+import { markRows, countMarks } from './fingerprint-marks.js?v=7112ca16e7';
+import { backFrameHtml, printHtml, flagHtml } from './fingerprint-html.js?v=7112ca16e7';
+import { fitPrint } from './fingerprint-fit.js?v=7112ca16e7';
+import { drawStrips, nearestMark, markX, ringMark } from './fingerprint-strips.js?v=7112ca16e7';
+import { stripLabel } from './fingerprint-copy.js?v=7112ca16e7';
+import { NO_PICTURE_TITLE } from './standouts-copy.js?v=7112ca16e7';
+import { fillStampPath, fillStampState } from './stamp.js?v=7112ca16e7';
 
 const RESIZE_DELAY_MS = 160;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +62,7 @@ export function setUpFingerprintBack(host) {
       frontButton: root.querySelector('.fpb-front'),
       body: root.querySelector('.fpb-body'),
       printHost: root.querySelector('.fp-host'),
-      stampId: root.querySelector('.fpb-stamp-id'),
+      stampPath: root.querySelector('.fpb-stamp-id'),
       stampState: root.querySelector('.fpb-stamp-state'),
       toolStatus: root.querySelector('.fpb-tool-status'),
     };
@@ -89,8 +90,8 @@ export function setUpFingerprintBack(host) {
     back.seasonField.hidden = !block;
     back.seasonSelect.innerHTML = (block?.seasons ?? []).map((label) => `<option value="${label}"${label === season ? ' selected' : ''}>${label}</option>`).join('');
     back.seasonLive.hidden = season !== host.manifest.in_progress[type];
-    back.stampId.textContent = stamp.id;
-    back.stampState.textContent = stamp.state;
+    fillStampPath(back.stampPath, stamp.path);
+    fillStampState(back.stampState, stamp.state);
     placeFrontButton();
   }
 

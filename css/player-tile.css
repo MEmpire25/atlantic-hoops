@@ -108,8 +108,8 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
 .panel-msg .btn { margin-top: var(--state-button-gap); }
 
 /* ---------- stamp bar: the last part of the card, outside the scrolling body ---------- */
-/* The stats page's stamp bar (site.css) on the card's darker --bg, with a control-coloured rule above it. */
-.tile-stamp { flex: none; padding: var(--tile-stamp-pad); background: var(--bg); border-top: 1px solid var(--ctl); border-bottom: 0; }
+/* The stats page's stamp bar (site.css) on the card's own surface, its rule the card's 1px control-coloured foot line. */
+.tile-stamp { flex: none; padding: var(--tile-stamp-pad); background: var(--panel); --stamp-surface: var(--panel); --stamp-rule-h: 1px; --stamp-rule-c: var(--ctl); }
 
 /* ---------- the Columns picker: a --hover surface, one step above the card ---------- */
 #tile-picker { background: var(--hover); }
@@ -219,6 +219,7 @@ body.percentile-mode .tile-grid { --rank-slot-1: calc(.62em + 2 * var(--chip-pad
   .tile-grid { --table-pad-left: var(--tile-cell-pad-left-phone); --table-pad-right: var(--tile-cell-pad-right-phone); --rank-gap: var(--tile-rank-gap-phone); --chip-gap: var(--tile-chip-gap-phone); --chip-pad: var(--tile-chip-pad-phone); }
   .c-hide { position: static; margin-top: 8px; }
   .tile-stamp { padding: var(--tile-stamp-pad-phone); }
+  .tile-stamp .stamp-state { margin-left: 5px; }   /* the words start at the card's content edge */
   /* The Columns picker is a bottom sheet (rows as in site.css) over a dimmed card. The dimming is the sheet's own very wide shadow. */
   #tile-picker { box-shadow: var(--shadow), 0 0 0 100vmax var(--scrim); }
 }
@@ -326,5 +327,6 @@ body.card-image .tile-body { overflow: visible; padding-bottom: var(--shot-pad-b
 body.card-image .tile-body.has-chart { padding-bottom: var(--shot-pad-bottom-chart); }
 /* The seasons table shows all of its rows. Columns that do not fit are cut at the card's edge, under the fade, as on the card. */
 body.card-image #tile-table-wrap { max-height: none; min-height: 0; overflow: clip; scrollbar-gutter: auto; }
-/* Without the chart the table's own closing rule is the line above the stamp bar, so the bar gives up its own. */
-body.card-image .tile:has(.tile-body:not(.has-chart)) .tile-stamp { border-top: 0; }
+/* Without the chart the seasons table's closing rule moves down and becomes the stamp's rule (2px, as on the stats page). */
+body.card-image .tile:has(.tile-body:not(.has-chart)) #tile-table-wrap { border-bottom-color: transparent; }
+body.card-image .tile:has(.tile-body:not(.has-chart)) .tile-stamp { --stamp-rule-h: var(--rule-thickness); --stamp-rule-c: var(--rule); }

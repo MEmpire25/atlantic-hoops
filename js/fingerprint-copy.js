@@ -1,6 +1,6 @@
 // The words of the Fingerprint (the back of the player card) that are not column names. Column names come from the manifest, so they are never
 // written here. The camera's title is shared with the Standouts view (standouts-copy.js).
-import { NOTE } from './standouts-copy.js?v=98a90cf207';
+import { NOTE } from './standouts-copy.js?v=7112ca16e7';
 
 export const VIEW_NAME = 'Fingerprint';
 export const TURN_BUTTON_TITLE = 'Turn the card over: every stat this season';

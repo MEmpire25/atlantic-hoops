@@ -3,15 +3,21 @@
 // The back has two kinds of markup. The frame (head, control row, body, stamp bar) is written once when the card is first turned over, and
 // afterwards only filled in, so a control the visitor used is never replaced and keeps the keyboard focus. The print (the head row, one
 // row per tab and the note) is written again whenever the season, the season type or the card's size changes.
-import { escapeHtml } from './text.js?v=98a90cf207';
-import { formatValue } from './format.js?v=98a90cf207';
-import { sourceTag } from './columns.js?v=98a90cf207';
-import { percentileChipHtml } from './standouts-html.js?v=98a90cf207';
-import { tabLinkTitle } from './standouts-copy.js?v=98a90cf207';
-import { frontButtonHtml } from './fingerprint-button.js?v=98a90cf207';
-import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=98a90cf207';
+import { escapeHtml } from './text.js?v=7112ca16e7';
+import { formatValue } from './format.js?v=7112ca16e7';
+import { sourceTag } from './columns.js?v=7112ca16e7';
+import { percentileChipHtml } from './standouts-html.js?v=7112ca16e7';
+import { tabLinkTitle } from './standouts-copy.js?v=7112ca16e7';
+import { frontButtonHtml } from './fingerprint-button.js?v=7112ca16e7';
+import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=7112ca16e7';
 
 const AXIS_PERCENTILES = [0, 10, 50, 90, 100];
+
+// The ball of the AH mark, small, in the stamp bar. Its clip path has an id of its own: the table's stamp and the card's two faces share one document.
+const STAMP_BALL_HTML = '<svg class="stamp-ball" viewBox="212 337.75 88 88" aria-hidden="true" focusable="false">' +
+  '<clipPath id="stamp-ball-clip-back"><circle cx="256" cy="381.748" r="37.888"/></clipPath><circle cx="256" cy="381.748" r="37.888"/>' +
+  '<g clip-path="url(#stamp-ball-clip-back)"><path d="M218.112 381.748H293.888M256 343.86V419.636"/>' +
+  '<path d="M226.589 348.497 A44.329 44.329 0 0 1 226.589 415"/><path d="M285.411 415 A44.329 44.329 0 0 1 285.411 348.497"/></g></svg>';
 
 // The frame of the back. `toolsHtml` and `markHtml` are the front's own tools and AH, copied by fingerprint-back.js.
 export function backFrameHtml(toolsHtml, markHtml) {
@@ -21,7 +27,7 @@ export function backFrameHtml(toolsHtml, markHtml) {
       '<label class="so-season-field"><span>Season</span><select data-card-season></select><span class="live-tag so-live" hidden>in progress</span></label>' +
       `${frontButtonHtml()}</div>` +
     '<div class="fpb-body"><div class="fp-host"></div></div>' +
-    '<div class="stamp tile-stamp"><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app/?player=<span class="fpb-stamp-id"></span></span><span class="stamp-state fpb-stamp-state"></span></div>' +
+    `<div class="stamp tile-stamp"><span class="stamp-cut">${STAMP_BALL_HTML}<span class="stamp-name">Atlantic<i>Hoops</i>.app</span><span class="stamp-path fpb-stamp-id"></span></span><span class="stamp-sep"> · </span><span class="stamp-state fpb-stamp-state"></span></div>` +
     '<span class="sr-only fpb-tool-status" role="status"></span>';
 }
 

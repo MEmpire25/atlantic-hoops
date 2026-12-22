@@ -23,29 +23,29 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=98a90cf207';
-import { findTab } from './columns.js?v=98a90cf207';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=98a90cf207';
-import { pickerHtml, pickerLabel } from './picker.js?v=98a90cf207';
-import { naturalSortDirection, sortRows } from './sorting.js?v=98a90cf207';
-import { playerCellRanking } from './ranks.js?v=98a90cf207';
-import { escapeHtml } from './text.js?v=98a90cf207';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=98a90cf207';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=98a90cf207';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=98a90cf207';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=98a90cf207';
-import { saveCardImage } from './card-shot.js?v=98a90cf207';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=98a90cf207';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=98a90cf207';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=98a90cf207';
-import { setUpTooltip } from './tooltip.js?v=98a90cf207';
-import { playerStampText, standoutsStampText } from './stamp.js?v=98a90cf207';
-import { setUpStandoutsView } from './standouts-view.js?v=98a90cf207';
-import { defaultSeason } from './standouts-season.js?v=98a90cf207';
-import { STAR_SVG } from './standouts-html.js?v=98a90cf207';
-import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=98a90cf207';
-import { setUpFingerprintBack } from './fingerprint-back.js?v=98a90cf207';
-import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=98a90cf207';
+import { loadPlayer, loadBoxes } from './data.js?v=7112ca16e7';
+import { findTab } from './columns.js?v=7112ca16e7';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=7112ca16e7';
+import { pickerHtml, pickerLabel } from './picker.js?v=7112ca16e7';
+import { naturalSortDirection, sortRows } from './sorting.js?v=7112ca16e7';
+import { playerCellRanking } from './ranks.js?v=7112ca16e7';
+import { escapeHtml } from './text.js?v=7112ca16e7';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=7112ca16e7';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=7112ca16e7';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=7112ca16e7';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=7112ca16e7';
+import { saveCardImage } from './card-shot.js?v=7112ca16e7';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=7112ca16e7';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=7112ca16e7';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=7112ca16e7';
+import { setUpTooltip } from './tooltip.js?v=7112ca16e7';
+import { playerStampText, standoutsStampText, fillStampPath, fillStampState } from './stamp.js?v=7112ca16e7';
+import { setUpStandoutsView } from './standouts-view.js?v=7112ca16e7';
+import { defaultSeason } from './standouts-season.js?v=7112ca16e7';
+import { STAR_SVG } from './standouts-html.js?v=7112ca16e7';
+import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=7112ca16e7';
+import { setUpFingerprintBack } from './fingerprint-back.js?v=7112ca16e7';
+import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=7112ca16e7';
 
 const PLAYER_PARAM = 'player';
 const STANDOUTS_PARAM = 'standouts';     // ?standouts=<season> opens the card on the Standouts view
@@ -327,16 +327,17 @@ export function setUpPlayerTile(host) {
     return params;
   }
 
-  // The stamp bar at the bottom of the card, so a screenshot of it carries its own context and link: the part of the address after
-  // ?player= and the words on its right. Each face has its own stamp bar; `onBack` says which one this is for.
+  // The stamp bar at the bottom of the card, so a screenshot of it carries its own context and link: the address as segments (the player, then
+  // the view's own parameters) and the words after it as parts. Each face has its own stamp bar; `onBack` says which one this is for.
   function stampOfView(onBack) {
     const dataDate = host.manifest.data_date ?? host.manifest.exported_at;   // see main.js: an older cached manifest has no data date
     const playerName = $('tile-name').textContent;
     const typeName = SEASON_TYPE_NAME[type];
-    const id = openId + (onStandouts ? [...standoutsParams(onBack)].map(([name, value]) => `&${name}=${value}`).join('') : '');
-    if (!onStandouts) return { id, state: playerStampText({ playerName, tabName: tab, typeName, percentile: host.rankMode() === 'percentile', dataDate }) };
+    const viewParams = onStandouts ? [...standoutsParams(onBack)].map(([name, value]) => `&${name}=${value}`) : [];
+    const path = [`/?player=${openId}`, ...viewParams];
+    if (!onStandouts) return { path, state: playerStampText({ playerName, tabName: tab, typeName, percentile: host.rankMode() === 'percentile', dataDate }) };
     const viewName = onBack ? FINGERPRINT_VIEW_NAME : VIEW_NAME;
-    return { id, state: standoutsStampText({ playerName, viewName, seasonLabel: chosenSeason, typeName, dataDate }) };
+    return { path, state: standoutsStampText({ playerName, viewName, seasonLabel: chosenSeason, typeName, dataDate }) };
   }
 
   // It shows only for a player that has loaded.
@@ -344,8 +345,8 @@ export function setUpPlayerTile(host) {
     $('tile-stamp').hidden = status !== 'ready';
     if (status !== 'ready') return;
     const stamp = stampOfView(false);
-    $('tile-stamp-id').textContent = stamp.id;
-    $('tile-stamp-state').textContent = stamp.state;
+    fillStampPath($('tile-stamp-id'), stamp.path);
+    fillStampState($('tile-stamp-state'), stamp.state);
   }
 
   // What the back shows now (fingerprint-back.js asks whenever it draws).

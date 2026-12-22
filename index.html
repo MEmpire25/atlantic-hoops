@@ -28,12 +28,12 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=98a90cf207">
-<link rel="stylesheet" href="css/site.css?v=98a90cf207">
-<link rel="stylesheet" href="css/player-tile.css?v=98a90cf207">
-<link rel="stylesheet" href="css/standouts.css?v=98a90cf207">
-<link rel="stylesheet" href="css/fingerprint.css?v=98a90cf207">
-<script src="js/theme.js?v=98a90cf207"></script>
+<link rel="stylesheet" href="css/tokens.css?v=7112ca16e7">
+<link rel="stylesheet" href="css/site.css?v=7112ca16e7">
+<link rel="stylesheet" href="css/player-tile.css?v=7112ca16e7">
+<link rel="stylesheet" href="css/standouts.css?v=7112ca16e7">
+<link rel="stylesheet" href="css/fingerprint.css?v=7112ca16e7">
+<script src="js/theme.js?v=7112ca16e7"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -162,7 +162,7 @@
   <div class="table-frame">
     <div id="table-wrap" class="table-wrap" tabindex="0" aria-label="Player stats table (scrolls sideways)"><table id="grid"></table></div>
     <div id="state-panel" hidden></div>
-    <div class="stamp"><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app</span><span class="stamp-state" id="stamp-state"></span></div>
+    <div class="stamp"><span class="stamp-cut"><svg class="stamp-ball" viewBox="212 337.75 88 88" aria-hidden="true" focusable="false"><clipPath id="stamp-ball-clip-table"><circle cx="256" cy="381.748" r="37.888"/></clipPath><circle cx="256" cy="381.748" r="37.888"/><g clip-path="url(#stamp-ball-clip-table)"><path d="M218.112 381.748H293.888M256 343.86V419.636"/><path d="M226.589 348.497 A44.329 44.329 0 0 1 226.589 415"/><path d="M285.411 415 A44.329 44.329 0 0 1 285.411 348.497"/></g></svg><span class="stamp-name">Atlantic<i>Hoops</i>.app</span></span><span class="stamp-sep"> · </span><span class="stamp-state" id="stamp-state"></span></div>
   </div>
   <!-- The margin note: computers only, and only while the window leaves room right of the block (main.js decides; it follows the sort). -->
   <aside id="margin-note" class="margin-note" aria-label="About the sorted column" hidden>
@@ -262,7 +262,7 @@
       </div>
     </div>
     <!-- The last part of the card, outside the scrolling body, so it is always in view. Shown only while a player is on screen. -->
-    <div class="stamp tile-stamp" id="tile-stamp" hidden><span><span class="stamp-name">Atlantic <i>Hoops</i></span> atlantichoops.app/?player=<span id="tile-stamp-id"></span></span><span class="stamp-state" id="tile-stamp-state"></span></div>
+    <div class="stamp tile-stamp" id="tile-stamp" hidden><span class="stamp-cut"><svg class="stamp-ball" viewBox="212 337.75 88 88" aria-hidden="true" focusable="false"><clipPath id="stamp-ball-clip-front"><circle cx="256" cy="381.748" r="37.888"/></clipPath><circle cx="256" cy="381.748" r="37.888"/><g clip-path="url(#stamp-ball-clip-front)"><path d="M218.112 381.748H293.888M256 343.86V419.636"/><path d="M226.589 348.497 A44.329 44.329 0 0 1 226.589 415"/><path d="M285.411 415 A44.329 44.329 0 0 1 285.411 348.497"/></g></svg><span class="stamp-name">Atlantic<i>Hoops</i>.app</span><span class="stamp-path" id="tile-stamp-id"></span></span><span class="stamp-sep"> · </span><span class="stamp-state" id="tile-stamp-state"></span></div>
   </section>
   <div id="tile-tip" role="region" aria-label="Column help" hidden></div>
 </div>
@@ -278,8 +278,8 @@
   </section>
 </div>
 
-<script type="module" src="js/analytics.js?v=98a90cf207"></script>
-<script type="module" src="js/masthead.js?v=98a90cf207"></script>
-<script type="module" src="js/main.js?v=98a90cf207"></script>
+<script type="module" src="js/analytics.js?v=7112ca16e7"></script>
+<script type="module" src="js/masthead.js?v=7112ca16e7"></script>
+<script type="module" src="js/main.js?v=7112ca16e7"></script>
 </body>
 </html>
