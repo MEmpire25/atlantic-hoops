@@ -7,6 +7,7 @@ function formatMagnitude(magnitude, format) {
     case 'int': return Math.round(magnitude).toLocaleString('en-US');
     case '1dp': return magnitude.toFixed(1);
     case '2dp': return magnitude.toFixed(2);
+    case '3dp': return magnitude.toFixed(3);   // the adjusted PPP columns sit close together, so three decimals are needed to separate players
     case 'pct1': return `${magnitude.toFixed(1)}%`;
     case 'pct2': return `${magnitude.toFixed(2)}%`;   // small shares (per drive) that need two decimals to separate players
     default: return String(magnitude);

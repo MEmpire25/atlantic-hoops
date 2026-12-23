@@ -3,13 +3,14 @@
 // The back has two kinds of markup. The frame (head, control row, body, stamp bar) is written once when the card is first turned over, and
 // afterwards only filled in, so a control the visitor used is never replaced and keeps the keyboard focus. The print (the head row, one
 // row per tab and the note) is written again whenever the season, the season type or the card's size changes.
-import { escapeHtml } from './text.js?v=7112ca16e7';
-import { formatValue } from './format.js?v=7112ca16e7';
-import { sourceTag } from './columns.js?v=7112ca16e7';
-import { percentileChipHtml } from './standouts-html.js?v=7112ca16e7';
-import { tabLinkTitle } from './standouts-copy.js?v=7112ca16e7';
-import { frontButtonHtml } from './fingerprint-button.js?v=7112ca16e7';
-import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=7112ca16e7';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { formatValue } from './format.js?v=f8d61f84e1';
+import { sourceTag } from './columns.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { percentileChipHtml } from './standouts-html.js?v=f8d61f84e1';
+import { tabLinkTitle } from './standouts-copy.js?v=f8d61f84e1';
+import { frontButtonHtml } from './fingerprint-button.js?v=f8d61f84e1';
+import { DECK, TAB_COLUMN_HEADING, WORST_HEADING, BEST_HEADING, PERCENTILE_LABEL, noteText, tabLabelTitle } from './fingerprint-copy.js?v=f8d61f84e1';
 
 const AXIS_PERCENTILES = [0, 10, 50, 90, 100];
 
@@ -39,8 +40,8 @@ const creditHtml = (column) => (column.source ? `<span class="so-credit" title="
 function namedStatHtml(mark) {
   const { column, tab } = mark.stat;
   const credit = creditHtml(column);
-  return `<button type="button" class="fp-lab" data-so-tab="${escapeHtml(tab)}" data-so-key="${escapeHtml(column.key)}" data-fp-key="${escapeHtml(column.key)}" title="${escapeHtml(tabLinkTitle(tab, column.name))}">` +
-    `<span class="fp-lab-name">${escapeHtml(column.name)}</span>${credit}<span class="fp-lab-val">${escapeHtml(formatValue(mark.value, column))}</span>${percentileChipHtml(mark.ranking)}</button>`;
+  return `<button type="button" class="fp-lab" data-so-tab="${escapeHtml(tab)}" data-so-key="${escapeHtml(column.key)}" data-fp-key="${escapeHtml(column.key)}" title="${escapeHtml(tabLinkTitle(tab, columnLabel(column)))}">` +
+    `<span class="fp-lab-name">${escapeHtml(columnLabel(column))}</span>${credit}<span class="fp-lab-val">${escapeHtml(formatValue(mark.value, column))}</span>${percentileChipHtml(mark.ranking)}</button>`;
 }
 
 function tabRowHtml(tabRow, index) {
@@ -63,5 +64,5 @@ export function printHtml(rows, markCount) {
 // The flag over a strip that names the mark under the pointer: stat name (and credit tag), tab, value, percentile.
 export function flagHtml(mark) {
   const { column, tab } = mark.stat;
-  return `<b>${escapeHtml(column.name)}</b>${creditHtml(column)}<span class="fp-flag-tab">${escapeHtml(tab)}</span><span class="fp-flag-val">${escapeHtml(formatValue(mark.value, column))}</span>${percentileChipHtml(mark.ranking)}`;
+  return `<b>${escapeHtml(columnLabel(column))}</b>${creditHtml(column)}<span class="fp-flag-tab">${escapeHtml(tab)}</span><span class="fp-flag-val">${escapeHtml(formatValue(mark.value, column))}</span>${percentileChipHtml(mark.ranking)}`;
 }

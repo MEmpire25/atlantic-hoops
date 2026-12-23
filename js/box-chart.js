@@ -21,9 +21,10 @@
 //
 // Layers, bottom to top: gridlines, the league boxes (one group per season, which also carries the hover text), the player's
 // line, the player's markers and labels. The top layer takes no pointer events, so the hover text works over a marker too.
-import { formatValue } from './format.js?v=7112ca16e7';
-import { escapeHtml } from './text.js?v=7112ca16e7';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=7112ca16e7';
+import { formatValue } from './format.js?v=f8d61f84e1';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=f8d61f84e1';
 
 const MINUS = '−';
 const FALLBACK_WIDTH = 600;
@@ -340,7 +341,7 @@ function standingChart(entries, domain, column, width, height, bracketLabel) {
   if (bracketLabel) seasons += standingBracketHtml(countedRuns(entries), slot, bracketLabel.full);
 
   const html = `<div class="cv"><svg class="chart cv-axis" width="${AXIS_WIDTH}" height="${drawingHeight}" aria-hidden="true">${axisLabels}</svg>` +
-    `<div class="cv-scroll" tabindex="0" aria-label="Box plots by season (scrolls sideways)"><svg class="chart" width="${px(slot * count + RIGHT_PADDING)}" height="${drawingHeight}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${seasons}</svg></div></div>` +
+    `<div class="cv-scroll" tabindex="0" aria-label="Box plots by season (scrolls sideways)"><svg class="chart" width="${px(slot * count + RIGHT_PADDING)}" height="${drawingHeight}" role="img" aria-label="Box plot of ${escapeHtml(columnLabel(column))} for each season">${seasons}</svg></div></div>` +
     '<p class="c-hint" hidden></p>';
   return { html, slot };
 }
@@ -453,7 +454,7 @@ function rowChart(entries, domain, column, mode, width, bracketLabels) {
   });
   rows += playerLineHtml(points) + `<g class="marks">${markers}</g>`;
   if (bracketLabels) rows += rowBracketHtml(countedRuns(newestFirst), bracketLabels, plotRight + ROW_BRACKET_PLOT_GAP + ROW_BRACKET_TICK);
-  return `<div class="ch-scroll">${axis}<svg class="chart" width="${width}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(column.name)} for each season">${rows}</svg></div>`;
+  return `<div class="ch-scroll">${axis}<svg class="chart" width="${width}" height="${height}" role="img" aria-label="Box plot of ${escapeHtml(columnLabel(column))} for each season">${rows}</svg></div>`;
 }
 
 // ---------- drawing ----------
@@ -503,7 +504,7 @@ export function chartSubtitle({ playerName, column, glossaryEntry, mode, phone }
 // The chart section's frame: the title, the sentence under it, and the places of the drawing and of the key. `endOfHeadHtml` is what
 // stands at the end of the title's row: the card's Hide chart button (the picture of the card has none).
 export function chartSectionHtml(column, subtitle, endOfHeadHtml) {
-  return `<div class="c-head"><h3>${escapeHtml(column.name)}, season by season</h3><p class="c-sub">${subtitle}</p>${endOfHeadHtml}</div>` +
+  return `<div class="c-head"><h3>${escapeHtml(columnLabel(column))}, season by season</h3><p class="c-sub">${subtitle}</p>${endOfHeadHtml}</div>` +
     '<div class="c-plot" id="tile-plot"></div><div class="c-key" id="tile-key"></div>';
 }
 

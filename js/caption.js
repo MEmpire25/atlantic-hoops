@@ -1,8 +1,8 @@
 // The caption above the table: a heading (tab, season, season type) and a one-line deck that says what the table shows.
 // Pure text-building; main.js keeps the state and decides which phase the page is in. The deck states only what the table
 // shows (counts, filters, season, sort column), never how a number is made.
-import { activeFilterNames, ageRangeText } from './filters.js?v=7112ca16e7';
-import { escapeHtml } from './text.js?v=7112ca16e7';
+import { activeFilterNames, ageRangeText } from './filters.js?v=f8d61f84e1';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 

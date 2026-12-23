@@ -13,25 +13,26 @@
 //   rankDigits:       Map key -> digits of the widest number the column shows (see cardRankDigits),
 //   inProgressSeason: label of the season still being played, or null,
 //   windowSeasons:    Set of the season labels of a Best X window to mark, or null (the card was not opened from a Best X row),
-//   bannerTitles:     Map key -> banner title; empty, the card has no banners (groupStartKeys still asks),
+//   bannerTitles:     Map key -> banner title (the card shows the ball-screen role banners; an empty map draws none),
 //   glossary:         the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=7112ca16e7';
-import { formatValue } from './format.js?v=7112ca16e7';
-import { playerCellRanking } from './ranks.js?v=7112ca16e7';
-import { BLANK_MARK, creditTagHtml, groupStartKeys, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=7112ca16e7';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=7112ca16e7';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { formatValue } from './format.js?v=f8d61f84e1';
+import { playerCellRanking } from './ranks.js?v=f8d61f84e1';
+import { BLANK_MARK, bannerGroups, bannerRowHtml, creditTagHtml, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=f8d61f84e1';
 
 const SEASON_KEY = 'Season';
 
-function headerCellHtml(column, view, groupStarts) {
+function headerCellHtml(column, view, groups) {
   const isSorted = view.sort?.key === column.key;
   const ariaSort = isSorted ? (view.sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
   const kindClass = column.key === SEASON_KEY ? 'season-col' : column.format === 'text' ? 'txt' : '';
-  const classes = `${kindClass}${placementClasses(column, view, groupStarts)}`.trim();
+  const classes = `${kindClass}${placementClasses(column, view, groups)}`.trim();
   const infoButton = view.glossary.entries[column.key]?.tooltip ? infoButtonHtml(column) : '';
   return `<th scope="col" class="${classes}" data-key="${escapeHtml(column.key)}" aria-sort="${ariaSort}">` +
-    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(column.name)}"></button>` +
+    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(columnLabel(column))}"></button>` +
     `${headerContentHtml(column.name, isSorted, infoButton)}${creditTagHtml(column, view)}</th>`;
 }
 
@@ -63,15 +64,16 @@ function cellHtml(row, column, view, placement) {
 }
 
 export function playerTableHtml(view) {
-  const groupStarts = groupStartKeys(view);
+  const groups = bannerGroups(view);
   const colgroup = `<colgroup>${view.columns.map(() => '<col>').join('')}</colgroup>`;   // measure.js writes the widths
-  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groupStarts)).join('')}</tr>`;
+  const bannerRow = bannerRowHtml(view, groups, 'season-col');
+  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groups)).join('')}</tr>`;
   const otherColumns = view.columns.slice(1);   // the Season column is drawn by seasonCellHtml
-  const placements = otherColumns.map((column) => placementClasses(column, view, groupStarts));
+  const placements = otherColumns.map((column) => placementClasses(column, view, groups));
   const bodyRows = view.rows.map((row) => {
     const seasonLabel = view.season.seasons[row];
     const rowClass = view.windowSeasons?.has(seasonLabel) ? ' class="in-window"' : '';
     return `<tr${rowClass}>${seasonCellHtml(seasonLabel, view)}${otherColumns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`;
   }).join('');
-  return `${colgroup}<thead>${headerRow}</thead><tbody>${bodyRows}</tbody>`;
+  return `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>`;
 }

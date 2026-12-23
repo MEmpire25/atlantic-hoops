@@ -1,6 +1,6 @@
 // Which season the Standouts view shows, and the three Impact lines the chart draws. Pure functions over a player's regular-season or
 // playoffs block (see the data contract) and the manifest.
-import { IMPACT_LINES } from './standouts-copy.js?v=7112ca16e7';
+import { IMPACT_LINES } from './standouts-copy.js?v=f8d61f84e1';
 
 const IMPACT_KEY = IMPACT_LINES[0].key;
 

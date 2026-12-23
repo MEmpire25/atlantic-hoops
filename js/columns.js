@@ -23,6 +23,27 @@ export function indexBannerTitles(glossary) {
   return titles;
 }
 
+// Banner groups that name a role (the ball-screen ones) carry a short label in the glossary file; "1-Year RAPM Measures" does not.
+const roleGroups = (glossary) => glossary.groups.filter((group) => group.short);
+
+// key -> short role label (Handler, Screener, ...), for the columns of a role banner: the words put in front of a name where no banner shows.
+export function indexRoleLabels(glossary) {
+  const labels = new Map();
+  for (const group of roleGroups(glossary)) {
+    for (const key of group.columns) labels.set(key, group.short);
+  }
+  return labels;
+}
+
+// key -> banner title, for the role banners only. The player card's table shows these and leaves "1-Year RAPM Measures" off, as before.
+export function indexRoleBannerTitles(glossary) {
+  const titles = new Map();
+  for (const group of roleGroups(glossary)) {
+    for (const key of group.columns) titles.set(key, group.title);
+  }
+  return titles;
+}
+
 export function findTab(manifest, name) {
   return manifest.tabs.find((tab) => tab.name === name);
 }

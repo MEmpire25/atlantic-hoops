@@ -1,7 +1,8 @@
 // Header tooltip, used by the stats table and by the player card's seasons table (each with its own tip element and grid). Opens on hover or
 // keyboard focus of the header's small "i" button only; a click or tap on the "i" (or Enter) pins it and moves focus to its glossary
 // link. Esc closes it and returns focus to the button.
-import { escapeHtml, glossaryLink } from './text.js?v=7112ca16e7';
+import { escapeHtml, glossaryLink } from './text.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
 
 const HIDE_DELAY_MS = 180;   // lets the pointer travel from the header to the tooltip without it closing
 
@@ -15,7 +16,7 @@ export function setUpTooltip(tipElement, grid, describeColumn) {
 
   function contentHtml(key) {
     const { column, tooltip, link } = describeColumn(key);
-    return `<div class="tip-title">${escapeHtml(column.name)}</div><p>${escapeHtml(tooltip)}</p>` +
+    return `<div class="tip-title">${escapeHtml(columnLabel(column))}</div><p>${escapeHtml(tooltip)}</p>` +
       (column.source ? `<p>Source: ${escapeHtml(column.source)}</p>` : '') +
       `<a class="tip-link" href="${link ?? glossaryLink(key)}">Glossary &rarr;</a>`;
   }

@@ -6,26 +6,45 @@
 // table work on it unchanged. Extra fields: `contributed` (how many seasons had a value, for the cell tooltips), `cellNote`
 // (the tooltip of one cell) and, in Multi, `seasonLists` and `tickedCount`.
 // How each column is combined comes from the manifest's per-column `multi` rule (approved by the owner):
-//   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss.
+//   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss;
+//   the ball-screen rules (w_oBH ... w_dScreens) = average weighted by the player's screens in the role (see SCREEN_COUNT_PARTS).
 // The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
 // window of seasons for every player.
-import { normalizeForSearch } from './text.js?v=7112ca16e7';
-import { SEASONS_KEY } from './multi-copy.js?v=7112ca16e7';
+import { normalizeForSearch } from './text.js?v=f8d61f84e1';
+import { SEASONS_KEY } from './multi-copy.js?v=f8d61f84e1';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
-const DECIMALS = { int: 0, '1dp': 1, pct1: 1, pct2: 2, '2dp': 2 };   // display decimals of each column format (see format.js)
+// A ball-screen rule weighs a season by the player's screens in the role(s) the column is about. The screen count is not a column:
+// it is the published rate per 75 times the season's possessions / 75, rounded, which gives the whole count back. Each part is
+// [rate column, possession column]; the share of both roles of one side adds its two parts.
+const SCREEN_COUNT_PARTS = {
+  w_oBH: [['oBH_Per75', 'OffPoss']],
+  w_oScr: [['oScreener_Per75', 'OffPoss']],
+  w_dBH: [['dBH_Per75', 'DefPoss']],
+  w_dScr: [['dScreener_Per75', 'DefPoss']],
+  w_oScreens: [['oBH_Per75', 'OffPoss'], ['oScreener_Per75', 'OffPoss']],
+  w_dScreens: [['dBH_Per75', 'DefPoss'], ['dScreener_Per75', 'DefPoss']],
+};
+const DECIMALS = { int: 0, '1dp': 1, pct1: 1, pct2: 2, '2dp': 2, '3dp': 3 };   // display decimals of each column format (see format.js)
 
-// Round half up, like the single-season export does. The decimal shift goes through the number's text, so a value
-// such as 1.005 is rounded as the decimal it reads, not as the binary fraction behind it.
-function roundHalfUp(value, decimals) {
-  const [mantissa, exponent = '0'] = String(Math.abs(value)).split('e');
-  const rounded = Number(`${Math.round(Number(`${mantissa}e${Number(exponent) + decimals}`))}e${-decimals}`);
-  return value < 0 && rounded !== 0 ? -rounded : rounded;
+// A number shifted by `places` decimal places (positive: left to right). The shift goes through the number's text, so 1.35 becomes
+// exactly 135 and never 134.99999999999999: the multiplication `value * 10 ** places` would give the binary fraction behind it.
+function shiftDecimal(value, places) {
+  const [mantissa, exponent = '0'] = String(value).split('e');
+  return Number(`${mantissa}e${Number(exponent) + places}`);
 }
 
-// A value rounded to the decimals its column shows.
-export function roundToColumn(value, column) {
-  return roundHalfUp(value, DECIMALS[column.format]);
+// The value of `scaledTotal / divisor` rounded half up (like the single-season export) to the column's decimals. `scaledTotal` is a
+// whole number of units of the last shown decimal (see combineEntries). Everything stays in whole numbers up to the final shift: a weighted average that is exactly
+// half-way (1.35 to one decimal) must round up, and it only does when no floating-point error can put it a hair below.
+// The numbers stay far under Number.MAX_SAFE_INTEGER (even the largest scaled value x the largest weight x 800 rows x 27 seasons is about 4e12), so plain
+// Numbers are exact here and no BigInt is needed.
+export function roundedQuotient(scaledTotal, divisor, column) {
+  const magnitude = Math.abs(scaledTotal);
+  const doubled = 2 * magnitude + divisor;
+  const rounded = (doubled - (doubled % (2 * divisor))) / (2 * divisor);   // floor(magnitude / divisor + 1/2), exact for whole numbers
+  const value = shiftDecimal(rounded, -DECIMALS[column.format]);
+  return scaledTotal < 0 && value !== 0 ? -value : value;
 }
 
 // Each player's qualifying seasons, oldest first: a season counts if MP reaches that season's floor.
@@ -53,27 +72,38 @@ function mostCommonPosition(seasons) {
   }
 }
 
+// What one entry counts for in a weighted column: its possessions, or its screens for a ball-screen rule.
+function entryWeight(rule, cols, row) {
+  if (rule in POSSESSION_COLUMN) return cols[POSSESSION_COLUMN[rule]][row];
+  return SCREEN_COUNT_PARTS[rule].reduce((screens, [rateKey, possessionKey]) => screens + Math.floor(cols[rateKey][row] * cols[possessionKey][row] / 75 + 0.5), 0);
+}
+
+const isWeightedRule = (rule) => rule in POSSESSION_COLUMN || rule in SCREEN_COUNT_PARTS;
+
 // One column over a list of entries ({ cols, row }: a player's seasons here, the rows of a table in the Average row): the sum of the
-// values, or for a possession-weighted column the sum of value x possessions, with the possessions' sum and how many entries had a value.
-// An entry with no value leaves the average (or total) out.
+// values, or for a weighted column the sum of value x weight, with the weights' sum and how many entries had a value.
+// An entry with no value leaves the average (or total) out, together with its weight.
+// The files hold values already rounded to the column's decimals, so each is summed as a whole number of its last shown decimal (`scaledTotal`:
+// 1.35 at two decimals counts 135), and the weights are whole numbers (possessions, screens), so the sum is exact. The caller divides it with roundedQuotient.
 export function combineEntries(entries, column) {
-  const possessionKey = POSSESSION_COLUMN[column.multi];
-  let total = 0;
-  let possessionTotal = 0;
+  const isWeighted = isWeightedRule(column.multi);
+  const decimals = DECIMALS[column.format];
+  let scaledTotal = 0;
+  let weightTotal = 0;
   let used = 0;
   for (const { cols, row } of entries) {
     const value = cols[column.key][row];
     if (value === null) continue;
     used++;
-    if (possessionKey) {
-      const possessions = cols[possessionKey][row];
-      total += value * possessions;
-      possessionTotal += possessions;
+    if (isWeighted) {
+      const weight = entryWeight(column.multi, cols, row);
+      scaledTotal += shiftDecimal(value, decimals) * weight;
+      weightTotal += weight;
     } else {
-      total += value;
+      scaledTotal += shiftDecimal(value, decimals);
     }
   }
-  return { total, possessionTotal, used, isWeighted: possessionKey !== undefined };
+  return { scaledTotal, weightTotal, used, isWeighted };
 }
 
 // One column for all players: the aggregated values (rounded for display) and, per player, how many seasons had a value.
@@ -82,9 +112,9 @@ function aggregateColumn(players, column) {
   const contributed = new Uint8Array(players.length);
 
   players.forEach((player, index) => {
-    const { total, possessionTotal, used, isWeighted } = combineEntries(player.seasons, column);
+    const { scaledTotal, weightTotal, used, isWeighted } = combineEntries(player.seasons, column);
     contributed[index] = used;
-    values.push(used === 0 ? null : roundToColumn(isWeighted ? total / possessionTotal : total, column));
+    values.push(used === 0 ? null : roundedQuotient(scaledTotal, isWeighted ? weightTotal : 1, column));
   });
   return { values, contributed };
 }
@@ -100,7 +130,7 @@ export function aggregatePlayers(manifest, players) {
   };
   const contributed = new Map();
   for (const column of manifest.columns) {
-    if (column.multi !== 'sum' && !(column.multi in POSSESSION_COLUMN)) continue;
+    if (column.multi !== 'sum' && !isWeightedRule(column.multi)) continue;
     const aggregated = aggregateColumn(players, column);
     cols[column.key] = aggregated.values;
     contributed.set(column.key, aggregated.contributed);

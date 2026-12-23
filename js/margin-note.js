@@ -1,7 +1,8 @@
 // The margin note right of the stats table on a wide window: the sorted column's published glossary text and the rank key.
 // All wording comes from glossary.json (through `entry`) and the column metadata; nothing here describes how a number is made.
-import { COLOR_STEPS } from './ranks.js?v=7112ca16e7';
-import { escapeHtml } from './text.js?v=7112ca16e7';
+import { COLOR_STEPS } from './ranks.js?v=f8d61f84e1';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
 
 function cssPixels(tokenName) {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(tokenName));
@@ -56,7 +57,7 @@ function swarmSectionHtml(swarm) {
 export function marginNoteHtml({ column, entry, link, rankHeading, rankMode, swarm }) {
   // The head stays in view while the note scrolls, so the visitor always sees which column the swarm shows.
   return '<div class="mn-head"><div class="mn-kicker">Sorted by</div>' +
-    `<h3>${escapeHtml(column.name)}</h3></div>` +
+    `<h3>${escapeHtml(columnLabel(column))}</h3></div>` +
     `<p>${escapeHtml(entry.tooltip)}</p>` +
     (column.source ? `<p class="mn-small">Source: ${escapeHtml(column.source)}</p>` : '') +
     (entry.how_to_read ? `<div class="mn-kicker">How to read</div><p class="mn-small">${escapeHtml(entry.how_to_read)}</p>` : '') +

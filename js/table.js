@@ -14,11 +14,12 @@
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=7112ca16e7';
-import { formatValue } from './format.js?v=7112ca16e7';
-import { colorStep, shownNumber } from './ranks.js?v=7112ca16e7';
-import { sourceTag } from './columns.js?v=7112ca16e7';
-import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=7112ca16e7';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { formatValue } from './format.js?v=f8d61f84e1';
+import { colorStep, shownNumber } from './ranks.js?v=f8d61f84e1';
+import { sourceTag } from './columns.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=f8d61f84e1';
 
 export const BLANK_MARK = '–';
 
@@ -57,48 +58,57 @@ export function headerContentHtml(name, hasTriangle, infoButton) {
 }
 
 export function infoButtonHtml(column) {
-  return `<button type="button" class="info" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(column.name)}" aria-expanded="false">i</button>`;
+  return `<button type="button" class="info" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(columnLabel(column))}" aria-expanded="false">i</button>`;
 }
 
-// Keys of the columns that start a group of stat columns: the first stat column, and the first column under each banner. They get the
-// wider left gutter. The frozen first column (Player here, Season in the player card) and the context columns (view.infoKeys) are not stat columns.
-export function groupStartKeys(view) {
+// The groups of stat columns: `starts` holds the keys of the first stat column and of the first column under each banner (they get the
+// wider left gutter). The frozen first column (Player here, Season in the player card) and the context columns (view.infoKeys) are not
+// stat columns.
+// `apart` is true when two or more different banners show. Then the groups must be told apart: a run of plain columns after a banner
+// group (the screen assists after the ball handler's) starts a group of its own, and the cells of a group's first column take `apart`
+// (a left gutter of at least --apart-gutter-min, see css) while each banner's rule stops short of its neighbour's. A table with one
+// banner (Impact) is drawn as before.
+export function bannerGroups(view) {
+  const titleOf = (column) => view.bannerTitles.get(column.key) ?? null;
+  const apart = new Set(view.columns.map(titleOf).filter((title) => title !== null)).size >= 2;
   const starts = new Set();
   let previousTitle = null;
   let seenStatColumn = false;
   for (const [index, column] of view.columns.entries()) {
     if (index === 0 || view.infoKeys.has(column.key)) continue;
-    const title = view.bannerTitles.get(column.key) ?? null;
-    if (!seenStatColumn || (title !== null && title !== previousTitle)) starts.add(column.key);
+    const title = titleOf(column);
+    const startsAfterBanner = apart && title === null && previousTitle !== null;
+    if (!seenStatColumn || (title !== null && title !== previousTitle) || startsAfterBanner) starts.add(column.key);
     seenStatColumn = true;
     previousTitle = title;
   }
-  return starts;
+  return { starts, apart };
 }
 
 // Classes every cell of a column shares, header and body: context columns are quieter, a group's first column has the wide gutter.
-export function placementClasses(column, view, groupStarts) {
-  return `${view.infoKeys.has(column.key) ? ' context' : ''}${groupStarts.has(column.key) ? ' gutter' : ''}`;
+export function placementClasses(column, view, groups) {
+  const gutter = groups.starts.has(column.key) ? (groups.apart ? ' gutter apart' : ' gutter') : '';
+  return `${view.infoKeys.has(column.key) ? ' context' : ''}${gutter}`;
 }
 
-function headerCellHtml(column, view, groupStarts) {
+function headerCellHtml(column, view, groups) {
   const isSorted = view.sort.key === column.key;
   const ariaSort = isSorted ? (view.sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
   const hasTooltip = view.glossary.entries[column.key]?.tooltip;
   const infoButton = hasTooltip ? infoButtonHtml(column) : '';
-  const classes = `${column.format === 'text' ? 'txt' : ''}${column.key === 'Player' ? ' player' : ''}${placementClasses(column, view, groupStarts)}`.trim();
+  const classes = `${column.format === 'text' ? 'txt' : ''}${column.key === 'Player' ? ' player' : ''}${placementClasses(column, view, groups)}`.trim();
 
   // The sort button covers the whole cell, so a click anywhere in the header sorts and the keyboard has one control to reach. The name
   // is drawn above it (see .th-in); the "i" button is part of that drawing and takes the click for itself.
   return `<th scope="col" class="${classes}" data-key="${escapeHtml(column.key)}" aria-sort="${ariaSort}">` +
-    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(column.name)}"></button>` +
+    `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(columnLabel(column))}"></button>` +
     `${headerContentHtml(column.name, isSorted, infoButton)}` +
     `${creditTagHtml(column, view)}</th>`;
 }
 
-// Banner row above runs of grouped columns. The frozen Player cell must stay a single cell, so a blank run that
-// starts at the first column is split in two.
-function bannerRowHtml(view, groupStarts) {
+// Banner row above runs of grouped columns, or '' when no shown column has a banner. The frozen first cell must stay a single cell, so a blank
+// run that starts at the first column is split in two; `frozenClass` is that cell's class (Player here, Season in the player card).
+export function bannerRowHtml(view, groups, frozenClass) {
   const titleOf = (column) => view.bannerTitles.get(column.key) ?? null;
   if (!view.columns.some((column) => titleOf(column))) return '';
 
@@ -111,10 +121,10 @@ function bannerRowHtml(view, groupStarts) {
     const span = end - start;
 
     if (title) {
-      const gutter = groupStarts.has(view.columns[start].key) ? ' gutter' : '';
+      const gutter = groups.starts.has(view.columns[start].key) ? (groups.apart ? ' gutter apart' : ' gutter') : '';
       cells += `<th scope="colgroup" class="group${gutter}" colspan="${span}">${escapeHtml(title)}</th>`;
     } else if (start === 0) {
-      cells += '<th class="group-blank player"></th>';
+      cells += `<th class="group-blank ${frozenClass}"></th>`;
       if (span > 1) cells += `<th class="group-blank" colspan="${span - 1}"></th>`;
     } else {
       cells += `<th class="group-blank" colspan="${span}"></th>`;
@@ -197,13 +207,13 @@ function averageRowHtml(view, placements) {
 }
 
 export function tableHtml(view) {
-  const groupStarts = groupStartKeys(view);
+  const groups = bannerGroups(view);
   const colgroup = `<colgroup>${view.columns.map(() => '<col>').join('')}</colgroup>`;
-  const bannerRow = bannerRowHtml(view, groupStarts);
-  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groupStarts)).join('')}</tr>`;
-  const placements = view.columns.map((column) => placementClasses(column, view, groupStarts));
+  const bannerRow = bannerRowHtml(view, groups, 'player');
+  const headerRow = `<tr>${view.columns.map((column) => headerCellHtml(column, view, groups)).join('')}</tr>`;
+  const placements = view.columns.map((column) => placementClasses(column, view, groups));
   const bodyRows = view.rows
     .map((row) => `<tr>${view.columns.map((column, index) => cellHtml(row, column, view, placements[index])).join('')}</tr>`)
     .join('');
-  return { hasBanner: bannerRow !== '', html: `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>${averageRowHtml(view, placements)}` };
+  return `${colgroup}<thead>${bannerRow}${headerRow}</thead><tbody>${bodyRows}</tbody>${averageRowHtml(view, placements)}`;
 }

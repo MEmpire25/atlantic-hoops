@@ -23,29 +23,30 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=7112ca16e7';
-import { findTab } from './columns.js?v=7112ca16e7';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=7112ca16e7';
-import { pickerHtml, pickerLabel } from './picker.js?v=7112ca16e7';
-import { naturalSortDirection, sortRows } from './sorting.js?v=7112ca16e7';
-import { playerCellRanking } from './ranks.js?v=7112ca16e7';
-import { escapeHtml } from './text.js?v=7112ca16e7';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=7112ca16e7';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=7112ca16e7';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=7112ca16e7';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=7112ca16e7';
-import { saveCardImage } from './card-shot.js?v=7112ca16e7';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=7112ca16e7';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=7112ca16e7';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=7112ca16e7';
-import { setUpTooltip } from './tooltip.js?v=7112ca16e7';
-import { playerStampText, standoutsStampText, fillStampPath, fillStampState } from './stamp.js?v=7112ca16e7';
-import { setUpStandoutsView } from './standouts-view.js?v=7112ca16e7';
-import { defaultSeason } from './standouts-season.js?v=7112ca16e7';
-import { STAR_SVG } from './standouts-html.js?v=7112ca16e7';
-import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=7112ca16e7';
-import { setUpFingerprintBack } from './fingerprint-back.js?v=7112ca16e7';
-import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=7112ca16e7';
+import { loadPlayer, loadBoxes } from './data.js?v=f8d61f84e1';
+import { findTab, indexRoleBannerTitles } from './columns.js?v=f8d61f84e1';
+import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=f8d61f84e1';
+import { pickerHtml, pickerLabel } from './picker.js?v=f8d61f84e1';
+import { naturalSortDirection, sortRows } from './sorting.js?v=f8d61f84e1';
+import { playerCellRanking } from './ranks.js?v=f8d61f84e1';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=f8d61f84e1';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=f8d61f84e1';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=f8d61f84e1';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=f8d61f84e1';
+import { saveCardImage } from './card-shot.js?v=f8d61f84e1';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=f8d61f84e1';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=f8d61f84e1';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=f8d61f84e1';
+import { setUpTooltip } from './tooltip.js?v=f8d61f84e1';
+import { playerStampText, standoutsStampText, fillStampPath, fillStampState } from './stamp.js?v=f8d61f84e1';
+import { setUpStandoutsView } from './standouts-view.js?v=f8d61f84e1';
+import { defaultSeason } from './standouts-season.js?v=f8d61f84e1';
+import { STAR_SVG } from './standouts-html.js?v=f8d61f84e1';
+import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=f8d61f84e1';
+import { setUpFingerprintBack } from './fingerprint-back.js?v=f8d61f84e1';
+import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=f8d61f84e1';
 
 const PLAYER_PARAM = 'player';
 const STANDOUTS_PARAM = 'standouts';     // ?standouts=<season> opens the card on the Standouts view
@@ -62,7 +63,7 @@ const CHART_TABLE_SEASONS = 5;        // with the chart open on a computer the t
 const SHORT_WINDOW_HEIGHT_PX = 700;   // a window this tall or less gets the short header whatever is on the card
 const SHORT_HEADER_CLASS = 'short-head';
 const NO_EMPTY_COLUMNS = new Set();   // the tile shows every column the visitor picked, with dashes where the player has no value
-const NO_GROUP_TITLES = new Map();    // the tile has no group headings, in its picker or over its table
+const NO_GROUP_TITLES = new Map();    // the tile's picker has no group headings
 
 const $ = (id) => document.getElementById(id);
 
@@ -73,6 +74,8 @@ export function setUpPlayerTile(host) {
   const scrim = $('tile-scrim');
   // Every header gets an "i" button except Season, which needs no explanation: the table is built and measured from this glossary.
   const headerGlossary = { entries: { ...host.glossary.entries, [SEASON_KEY]: undefined } };
+  // Over its table the tile shows the ball-screen role banners only ("1-Year RAPM Measures" has never been drawn on the tile).
+  const roleBannerTitles = indexRoleBannerTitles(host.glossary);
   let openId = null;       // EntityId (as text) of the tile on screen, null while closed
   let status = 'closed';   // closed | loading | ready | not-found | error
   let player = null;       // the player file, once loaded
@@ -439,7 +442,7 @@ export function setUpPlayerTile(host) {
     const columns = [SEASON_KEY, ...infoKeys, ...statKeys].map((key) => host.columnsByKey.get(key));
     if (sort && !columns.some((column) => column.key === sort.key)) sort = null;   // the sorted column was unticked
     // Without a sort the seasons come newest first, which is the Season column's order.
-    $('tile-count').textContent = `Sorted by ${host.columnsByKey.get(sort?.key ?? SEASON_KEY).name}. Ranks compare the player with everyone above the minutes floor that season.`;
+    $('tile-count').textContent = `Sorted by ${columnLabel(host.columnsByKey.get(sort?.key ?? SEASON_KEY))}. Ranks compare the player with everyone above the minutes floor that season.`;
     const hasAnyValue = statKeys.some((key) => block.cols[key].some((value) => value !== null));
     $('tile-note').textContent = NO_VALUES_NOTICE;
     $('tile-note').hidden = hasAnyValue || statKeys.length === 0;
@@ -449,7 +452,7 @@ export function setUpPlayerTile(host) {
     const marked = markedWindow();
     tableView = {
       columns, infoKeys: new Set(infoKeys), season: block, rows, sort, rankMode: host.rankMode(), rankDigits: cardRankDigits(columns, block, rows, host.rankMode()),
-      inProgressSeason: host.manifest.in_progress[type], bannerTitles: NO_GROUP_TITLES, glossary: headerGlossary,
+      inProgressSeason: host.manifest.in_progress[type], bannerTitles: roleBannerTitles, glossary: headerGlossary,
       windowSeasons: marked ? new Set(marked.seasons) : null,
     };
     $('tile-grid').innerHTML = playerTableHtml(tableView);
@@ -561,7 +564,7 @@ export function setUpPlayerTile(host) {
     const drawn = phone ? drawBoxChart($('tile-plot'), entries, column, { mode: host.rankMode(), phone, bracketLabel }) : drawChartInRoom(entries, column, bracketLabel);
     drawnChartLayout = chartLayout(phone);
     if (!drawn) {
-      $('tile-plot').innerHTML = `<div class="panel-msg"><h3>No league data for this column</h3><div>None of ${escapeHtml($('tile-name').textContent)}'s ${SEASON_TYPE_NAME[type]} seasons has data for ${escapeHtml(column.name)}.</div></div>`;
+      $('tile-plot').innerHTML = `<div class="panel-msg"><h3>No league data for this column</h3><div>None of ${escapeHtml($('tile-name').textContent)}'s ${SEASON_TYPE_NAME[type]} seasons has data for ${escapeHtml(columnLabel(column))}.</div></div>`;
       $('tile-key').hidden = true;
       return;
     }

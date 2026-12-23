@@ -2,8 +2,8 @@
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made. The stamp names only what differs from the default view: the Regular Season, the minutes floor the data sets itself
 // and the sort (the column header says it) are never named.
-import { ageRangeText } from './filters.js?v=7112ca16e7';
-import { seasonAndTypeText } from './caption.js?v=7112ca16e7';
+import { ageRangeText } from './filters.js?v=f8d61f84e1';
+import { seasonAndTypeText } from './caption.js?v=f8d61f84e1';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 

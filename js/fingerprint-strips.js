@@ -1,6 +1,6 @@
 // The strips of the Fingerprint: one SVG per tab row, a mark for every ranked stat at its percentile. The row's size is decided before the
 // strips are drawn (fingerprint-fit.js), so each one is drawn at the size it has.
-import { escapeHtml } from './text.js?v=7112ca16e7';
+import { escapeHtml } from './text.js?v=f8d61f84e1';
 
 const SIDE_PADDING_PX = 4;      // inside the strip, so a mark at 0 or 100 and its dot stay inside it
 const MIDDLE_TICK_HALF_PX = 5;

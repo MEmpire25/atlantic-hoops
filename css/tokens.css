@@ -153,8 +153,8 @@ html[data-theme="light"] {
   --double-rule-height: 5px;   /* the rule under the masthead: two 1px lines, this tall in all */
   --focus-ring-inset: -2px;   /* a focus ring drawn inside its element, where something clips the usual outside ring */
   --tab-pad-y: 7px;
-  --tab-pad-x: 11px;
-  --tab-gap: 3px;
+  --tab-pad-x: 8px;
+  --tab-gap: 2px;
   --tab-row-top: 14px;      /* space above the folder tabs */
   --tab-row-top-phone: 10px;   /* the phone picker's row: space above, below and between the picker and the Filters button */
   --tab-row-bottom-phone: 8px;
@@ -217,6 +217,8 @@ html[data-theme="light"] {
   --table-pad-right: var(--cell-pad-x);
   --table-pad-y: var(--cell-pad-y);
   --table-gutter: var(--cell-pad-x);   /* left padding of the first column of a group of stat columns */
+  --apart-gutter-min: 8px;   /* where two or more banners show, the first column of every group has at least this left padding (JS reads it) */
+  --banner-gap: 12px;        /* ... and each banner's rule stops short of its neighbour's, leaving this gap between the two */
   --head-pad-bottom: 3px;
   --table-max-height: 76vh;   /* phones, and the player tile's own table; on a computer the stats table takes the height the window leaves */
   --table-min-height: 240px;   /* the least height of the stats table on a computer: a very short window scrolls the page instead */

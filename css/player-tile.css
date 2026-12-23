@@ -94,6 +94,7 @@ tbody tr:hover .player-link, .player-link:focus-visible { text-decoration: under
 .tile-grid { table-layout: auto; }
 #tile-table-wrap :is(th, td):not(.season-col) { padding-left: var(--table-pad-left); }
 #tile-table-wrap :is(th, td).gutter { padding-left: var(--table-gutter); }   /* the first stat column: a wider left gutter after the context columns */
+#tile-table-wrap :is(th, td).gutter.apart { padding-left: max(var(--table-gutter), var(--apart-gutter-min)); }   /* two or more banners: no group starts tighter than this */
 #tile-table-wrap tbody :is(th, td) { padding-block: var(--tile-cell-pad-y); }   /* the rows keep their height whatever spacing step the width rule picks */
 #tile-table-wrap th.season-col .th-in { justify-content: flex-start; padding-bottom: 0; }
 /* Season, the frozen first column */
