@@ -10,8 +10,8 @@
 //   the ball-screen rules (w_oBH ... w_dScreens) = average weighted by the player's screens in the role (see SCREEN_COUNT_PARTS).
 // The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
 // window of seasons for every player.
-import { normalizeForSearch } from './text.js?v=f8d61f84e1';
-import { SEASONS_KEY } from './multi-copy.js?v=f8d61f84e1';
+import { normalizeForSearch } from './text.js?v=e1869e96ca';
+import { SEASONS_KEY } from './multi-copy.js?v=e1869e96ca';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
 // A ball-screen rule weighs a season by the player's screens in the role(s) the column is about. The screen count is not a column:

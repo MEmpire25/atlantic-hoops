@@ -4,8 +4,8 @@
 // Every shortcut presses the control it stands for (`.click()`), so what it does is exactly what the click does, a disabled control
 // included, and nothing here repeats the page's logic. Keys that other modules already handle are listed without an action:
 // "/" (player-search.js) and Esc (the pop-ups and the player card).
-import { tabSectionId } from './text.js?v=f8d61f84e1';
-import { setUpShortcutsOverlay } from './shortcuts-overlay.js?v=f8d61f84e1';
+import { tabSectionId } from './text.js?v=e1869e96ca';
+import { setUpShortcutsOverlay } from './shortcuts-overlay.js?v=e1869e96ca';
 
 const $ = (id) => document.getElementById(id);
 

@@ -23,30 +23,30 @@
 //
 // `host` is what the tile shares with the stats page (main.js): the manifest, glossary and column lookups, the tab, season type,
 // rank mode and column choice the visitor already made, and the phone breakpoint.
-import { loadPlayer, loadBoxes } from './data.js?v=f8d61f84e1';
-import { findTab, indexRoleBannerTitles } from './columns.js?v=f8d61f84e1';
-import { columnLabel } from './column-label.js?v=f8d61f84e1';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=f8d61f84e1';
-import { pickerHtml, pickerLabel } from './picker.js?v=f8d61f84e1';
-import { naturalSortDirection, sortRows } from './sorting.js?v=f8d61f84e1';
-import { playerCellRanking } from './ranks.js?v=f8d61f84e1';
-import { escapeHtml } from './text.js?v=f8d61f84e1';
-import { playerTableHtml, cardRankDigits } from './player-table.js?v=f8d61f84e1';
-import { fitCardTable, forgetMeasurements } from './measure.js?v=f8d61f84e1';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=f8d61f84e1';
-import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=f8d61f84e1';
-import { saveCardImage } from './card-shot.js?v=f8d61f84e1';
-import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=f8d61f84e1';
-import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=f8d61f84e1';
-import { showHeadshot, removeHeadshot } from './headshots.js?v=f8d61f84e1';
-import { setUpTooltip } from './tooltip.js?v=f8d61f84e1';
-import { playerStampText, standoutsStampText, fillStampPath, fillStampState } from './stamp.js?v=f8d61f84e1';
-import { setUpStandoutsView } from './standouts-view.js?v=f8d61f84e1';
-import { defaultSeason } from './standouts-season.js?v=f8d61f84e1';
-import { STAR_SVG } from './standouts-html.js?v=f8d61f84e1';
-import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=f8d61f84e1';
-import { setUpFingerprintBack } from './fingerprint-back.js?v=f8d61f84e1';
-import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=f8d61f84e1';
+import { loadPlayer, loadBoxes } from './data.js?v=e1869e96ca';
+import { findTab, indexRoleBannerTitles } from './columns.js?v=e1869e96ca';
+import { columnLabel } from './column-label.js?v=e1869e96ca';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=e1869e96ca';
+import { pickerHtml, pickerLabel } from './picker.js?v=e1869e96ca';
+import { naturalSortDirection, sortRows } from './sorting.js?v=e1869e96ca';
+import { playerCellRanking } from './ranks.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=e1869e96ca';
+import { playerTableHtml, cardRankDigits } from './player-table.js?v=e1869e96ca';
+import { fitCardTable, forgetMeasurements } from './measure.js?v=e1869e96ca';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=e1869e96ca';
+import { drawBoxChart, chartSectionHtml, chartKeyHtml, chartSubtitle, MIN_CHART_HEIGHT, COMFORTABLE_CHART_HEIGHT, BRACKET_BAND } from './box-chart.js?v=e1869e96ca';
+import { saveCardImage } from './card-shot.js?v=e1869e96ca';
+import { windowKickerHtml, windowBracketLabels } from './best-x-copy.js?v=e1869e96ca';
+import { SEASON_TYPE_NAME, NO_VALUES_NOTICE } from './player-copy.js?v=e1869e96ca';
+import { showHeadshot, removeHeadshot } from './headshots.js?v=e1869e96ca';
+import { setUpTooltip } from './tooltip.js?v=e1869e96ca';
+import { playerStampText, standoutsStampText, fillStampPath, fillStampState } from './stamp.js?v=e1869e96ca';
+import { setUpStandoutsView } from './standouts-view.js?v=e1869e96ca';
+import { defaultSeason } from './standouts-season.js?v=e1869e96ca';
+import { STAR_SVG } from './standouts-html.js?v=e1869e96ca';
+import { VIEW_NAME, NO_PICTURE_TITLE } from './standouts-copy.js?v=e1869e96ca';
+import { setUpFingerprintBack } from './fingerprint-back.js?v=e1869e96ca';
+import { VIEW_NAME as FINGERPRINT_VIEW_NAME } from './fingerprint-copy.js?v=e1869e96ca';
 
 const PLAYER_PARAM = 'player';
 const STANDOUTS_PARAM = 'standouts';     // ?standouts=<season> opens the card on the Standouts view

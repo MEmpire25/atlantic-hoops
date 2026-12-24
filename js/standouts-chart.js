@@ -3,9 +3,9 @@
 // season in progress (or the player's peak), under the mouse the season it is over, after a tap on a touch screen the season tapped.
 //
 //   seasons: from standouts-season.js impactSeasons (oldest first)
-import { formatValue } from './format.js?v=f8d61f84e1';
-import { escapeHtml } from './text.js?v=f8d61f84e1';
-import { AVERAGE_PLAYER_LABEL, IMPACT_LINES, NO_QUALIFYING_MINUTES, PEAK_WORD } from './standouts-copy.js?v=f8d61f84e1';
+import { formatValue } from './format.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=e1869e96ca';
+import { AVERAGE_PLAYER_LABEL, IMPACT_LINES, NO_QUALIFYING_MINUTES, PEAK_WORD } from './standouts-copy.js?v=e1869e96ca';
 
 const MINUS = '−';
 const AXIS_WIDTH = 26;                 // room left of the drawing for the value ticks

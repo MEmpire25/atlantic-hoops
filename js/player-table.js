@@ -16,12 +16,12 @@
 //   bannerTitles:     Map key -> banner title (the card shows the ball-screen role banners; an empty map draws none),
 //   glossary:         the glossary file (only its tooltips are used here, to decide where the "i" button goes)
 // }
-import { escapeHtml } from './text.js?v=f8d61f84e1';
-import { formatValue } from './format.js?v=f8d61f84e1';
-import { playerCellRanking } from './ranks.js?v=f8d61f84e1';
-import { BLANK_MARK, bannerGroups, bannerRowHtml, creditTagHtml, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=f8d61f84e1';
-import { columnLabel } from './column-label.js?v=f8d61f84e1';
-import { IN_PROGRESS_LABEL } from './player-copy.js?v=f8d61f84e1';
+import { escapeHtml } from './text.js?v=e1869e96ca';
+import { formatValue } from './format.js?v=e1869e96ca';
+import { playerCellRanking } from './ranks.js?v=e1869e96ca';
+import { BLANK_MARK, bannerGroups, bannerRowHtml, creditTagHtml, headerContentHtml, infoButtonHtml, placementClasses, rankChipHtml } from './table.js?v=e1869e96ca';
+import { columnLabel } from './column-label.js?v=e1869e96ca';
+import { IN_PROGRESS_LABEL } from './player-copy.js?v=e1869e96ca';
 
 const SEASON_KEY = 'Season';
 

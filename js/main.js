@@ -1,45 +1,45 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=f8d61f84e1';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=f8d61f84e1';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=f8d61f84e1';
-import { formatValue } from './format.js?v=f8d61f84e1';
-import { naturalSortDirection, sortRows } from './sorting.js?v=f8d61f84e1';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=e1869e96ca';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=e1869e96ca';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=e1869e96ca';
+import { formatValue } from './format.js?v=e1869e96ca';
+import { naturalSortDirection, sortRows } from './sorting.js?v=e1869e96ca';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=f8d61f84e1';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=f8d61f84e1';
-import { tableHtml } from './table.js?v=f8d61f84e1';
-import { addRoleLabels, columnLabel } from './column-label.js?v=f8d61f84e1';
-import { averageValues } from './average-row.js?v=f8d61f84e1';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=f8d61f84e1';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=f8d61f84e1';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=f8d61f84e1';
-import { markWhilePointerOver } from './scroll-hover.js?v=f8d61f84e1';
-import { pickerHtml, pickerLabel } from './picker.js?v=f8d61f84e1';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=f8d61f84e1';
-import { setUpTooltip } from './tooltip.js?v=f8d61f84e1';
-import { setUpHint } from './hint.js?v=f8d61f84e1';
-import { aggregateSeasons } from './multi.js?v=f8d61f84e1';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=f8d61f84e1';
-import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=f8d61f84e1';
+} from './columns.js?v=e1869e96ca';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=e1869e96ca';
+import { tableHtml } from './table.js?v=e1869e96ca';
+import { addRoleLabels, columnLabel } from './column-label.js?v=e1869e96ca';
+import { averageValues } from './average-row.js?v=e1869e96ca';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=e1869e96ca';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=e1869e96ca';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=e1869e96ca';
+import { markWhilePointerOver } from './scroll-hover.js?v=e1869e96ca';
+import { pickerHtml, pickerLabel } from './picker.js?v=e1869e96ca';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=e1869e96ca';
+import { setUpTooltip } from './tooltip.js?v=e1869e96ca';
+import { setUpHint } from './hint.js?v=e1869e96ca';
+import { aggregateSeasons } from './multi.js?v=e1869e96ca';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=e1869e96ca';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=e1869e96ca';
 import {
   SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
   BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
-} from './best-x-copy.js?v=f8d61f84e1';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=f8d61f84e1';
-import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=f8d61f84e1';
-import { stampText, fillStampState } from './stamp.js?v=f8d61f84e1';
-import { escapeHtml, glossaryLink } from './text.js?v=f8d61f84e1';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=f8d61f84e1';
-import { layoutSwarm } from './swarm-layout.js?v=f8d61f84e1';
-import { swarmHtml } from './swarm.js?v=f8d61f84e1';
-import { setUpSwarmNote } from './swarm-note.js?v=f8d61f84e1';
-import { setUpPlayerTile } from './player-tile.js?v=f8d61f84e1';
-import { setUpPlayerSearch } from './player-search.js?v=f8d61f84e1';
-import { setUpShortcuts } from './shortcuts.js?v=f8d61f84e1';
+} from './best-x-copy.js?v=e1869e96ca';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=e1869e96ca';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=e1869e96ca';
+import { stampText, fillStampState } from './stamp.js?v=e1869e96ca';
+import { escapeHtml, glossaryLink } from './text.js?v=e1869e96ca';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=e1869e96ca';
+import { layoutSwarm } from './swarm-layout.js?v=e1869e96ca';
+import { swarmHtml } from './swarm.js?v=e1869e96ca';
+import { setUpSwarmNote } from './swarm-note.js?v=e1869e96ca';
+import { setUpPlayerTile } from './player-tile.js?v=e1869e96ca';
+import { setUpPlayerSearch } from './player-search.js?v=e1869e96ca';
+import { setUpShortcuts } from './shortcuts.js?v=e1869e96ca';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton

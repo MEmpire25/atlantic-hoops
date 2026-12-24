@@ -1,8 +1,8 @@
 // The margin note right of the stats table on a wide window: the sorted column's published glossary text and the rank key.
 // All wording comes from glossary.json (through `entry`) and the column metadata; nothing here describes how a number is made.
-import { COLOR_STEPS } from './ranks.js?v=f8d61f84e1';
-import { escapeHtml } from './text.js?v=f8d61f84e1';
-import { columnLabel } from './column-label.js?v=f8d61f84e1';
+import { COLOR_STEPS } from './ranks.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=e1869e96ca';
+import { columnLabel } from './column-label.js?v=e1869e96ca';
 
 function cssPixels(tokenName) {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(tokenName));

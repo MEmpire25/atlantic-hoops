@@ -636,8 +636,8 @@ td[data-tip] { cursor: help; }
 .def p, .multi-glossary p { margin: 0; max-width: var(--glossary-def-measure); font-family: var(--font-serif); font-size: var(--fs-glossary-def); line-height: var(--glossary-def-line-height); }
 .def .read { margin-top: 7px; font-family: var(--font); font-size: var(--fs-glossary-read); line-height: var(--glossary-read-line-height); color: var(--text2); }
 .read b { margin-right: 5px; }   /* with the space after it, about the 8px of the design */
-.read a { color: var(--text2); text-decoration: underline; text-decoration-color: var(--ctl); text-underline-offset: var(--link-underline-offset); }
-.read a:hover { color: var(--text); text-decoration-color: var(--accent); }
+.def a { color: var(--text2); text-decoration: underline; text-decoration-color: var(--ctl); text-underline-offset: var(--link-underline-offset); }
+.def a:hover { color: var(--text); text-decoration-color: var(--accent); }
 
 /* Columns with only a tooltip: one compact line each, name in bold. */
 .compact-title { margin: 18px 0 4px; }

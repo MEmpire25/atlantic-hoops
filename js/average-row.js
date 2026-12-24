@@ -4,7 +4,7 @@
 // Counts (GP, MP, shot counts) are the plain average per player. Columns Multi hides (Team, Pos, Age: the owner wants no average age) and
 // columns that cannot be averaged (text, and the Seasons column of Multi) have no value. Values are rounded half up to the decimals the
 // column shows, like the player rows.
-import { combineEntries, roundedQuotient } from './multi.js?v=f8d61f84e1';
+import { combineEntries, roundedQuotient } from './multi.js?v=e1869e96ca';
 
 function averageOfColumn(entries, column) {
   if (column.format === 'text' || column.multi === 'hidden' || column.multi === 'special') return null;

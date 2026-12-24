@@ -1,7 +1,7 @@
 // What the player search finds: which names match what was typed, in what order, which letters to put in bold and the seasons span to show
 // beside each name. Plain functions over the player index (data.js, loadPlayerIndex), so they work without a page.
-import { normalizeForSearch } from './text.js?v=f8d61f84e1';
-import { endYear } from './best-x-copy.js?v=f8d61f84e1';
+import { normalizeForSearch } from './text.js?v=e1869e96ca';
+import { endYear } from './best-x-copy.js?v=e1869e96ca';
 
 // Fewer letters would match half the league. Counted after normalising, so "p." is one letter and "." is none.
 export const MIN_QUERY_LENGTH = 2;

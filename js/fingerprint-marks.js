@@ -3,7 +3,7 @@
 //
 // The stats that are named at the two ends of a row are the Best and Worst lines of the Standouts view (pickStandouts), so the two faces
 // never disagree. A style stat is a mark like any other but is never named, because pickStandouts never picks one.
-import { playerCellRanking } from './ranks.js?v=f8d61f84e1';
+import { playerCellRanking } from './ranks.js?v=e1869e96ca';
 
 // The marks of one season in tab and column order, grouped by tab:
 //   [{ tab, marks: [{ stat, value, percentile, ranking }], best: [mark], worst: [mark] }]

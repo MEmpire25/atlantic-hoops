@@ -1,15 +1,15 @@
 // Glossary page. One section per stats tab, in tab order. Columns with a glossary text get a full entry; the others
 // (the self-evident ones) are listed compactly with their tooltip. Every column has an anchor, so every header
 // tooltip on the stats page can link to the right place. All text comes from glossary.json.
-import { loadManifest, loadGlossary } from './data.js?v=f8d61f84e1';
-import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=f8d61f84e1';
-import { addRoleLabels, columnLabel } from './column-label.js?v=f8d61f84e1';
-import { escapeHtml, columnAnchorId, tabSectionId } from './text.js?v=f8d61f84e1';
-import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=f8d61f84e1';
-import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=f8d61f84e1';
-import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=f8d61f84e1';
-import { setUpSectionIndex } from './glossary-index.js?v=f8d61f84e1';
-import { setUpGlossarySearch } from './glossary-search.js?v=f8d61f84e1';
+import { loadManifest, loadGlossary } from './data.js?v=e1869e96ca';
+import { indexColumnsByKey, indexBannerTitles } from './columns.js?v=e1869e96ca';
+import { addRoleLabels, columnLabel } from './column-label.js?v=e1869e96ca';
+import { escapeHtml, glossaryTextHtml, glossaryTextPlain, columnAnchorId, tabSectionId } from './text.js?v=e1869e96ca';
+import { MULTI_GLOSSARY, MULTI_ANCHOR } from './multi-copy.js?v=e1869e96ca';
+import { BEST_X_GLOSSARY, BEST_X_ANCHOR } from './best-x-copy.js?v=e1869e96ca';
+import { AVERAGE_GLOSSARY, AVERAGE_ANCHOR } from './average-copy.js?v=e1869e96ca';
+import { setUpSectionIndex } from './glossary-index.js?v=e1869e96ca';
+import { setUpGlossarySearch } from './glossary-search.js?v=e1869e96ca';
 
 // The websites of the third-party sources. A column's credit text (as published in glossary.json) is linked to its site when it
 // is listed here; any other credit stays plain text.
@@ -25,7 +25,7 @@ function creditHtml(credit) {
 function entryHtml(column, text, bannerTitle) {
   return `<article class="entry" id="${columnAnchorId(column.key)}">` +
     `<h3 class="term">${escapeHtml(column.name)}${bannerTitle ? `<span class="group-name">${escapeHtml(bannerTitle)}</span>` : ''}</h3>` +
-    `<div class="def"><p>${escapeHtml(text.glossary)}</p>` +
+    `<div class="def"><p>${glossaryTextHtml(text.glossary)}</p>` +
     (text.how_to_read ? `<p class="read"><b>How to read</b> ${escapeHtml(text.how_to_read)}</p>` : '') +
     (text.credit ? `<p class="read credit"><b>Source</b> ${creditHtml(text.credit)}</p>` : '') +
     '</div></article>';
@@ -68,7 +68,7 @@ function searchItemsOfSection(columns, glossary, bannerTitles) {
   const { withEntry, withoutEntry } = splitByGlossaryText(columns, glossary);
   const entryItems = withEntry.map((column) => {
     const { glossary: definition, how_to_read: howToRead, credit } = glossary.entries[column.key];
-    return { id: columnAnchorId(column.key), name: columnLabel(column), text: [bannerTitles.get(column.key), definition, howToRead, credit].filter(Boolean).join(' ') };
+    return { id: columnAnchorId(column.key), name: columnLabel(column), text: [bannerTitles.get(column.key), glossaryTextPlain(definition), howToRead, credit].filter(Boolean).join(' ') };
   });
   const compactItems = withoutEntry.map((column) => ({ id: columnAnchorId(column.key), name: columnLabel(column), text: glossary.entries[column.key].tooltip }));
   return [...entryItems, ...compactItems];

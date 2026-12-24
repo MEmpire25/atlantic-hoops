@@ -5,9 +5,9 @@
 // No page code here: the functions take the loaded season files and return plain data, so the same code runs in the page and in the
 // checks. A "window" is X seasons that follow each other in the player's own list of qualifying seasons (multi.js decides which
 // seasons qualify: the same test as Multi). Seasons below the minutes floor, or without a row, are skipped.
-import { qualifyingSeasonsByPlayer, aggregatePlayers, fewerSeasonsNote } from './multi.js?v=f8d61f84e1';
-import { SEASONS_KEY } from './multi-copy.js?v=f8d61f84e1';
-import { seasonsCellTip, endYear } from './best-x-copy.js?v=f8d61f84e1';
+import { qualifyingSeasonsByPlayer, aggregatePlayers, fewerSeasonsNote } from './multi.js?v=e1869e96ca';
+import { SEASONS_KEY } from './multi-copy.js?v=e1869e96ca';
+import { seasonsCellTip, endYear } from './best-x-copy.js?v=e1869e96ca';
 
 export const MIN_X = 3;
 export const MAX_X = 10;
