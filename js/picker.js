@@ -1,8 +1,8 @@
 // The "Columns" picker of the active tab: first the player-info columns (Team, Pos, ...; one choice shared by all tabs, no
 // heading), a gap, then one checkbox per column of the tab. Defaults come from the manifest.
-import { escapeHtml } from './text.js?v=e1869e96ca';
-import { sourceTag } from './columns.js?v=e1869e96ca';
-import { columnLabel } from './column-label.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=8ede3f750a';
+import { sourceTag } from './columns.js?v=8ede3f750a';
+import { columnLabel } from './column-label.js?v=8ede3f750a';
 
 function infoItemHtml(column, infoPicks) {
   return `<label class="pk-item"><input type="checkbox" data-info-pick="${escapeHtml(column.key)}"${infoPicks.has(column.key) ? ' checked' : ''}> ` +

@@ -2,14 +2,14 @@
 //
 // A ranking is what ranks.js playerCellRanking returns in percentile mode: { percentile, total, step }. `block` is the player's regular-season
 // or playoffs block and `row` the chosen season's position in it.
-import { escapeHtml } from './text.js?v=e1869e96ca';
-import { formatValue } from './format.js?v=e1869e96ca';
-import { sourceTag } from './columns.js?v=e1869e96ca';
-import { infoButtonHtml } from './table.js?v=e1869e96ca';
-import { columnLabel } from './column-label.js?v=e1869e96ca';
-import { playerCellRanking } from './ranks.js?v=e1869e96ca';
-import { turnButtonHtml } from './fingerprint-button.js?v=e1869e96ca';
-import { IMPACT_LINES, NOTE, BEST_HEADING, WORST_HEADING, CHART_TITLE, tabLinkTitle } from './standouts-copy.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=8ede3f750a';
+import { formatValue } from './format.js?v=8ede3f750a';
+import { sourceTag } from './columns.js?v=8ede3f750a';
+import { infoButtonHtml } from './table.js?v=8ede3f750a';
+import { columnLabel } from './column-label.js?v=8ede3f750a';
+import { playerCellRanking } from './ranks.js?v=8ede3f750a';
+import { turnButtonHtml } from './fingerprint-button.js?v=8ede3f750a';
+import { IMPACT_LINES, NOTE, BEST_HEADING, WORST_HEADING, CHART_TITLE, tabLinkTitle } from './standouts-copy.js?v=8ede3f750a';
 
 // The tab's star: an outline, drawn in the current text colour.
 export const STAR_SVG = '<svg class="so-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.6l1.93 3.98 4.37.6-3.18 3.05.78 4.35L8 11.5l-3.9 2.08.78-4.35L1.7 6.18l4.37-.6z"/></svg>';

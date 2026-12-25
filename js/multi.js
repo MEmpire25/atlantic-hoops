@@ -7,11 +7,13 @@
 // (the tooltip of one cell) and, in Multi, `seasonLists` and `tickedCount`.
 // How each column is combined comes from the manifest's per-column `multi` rule (approved by the owner):
 //   sum = total over the seasons; w_total / w_off / w_def = average weighted by TotalPoss / OffPoss / DefPoss;
-//   the ball-screen rules (w_oBH ... w_dScreens) = average weighted by the player's screens in the role (see SCREEN_COUNT_PARTS).
+//   the ball-screen rules (w_oBH ... w_dScreens) = average weighted by the player's screens in the role (see SCREEN_COUNT_PARTS);
+//   w_dreb = average weighted by the player's exact defensive-rebound count of each season: a hidden whole number the season file
+//   carries outside its columns (see `countWeights` in loadSeason).
 // The aggregation works on a list of players with their own seasons (`aggregatePlayers`), so Best X can hand it a different
 // window of seasons for every player.
-import { normalizeForSearch } from './text.js?v=e1869e96ca';
-import { SEASONS_KEY } from './multi-copy.js?v=e1869e96ca';
+import { normalizeForSearch } from './text.js?v=8ede3f750a';
+import { SEASONS_KEY } from './multi-copy.js?v=8ede3f750a';
 
 const POSSESSION_COLUMN = { w_total: 'TotalPoss', w_off: 'OffPoss', w_def: 'DefPoss' };
 // A ball-screen rule weighs a season by the player's screens in the role(s) the column is about. The screen count is not a column:
@@ -48,14 +50,14 @@ export function roundedQuotient(scaledTotal, divisor, column) {
 }
 
 // Each player's qualifying seasons, oldest first: a season counts if MP reaches that season's floor.
-// `loaded` is [{label, file}] sorted oldest first. Returns [{ entityId, seasons: [{label, cols, row}] }].
+// `loaded` is [{label, file}] sorted oldest first. Returns [{ entityId, seasons: [{label, cols, countWeights, row}] }].
 export function qualifyingSeasonsByPlayer(loaded, floors) {
   const byPlayer = new Map();
   for (const { label, file } of loaded) {
     file.id.forEach((entityId, row) => {
       if (file.cols.MP[row] < floors[label]) return;
       if (!byPlayer.has(entityId)) byPlayer.set(entityId, { entityId, seasons: [] });
-      byPlayer.get(entityId).seasons.push({ label, cols: file.cols, row });
+      byPlayer.get(entityId).seasons.push({ label, cols: file.cols, countWeights: file.countWeights, row });
     });
   }
   return [...byPlayer.values()];
@@ -72,15 +74,24 @@ function mostCommonPosition(seasons) {
   }
 }
 
-// What one entry counts for in a weighted column: its possessions, or its screens for a ball-screen rule.
-function entryWeight(rule, cols, row) {
-  if (rule in POSSESSION_COLUMN) return cols[POSSESSION_COLUMN[rule]][row];
+function countScreens(rule, cols, row) {
   return SCREEN_COUNT_PARTS[rule].reduce((screens, [rateKey, possessionKey]) => screens + Math.floor(cols[rateKey][row] * cols[possessionKey][row] / 75 + 0.5), 0);
 }
 
-const isWeightedRule = (rule) => rule in POSSESSION_COLUMN || rule in SCREEN_COUNT_PARTS;
+// What one entry counts for in a weighted column: its possessions, its screens for a ball-screen rule, or its exact hidden count
+// for a count rule (`countWeights` maps the column's key to the whole numbers, one per row). Undefined when the entry has no exact
+// count, which only happens for a season file that came without one: the entry then adds nothing, like a blank value.
+function entryWeight(column, { cols, countWeights, row }) {
+  const rule = column.multi;
+  if (rule in POSSESSION_COLUMN) return cols[POSSESSION_COLUMN[rule]][row];
+  if (rule in SCREEN_COUNT_PARTS) return countScreens(rule, cols, row);
+  return countWeights.get(column.key)?.[row];
+}
 
-// One column over a list of entries ({ cols, row }: a player's seasons here, the rows of a table in the Average row): the sum of the
+// Every rule starting with "w_" is a weighted average: by possessions, by screens, or by an exact count.
+const isWeightedRule = (rule) => rule.startsWith('w_');
+
+// One column over a list of entries ({ cols, countWeights, row }: a player's seasons here, the rows of a table in the Average row): the sum of the
 // values, or for a weighted column the sum of value x weight, with the weights' sum and how many entries had a value.
 // An entry with no value leaves the average (or total) out, together with its weight.
 // The files hold values already rounded to the column's decimals, so each is summed as a whole number of its last shown decimal (`scaledTotal`:
@@ -91,35 +102,35 @@ export function combineEntries(entries, column) {
   let scaledTotal = 0;
   let weightTotal = 0;
   let used = 0;
-  for (const { cols, row } of entries) {
-    const value = cols[column.key][row];
+  for (const entry of entries) {
+    const value = entry.cols[column.key][entry.row];
     if (value === null) continue;
+    const weight = isWeighted ? entryWeight(column, entry) : 1;
+    if (weight === undefined) continue;
     used++;
-    if (isWeighted) {
-      const weight = entryWeight(column.multi, cols, row);
-      scaledTotal += shiftDecimal(value, decimals) * weight;
-      weightTotal += weight;
-    } else {
-      scaledTotal += shiftDecimal(value, decimals);
-    }
+    scaledTotal += shiftDecimal(value, decimals) * weight;
+    weightTotal += weight;
   }
   return { scaledTotal, weightTotal, used, isWeighted };
 }
 
-// One column for all players: the aggregated values (rounded for display) and, per player, how many seasons had a value.
+// One column for all players: the aggregated values (rounded for display), per player how many seasons had a value, and per
+// player the sum of the seasons' weights (the Average row needs it for a count rule: see `countWeights` in aggregatePlayers).
 function aggregateColumn(players, column) {
   const values = [];
   const contributed = new Uint8Array(players.length);
+  const weightTotals = [];
 
   players.forEach((player, index) => {
     const { scaledTotal, weightTotal, used, isWeighted } = combineEntries(player.seasons, column);
     contributed[index] = used;
+    weightTotals.push(weightTotal);
     values.push(used === 0 ? null : roundedQuotient(scaledTotal, isWeighted ? weightTotal : 1, column));
   });
-  return { values, contributed };
+  return { values, contributed, weightTotals };
 }
 
-// The table for these players. `players` is [{ entityId, seasons: [{label, cols, row}] }], seasons oldest first: each player is
+// The table for these players. `players` is [{ entityId, seasons: [{label, cols, countWeights, row}] }], seasons oldest first: each player is
 // aggregated over exactly their own seasons. Has `Player`, `Pos` and the aggregated columns; the caller adds the Seasons column.
 export function aggregatePlayers(manifest, players) {
   const newestSeason = (player) => player.seasons[player.seasons.length - 1];
@@ -129,11 +140,15 @@ export function aggregatePlayers(manifest, players) {
     Pos: players.map((player) => mostCommonPosition(player.seasons)),
   };
   const contributed = new Map();
+  // Column key -> each player's exact weight, for the columns of a count rule. This table's rows are players, not seasons, so the
+  // Average row over it can only find the weight here: the sum of the counts of the seasons that had a value.
+  const countWeights = new Map();
   for (const column of manifest.columns) {
     if (column.multi !== 'sum' && !isWeightedRule(column.multi)) continue;
     const aggregated = aggregateColumn(players, column);
     cols[column.key] = aggregated.values;
     contributed.set(column.key, aggregated.contributed);
+    if (column.multi in manifest.count_weights) countWeights.set(column.key, aggregated.weightTotals);
   }
 
   return {
@@ -142,6 +157,7 @@ export function aggregatePlayers(manifest, players) {
     cols,
     searchNames: cols.Player.map(normalizeForSearch),
     contributed,
+    countWeights,
   };
 }
 

@@ -7,7 +7,7 @@
 // with an old cached season file (a column the manifest lists but the file lacks). So the manifest is always revalidated
 // (a "304 Not Modified" costs almost nothing), and every other file is requested as `<path>?d=<stamp>` with the stamp taken
 // from the manifest: a changed file gets a new URL, an unchanged one keeps its URL and stays cached.
-import { normalizeForSearch } from './text.js?v=e1869e96ca';
+import { normalizeForSearch } from './text.js?v=8ede3f750a';
 
 const cache = new Map();
 
@@ -57,8 +57,21 @@ function addMissingColumns(manifest, columns, length, rankLists = []) {
   }
 }
 
-// A season file is {n, id, cols}. The searchable lower-case player names are added once here so typing in the
-// search box does not normalize 450 names on every keystroke.
+// The exact weights of the columns whose Multi rule weighs by a hidden count: column key -> the whole numbers, one per row.
+// A season file carries the counts in `w`, outside `cols` so that no table, picker or chart can reach them; the manifest's
+// `count_weights` says which key of `w` belongs to which rule. A file without `w` gives an empty map, and the Multi, Best X and
+// Average row calculations then leave its values out of those averages (they have no exact weight to count).
+function countWeightsOf(manifest, file) {
+  const weights = new Map();
+  for (const column of manifest.columns) {
+    const counts = file.w?.[manifest.count_weights[column.multi]];
+    if (counts) weights.set(column.key, counts);
+  }
+  return weights;
+}
+
+// A season file is {n, id, cols, w}. The searchable lower-case player names and the exact count weights are added once here
+// so typing in the search box does not normalize 450 names on every keystroke.
 export async function loadSeason(seasonType, seasonLabel) {
   const manifest = await loadManifest();
   const url = await stampedUrl(`data/${seasonType}/${seasonLabel}.json`, (stamps) => stamps.seasons[seasonType][seasonLabel]);
@@ -66,6 +79,7 @@ export async function loadSeason(seasonType, seasonLabel) {
   if (!file.searchNames) {
     addMissingColumns(manifest, file.cols, file.n);
     file.searchNames = file.cols.Player.map(normalizeForSearch);
+    file.countWeights = countWeightsOf(manifest, file);
   }
   return file;
 }

@@ -1,8 +1,8 @@
 // The category tabs: a tab row on desktop and a dropdown on phones (CSS shows one of them). The elements are created
 // once from the manifest; after that only their state is updated, so keyboard focus is never lost.
-import { escapeHtml } from './text.js?v=e1869e96ca';
-import { tabIsEmpty } from './columns.js?v=e1869e96ca';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=e1869e96ca';
+import { escapeHtml } from './text.js?v=8ede3f750a';
+import { tabIsEmpty } from './columns.js?v=8ede3f750a';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=8ede3f750a';
 
 // `idPrefix` keeps the button ids unique when a second tab row exists (the player tile has its own). A tab may carry `icon` (markup): its
 // button then shows the icon instead of the name, is named by the name for screen readers and on hover, and is never marked as empty.

@@ -13,10 +13,10 @@
 //
 // `host`: manifest, columnsByKey and isPhone(). What the visitor chooses here (a season in the Season select, a tab link) is handled by the
 // card, which also decides when the view is drawn again (a new season, season type or window size).
-import { buildStatPool, pickStandouts } from './standouts-lists.js?v=e1869e96ca';
-import { impactSeasons, restingSeason } from './standouts-season.js?v=e1869e96ca';
-import { drawImpactChart } from './standouts-chart.js?v=e1869e96ca';
-import { figuresHtml, viewHtml } from './standouts-html.js?v=e1869e96ca';
+import { buildStatPool, pickStandouts } from './standouts-lists.js?v=8ede3f750a';
+import { impactSeasons, restingSeason } from './standouts-season.js?v=8ede3f750a';
+import { drawImpactChart } from './standouts-chart.js?v=8ede3f750a';
+import { figuresHtml, viewHtml } from './standouts-html.js?v=8ede3f750a';
 
 const LIST_LINE_MAX_PX = 38;
 const LIST_LINE_MIN_PX = 20;

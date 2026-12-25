@@ -1,45 +1,45 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=e1869e96ca';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=e1869e96ca';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=e1869e96ca';
-import { formatValue } from './format.js?v=e1869e96ca';
-import { naturalSortDirection, sortRows } from './sorting.js?v=e1869e96ca';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=8ede3f750a';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=8ede3f750a';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=8ede3f750a';
+import { formatValue } from './format.js?v=8ede3f750a';
+import { naturalSortDirection, sortRows } from './sorting.js?v=8ede3f750a';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=e1869e96ca';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=e1869e96ca';
-import { tableHtml } from './table.js?v=e1869e96ca';
-import { addRoleLabels, columnLabel } from './column-label.js?v=e1869e96ca';
-import { averageValues } from './average-row.js?v=e1869e96ca';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=e1869e96ca';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=e1869e96ca';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=e1869e96ca';
-import { markWhilePointerOver } from './scroll-hover.js?v=e1869e96ca';
-import { pickerHtml, pickerLabel } from './picker.js?v=e1869e96ca';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=e1869e96ca';
-import { setUpTooltip } from './tooltip.js?v=e1869e96ca';
-import { setUpHint } from './hint.js?v=e1869e96ca';
-import { aggregateSeasons } from './multi.js?v=e1869e96ca';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=e1869e96ca';
-import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=e1869e96ca';
+} from './columns.js?v=8ede3f750a';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=8ede3f750a';
+import { tableHtml } from './table.js?v=8ede3f750a';
+import { addRoleLabels, columnLabel } from './column-label.js?v=8ede3f750a';
+import { averageValues } from './average-row.js?v=8ede3f750a';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=8ede3f750a';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=8ede3f750a';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=8ede3f750a';
+import { markWhilePointerOver } from './scroll-hover.js?v=8ede3f750a';
+import { pickerHtml, pickerLabel } from './picker.js?v=8ede3f750a';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=8ede3f750a';
+import { setUpTooltip } from './tooltip.js?v=8ede3f750a';
+import { setUpHint } from './hint.js?v=8ede3f750a';
+import { aggregateSeasons } from './multi.js?v=8ede3f750a';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=8ede3f750a';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=8ede3f750a';
 import {
   SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
   BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
-} from './best-x-copy.js?v=e1869e96ca';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=e1869e96ca';
-import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=e1869e96ca';
-import { stampText, fillStampState } from './stamp.js?v=e1869e96ca';
-import { escapeHtml, glossaryLink } from './text.js?v=e1869e96ca';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=e1869e96ca';
-import { layoutSwarm } from './swarm-layout.js?v=e1869e96ca';
-import { swarmHtml } from './swarm.js?v=e1869e96ca';
-import { setUpSwarmNote } from './swarm-note.js?v=e1869e96ca';
-import { setUpPlayerTile } from './player-tile.js?v=e1869e96ca';
-import { setUpPlayerSearch } from './player-search.js?v=e1869e96ca';
-import { setUpShortcuts } from './shortcuts.js?v=e1869e96ca';
+} from './best-x-copy.js?v=8ede3f750a';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=8ede3f750a';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=8ede3f750a';
+import { stampText, fillStampState } from './stamp.js?v=8ede3f750a';
+import { escapeHtml, glossaryLink } from './text.js?v=8ede3f750a';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=8ede3f750a';
+import { layoutSwarm } from './swarm-layout.js?v=8ede3f750a';
+import { swarmHtml } from './swarm.js?v=8ede3f750a';
+import { setUpSwarmNote } from './swarm-note.js?v=8ede3f750a';
+import { setUpPlayerTile } from './player-tile.js?v=8ede3f750a';
+import { setUpPlayerSearch } from './player-search.js?v=8ede3f750a';
+import { setUpShortcuts } from './shortcuts.js?v=8ede3f750a';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -69,6 +69,7 @@ const state = {
   tab: null,
   filters: emptyFilters(),
   sort: null,              // { key, direction }
+  sortPicked: false,       // true once the visitor clicked a header; false while the tab's own rule chooses the sort
   picks: new Map(),        // tab name -> Set of picked column keys (created from the manifest defaults on first use)
   infoPicks: new Map(),    // tab name -> Set of shown Team, Pos, Age, GP, MP keys (all on at first use, like picks)
   filtersOpen: false,      // phone only
@@ -658,7 +659,7 @@ function renderTable(tab) {
   const { shownKeys } = splitPickedColumns(tab, picksOf(tab), emptyKeys);
   const shownInfoKeys = currentInfoColumns().map((column) => column.key).filter((key) => infoPicksOf(tab).has(key));
   const columns = [PLAYER_KEY, ...shownInfoKeys, ...shownKeys].map((key) => columnsByKey.get(key));
-  ensureSortColumn(columns, shownKeys);
+  ensureSortColumn(tab, columns, shownKeys);
 
   const rows = sortRows(shownRows, season, columnsByKey.get(state.sort.key), state.sort.direction);
   const rankTables = buildRankTables(columns, season, rankPoolRows);
@@ -692,12 +693,16 @@ function applyPlan(plan) {
   renderMarginNote();
 }
 
-// Keeps the sort if its column is still on screen, otherwise sorts by the tab's first shown stat column (MP when the
-// visitor hid them all).
-function ensureSortColumn(columns, shownStatKeys) {
-  if (state.sort && columns.some((column) => column.key === state.sort.key)) return;
-  const first = columnsByKey.get(shownStatKeys[0] ?? 'MP');
-  state.sort = { key: first.key, direction: naturalSortDirection(first) };
+// A sort the visitor picked with a header click stays while its column is on screen. Any other sort is chosen again on every
+// draw by the tab's rule: the headline column when it is shown, else the tab's first shown stat column (MP when the visitor
+// hid them all). So a column that is missing from one season (or hidden) does not leave its fallback sort behind. When a picked
+// sort's column leaves the screen, the sort goes back to the rule.
+function ensureSortColumn(tab, columns, shownStatKeys) {
+  if (state.sortPicked && columns.some((column) => column.key === state.sort.key)) return;
+  state.sortPicked = false;
+  const headlineKey = shownStatKeys.includes(tab.default_sort) ? tab.default_sort : null;
+  const sortColumn = columnsByKey.get(headlineKey ?? shownStatKeys[0] ?? 'MP');
+  state.sort = { key: sortColumn.key, direction: naturalSortDirection(sortColumn) };
 }
 
 // After a resize or when the web font arrives: measure the table on screen again.
@@ -965,6 +970,7 @@ function sortBy(key, direction) {
   const sameColumn = state.sort && state.sort.key === key;
   const flipped = state.sort && state.sort.direction === 'asc' ? 'desc' : 'asc';
   state.sort = { key, direction: direction ?? (sameColumn ? flipped : naturalSortDirection(column)) };
+  state.sortPicked = true;
   renderMain();
   renderCaption();
   $('grid').querySelector(`[data-sort="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });   // the header was re-rendered
