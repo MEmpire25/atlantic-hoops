@@ -11,14 +11,14 @@
 // `host`: manifest, isPhone() and current(), which returns what the back shows now:
 //   { name, kickerHtml, type, season, block, noSeasonsHtml, stamp: { path, state } }
 // `block` is undefined for a season type the player has no season in; `noSeasonsHtml` is then what the back says.
-import { buildRankedPool, buildStatPool, pickStandouts } from './standouts-lists.js?v=9dec79b977';
-import { markRows, countMarks } from './fingerprint-marks.js?v=9dec79b977';
-import { backFrameHtml, printHtml, flagHtml } from './fingerprint-html.js?v=9dec79b977';
-import { fitPrint } from './fingerprint-fit.js?v=9dec79b977';
-import { drawStrips, nearestMark, markX, ringMark } from './fingerprint-strips.js?v=9dec79b977';
-import { stripLabel } from './fingerprint-copy.js?v=9dec79b977';
-import { NO_PICTURE_TITLE } from './standouts-copy.js?v=9dec79b977';
-import { fillStampPath, fillStampState } from './stamp.js?v=9dec79b977';
+import { buildRankedPool, buildStatPool, pickStandouts } from './standouts-lists.js?v=ed8fd9ae50';
+import { markRows, countMarks } from './fingerprint-marks.js?v=ed8fd9ae50';
+import { backFrameHtml, printHtml, flagHtml } from './fingerprint-html.js?v=ed8fd9ae50';
+import { fitPrint } from './fingerprint-fit.js?v=ed8fd9ae50';
+import { drawStrips, nearestMark, markX, ringMark } from './fingerprint-strips.js?v=ed8fd9ae50';
+import { stripLabel } from './fingerprint-copy.js?v=ed8fd9ae50';
+import { NO_PICTURE_TITLE } from './standouts-copy.js?v=ed8fd9ae50';
+import { fillStampPath, fillStampState } from './stamp.js?v=ed8fd9ae50';
 
 const RESIZE_DELAY_MS = 160;
 const $ = (id) => document.getElementById(id);

@@ -10,8 +10,8 @@
 //   findAnchor(draft):  the element a floating box hangs from, or null when it is not on screen,
 //   apply(filter), remove(key): the visitor's choice,
 // }
-import { escapeHtml } from './text.js?v=9dec79b977';
-import { boundsProblem, parseBound } from './column-filters.js?v=9dec79b977';
+import { escapeHtml } from './text.js?v=ed8fd9ae50';
+import { boundsProblem, parseBound } from './column-filters.js?v=ed8fd9ae50';
 
 const EDGE_GAP = 8;     // the box keeps this far from the window's edges
 const ANCHOR_GAP = 4;   // and this far below the header cell or item it hangs from

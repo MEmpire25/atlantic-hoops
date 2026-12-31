@@ -10,7 +10,7 @@
 //   - Group 2, by text: not in group 1, and every word of the query starts a word somewhere in the name and text together,
 //     in any order. The name is part of the text so that "score defense" finds D-Score.
 // Both groups keep the order of the page.
-import { normalizeForSearch } from './text.js?v=9dec79b977';
+import { normalizeForSearch } from './text.js?v=ed8fd9ae50';
 
 // A single letter would match most of the page.
 export const MIN_QUERY_LENGTH = 2;

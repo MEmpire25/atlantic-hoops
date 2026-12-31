@@ -5,8 +5,8 @@
 //   key   the column's manifest key,
 //   mode  'value' (the number the cell shows) or 'percentile' (0-100 on the table's own scale, 100 = best),
 //   from, to   the bounds, either may be null (an open end); at least one is set.
-import { valueAsShown } from './format.js?v=9dec79b977';
-import { buildRankTable, lookupPercentile } from './ranks.js?v=9dec79b977';
+import { valueAsShown } from './format.js?v=ed8fd9ae50';
+import { buildRankTable, lookupPercentile } from './ranks.js?v=ed8fd9ae50';
 
 export const MAX_COLUMN_FILTERS = 5;
 

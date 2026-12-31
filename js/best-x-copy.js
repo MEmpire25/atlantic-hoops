@@ -1,7 +1,7 @@
 // Wording that belongs to the Best X seasons mode. The owner approved this copy; the stats page and the glossary page both read it from
 // here so the text exists once. It names Impact Aggregate and possession weighting and nothing more about how the numbers are made.
-import { escapeHtml } from './text.js?v=9dec79b977';
-import { SEASONS_KEY } from './multi-copy.js?v=9dec79b977';
+import { escapeHtml } from './text.js?v=ed8fd9ae50';
+import { SEASONS_KEY } from './multi-copy.js?v=ed8fd9ae50';
 
 export const BEST_X_ANCHOR = 'best-x-seasons';   // id of the Best X text on the glossary page; the switch and Seasons tooltips link to it
 const GLOSSARY_LINK = `glossary.html#${BEST_X_ANCHOR}`;

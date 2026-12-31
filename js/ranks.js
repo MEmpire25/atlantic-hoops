@@ -1,4 +1,4 @@
-// Ranks and percentiles over the rank pool (the rows shown, or the default view while a name is searched; see main.js).
+// Ranks and percentiles over the rank pool (the rows the filter bar leaves, or the default view while a name is searched or compared; column filters never change it; see main.js).
 //
 // For one column the pool's values are sorted best first, so a value's position is the number of better values:
 //   rank       = 1 + number of pool values strictly better (competition ranking: 1, 2, 2, 4; ties share the best rank)

@@ -3,7 +3,7 @@
 //
 // An entry is { key, text, isPaused, pausedTip }: the filter's words (column-filters.js columnFilterText), whether it is not applied
 // because the season has no data for the column, and the sentence that says so.
-import { escapeHtml } from './text.js?v=9dec79b977';
+import { escapeHtml } from './text.js?v=ed8fd9ae50';
 
 // One filter: its text opens the filter to edit it, the x removes it. A paused filter reads "· n/a" and says why when hovered.
 function itemHtml(entry) {

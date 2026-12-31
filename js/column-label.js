@@ -7,7 +7,7 @@
 //
 // The label is written onto the manifest's column (`label`) rather than kept in a module of its own: the picture of the player card is drawn
 // in a frame that runs its own copy of every module, and it receives the page's column objects.
-import { indexRoleLabels } from './columns.js?v=9dec79b977';
+import { indexRoleLabels } from './columns.js?v=ed8fd9ae50';
 
 const ROLE_SEPARATOR = ' · ';
 

@@ -15,12 +15,12 @@
 //   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes),
 //   columnFilterTools: the header's second line with the funnels, or null/absent for none (see below)
 // }
-import { escapeHtml } from './text.js?v=9dec79b977';
-import { formatValue } from './format.js?v=9dec79b977';
-import { colorStep, shownNumber } from './ranks.js?v=9dec79b977';
-import { sourceTag } from './columns.js?v=9dec79b977';
-import { columnLabel } from './column-label.js?v=9dec79b977';
-import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=9dec79b977';
+import { escapeHtml } from './text.js?v=ed8fd9ae50';
+import { formatValue } from './format.js?v=ed8fd9ae50';
+import { colorStep, shownNumber } from './ranks.js?v=ed8fd9ae50';
+import { sourceTag } from './columns.js?v=ed8fd9ae50';
+import { columnLabel } from './column-label.js?v=ed8fd9ae50';
+import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=ed8fd9ae50';
 
 export const BLANK_MARK = '–';
 

@@ -1,50 +1,50 @@
 // Stats page. The flow, top to bottom:
 //   load data (data.js) -> apply filters (filters.js, then the column filters of column-filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=9dec79b977';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=9dec79b977';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=9dec79b977';
-import { formatValue } from './format.js?v=9dec79b977';
-import { naturalSortDirection, sortRows } from './sorting.js?v=9dec79b977';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=ed8fd9ae50';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=ed8fd9ae50';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=ed8fd9ae50';
+import { formatValue } from './format.js?v=ed8fd9ae50';
+import { naturalSortDirection, sortRows } from './sorting.js?v=ed8fd9ae50';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=9dec79b977';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=9dec79b977';
-import { tableHtml } from './table.js?v=9dec79b977';
-import { addRoleLabels, columnLabel } from './column-label.js?v=9dec79b977';
-import { averageValues } from './average-row.js?v=9dec79b977';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=9dec79b977';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=9dec79b977';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=9dec79b977';
-import { markWhilePointerOver } from './scroll-hover.js?v=9dec79b977';
-import { pickerHtml, pickerLabel } from './picker.js?v=9dec79b977';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=9dec79b977';
-import { setUpTooltip } from './tooltip.js?v=9dec79b977';
-import { setUpHint } from './hint.js?v=9dec79b977';
-import { aggregateSeasons } from './multi.js?v=9dec79b977';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=9dec79b977';
-import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=9dec79b977';
+} from './columns.js?v=ed8fd9ae50';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=ed8fd9ae50';
+import { tableHtml } from './table.js?v=ed8fd9ae50';
+import { addRoleLabels, columnLabel } from './column-label.js?v=ed8fd9ae50';
+import { averageValues } from './average-row.js?v=ed8fd9ae50';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=ed8fd9ae50';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=ed8fd9ae50';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=ed8fd9ae50';
+import { markWhilePointerOver } from './scroll-hover.js?v=ed8fd9ae50';
+import { pickerHtml, pickerLabel } from './picker.js?v=ed8fd9ae50';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=ed8fd9ae50';
+import { setUpTooltip } from './tooltip.js?v=ed8fd9ae50';
+import { setUpHint } from './hint.js?v=ed8fd9ae50';
+import { aggregateSeasons } from './multi.js?v=ed8fd9ae50';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=ed8fd9ae50';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=ed8fd9ae50';
 import {
   SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
   BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
-} from './best-x-copy.js?v=9dec79b977';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=9dec79b977';
-import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=9dec79b977';
-import { stampText, fillStampState } from './stamp.js?v=9dec79b977';
+} from './best-x-copy.js?v=ed8fd9ae50';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=ed8fd9ae50';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=ed8fd9ae50';
+import { stampText, fillStampState } from './stamp.js?v=ed8fd9ae50';
 import {
   MAX_COLUMN_FILTERS, narrowByColumnFilters, withColumnFilter, columnFilterText,
-} from './column-filters.js?v=9dec79b977';
-import { itemsHtml, addOptionsHtml, stampPart } from './column-filter-items.js?v=9dec79b977';
-import { setUpColumnFilterBox } from './column-filter-box.js?v=9dec79b977';
-import { escapeHtml, glossaryLink } from './text.js?v=9dec79b977';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=9dec79b977';
-import { layoutSwarm } from './swarm-layout.js?v=9dec79b977';
-import { swarmHtml } from './swarm.js?v=9dec79b977';
-import { setUpSwarmNote } from './swarm-note.js?v=9dec79b977';
-import { setUpPlayerTile } from './player-tile.js?v=9dec79b977';
-import { setUpPlayerSearch } from './player-search.js?v=9dec79b977';
-import { setUpShortcuts } from './shortcuts.js?v=9dec79b977';
+} from './column-filters.js?v=ed8fd9ae50';
+import { itemsHtml, addOptionsHtml, stampPart } from './column-filter-items.js?v=ed8fd9ae50';
+import { setUpColumnFilterBox } from './column-filter-box.js?v=ed8fd9ae50';
+import { escapeHtml, glossaryLink } from './text.js?v=ed8fd9ae50';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=ed8fd9ae50';
+import { layoutSwarm } from './swarm-layout.js?v=ed8fd9ae50';
+import { swarmHtml } from './swarm.js?v=ed8fd9ae50';
+import { setUpSwarmNote } from './swarm-note.js?v=ed8fd9ae50';
+import { setUpPlayerTile } from './player-tile.js?v=ed8fd9ae50';
+import { setUpPlayerSearch } from './player-search.js?v=ed8fd9ae50';
+import { setUpShortcuts } from './shortcuts.js?v=ed8fd9ae50';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -90,8 +90,8 @@ let bannerTitles;
 let season = null;         // the data on screen: one season file, or in Multi and Best X the aggregated table; null while loading or after a load error
 let status = 'loading';    // loading | ready | error (for the test hook)
 let emptyKeys = new Set(); // columns with no data in the season(s) on screen
-let shownRows = [];        // indexes passing the filters, source order
-let rankPoolRows = [];     // indexes the ranks are computed over (see rankPool)
+let shownRows = [];        // indexes passing the filter bar and the column filters, source order
+let rankPoolRows = [];     // indexes the ranks, percentiles and the Average row are computed over (see rankPoolOf)
 let view = null;           // what the table currently shows, null while a message panel is shown
 let lastFit = null;        // what the width rule decided for it on a desktop window (null on a phone), for the test hook
 let latestRequest = 0;
@@ -103,7 +103,7 @@ let columnFilterBox;
 let boxOpenedFrom = null;  // 'header' (a funnel) or 'item' (a column filter's text): where the open column filter box hangs on a computer
 let swarmNote;
 let noteColumnKey = null;  // the column the margin note was last written for: a new column starts the note at its top
-let noteRankPool = new Set();   // the rows the margin note's ranks are over (rankPoolRows as a set)
+let noteColouredRows = new Set();   // the swarm's coloured dots: pool rows that also pass the column filters
 const swarmCache = new WeakMap();   // season file -> { rows: its default view, layouts: swarm layouts by column and width }
 const boxFiles = new Map();         // "rs/Score" -> the column's box file, null while asked for or when it could not be loaded
 
@@ -277,8 +277,7 @@ function resetTableScroll() {
 function renderResults() {
   if (!season) return;   // a control was used before the first season file arrived
   const selectedRows = rowsOfSelected(season, state.selected);
-  shownRows = rowsToShow(state.filters, selectedRows);
-  rankPoolRows = rankPool();
+  ({ shown: shownRows, pool: rankPoolRows } = rowsToShow(state.filters, selectedRows));
   renderFilterState();
   renderCompareControls();
   renderSelectionNote(selectedRows.size - shownRows.length);
@@ -290,30 +289,35 @@ function renderResults() {
   columnFilterBox.refresh();   // the header it hangs from was drawn again, and the filters behind its count line may have changed
 }
 
-// The rows the table shows: those that pass the filter bar and the column filters, and in the compare view only the ticked players among them.
-// `filters` is a whole set of filters (the page's own, or one with something changed, for the filter box's count line).
+// The rows the table shows (those that pass the filter bar and the column filters; in the compare view only the ticked players among
+// them) and the rank pool they are read against. `filters` is a whole set of filters (the page's own, or one with something changed,
+// for the filter box's count line).
 function rowsToShow(filters, selectedRows) {
-  const passing = rowsPassingFilters(filters);
-  return state.compare ? passing.filter((row) => selectedRows.has(row)) : passing;
+  const { rows, pool } = rowsPassingFilters(filters);
+  return { shown: state.compare ? rows.filter((row) => selectedRows.has(row)) : rows, pool };
 }
 
+// Column filters only hide rows: the pool the ranks, percentiles, Average row and every percentile filter are counted over is fixed
+// by the filter bar (or the default view, see ranksOverDefaultView) before any column filter is looked at. So a number on screen
+// means the same whatever column filters are set, and the next percentile filter uses the scale the chips show.
 function rowsPassingFilters(filters) {
   const barRows = filterRows(season, filters);
+  const pool = rankPoolOf(filters, barRows);
+  return { rows: narrowByAppliedColumnFilters(filters, barRows, pool), pool };
+}
+
+// A paused filter (its column has no data here) is left out, as if it were not set.
+function narrowByAppliedColumnFilters(filters, rows, pool) {
   const applied = filters.columnFilters.filter((filter) => !isPaused(filter));
-  if (applied.length === 0) return barRows;
-  // A percentile filter counts over the rows the table's own percentile chips count over (rankPool below), whatever the other column filters say.
-  const percentilePool = ranksOverDefaultView(filters) ? defaultViewOf(season).rows : barRows;
-  return narrowByColumnFilters(season, barRows, applied, percentilePool, columnsByKey);
+  return applied.length === 0 ? rows : narrowByColumnFilters(season, rows, applied, pool, columnsByKey);
 }
 
 // While a name is searched or the compare view is on, ranks are computed over the default view: no filters, so the
 // season file's own minutes floor and every position, team and age. A searched or compared player keeps their real
-// league rank instead of "1 of 1", whatever other filters are set. Otherwise the pool is the shown rows.
+// league rank instead of "1 of 1", whatever other filters are set. Otherwise the pool is the rows the filter bar leaves.
 const ranksOverDefaultView = (filters) => state.compare || filters.search.trim() !== '';
 
-function rankPool() {
-  return ranksOverDefaultView(state.filters) ? defaultViewOf(season).rows : shownRows;
-}
+const rankPoolOf = (filters, barRows) => (ranksOverDefaultView(filters) ? defaultViewOf(season).rows : barRows);
 
 // The controls that follow the mode and the season choice: type buttons, the two mode switches, season select, checklist button or
 // Best X picker, the filters that exist in one mode only, and the note line of Multi or Best X.
@@ -450,7 +454,7 @@ function describeFilterColumn(key) {
 function countWith(filter) {
   const selectedRows = rowsOfSelected(season, state.selected);
   const filters = { ...state.filters, columnFilters: withColumnFilter(state.filters.columnFilters, filter) };
-  return { shown: rowsToShow(filters, selectedRows).length, of: state.compare ? selectedRows.size : season.n };
+  return { shown: rowsToShow(filters, selectedRows).shown.length, of: state.compare ? selectedRows.size : season.n };
 }
 
 // Where a computer's box hangs: under the header cell of its funnel, or under the filter's item in the bar.
@@ -571,7 +575,7 @@ function renderSelectionNote(hiddenByFilters) {
   $('selection-note').hidden = sentences.length === 0;
 }
 
-// The legend names the five color steps for the current mode and says which players the numbers are over (see rankPool).
+// The legend names the five color steps for the current mode and says which players the numbers are over (see rankPoolOf).
 // "among rows shown" is the usual case and is dropped on a phone to save room; the all-players wording stays, because
 // there the numbers are not over the rows on screen.
 function renderLegend() {
@@ -618,7 +622,7 @@ function renderMarginNote() {
   const scroller = $('margin-note-scroll');
   const scrollTop = key === noteColumnKey ? scroller.scrollTop : 0;
   noteColumnKey = key;
-  noteRankPool = new Set(rankPoolRows);
+  noteColouredRows = new Set(narrowByAppliedColumnFilters(state.filters, rankPoolRows, rankPoolRows));
   const swarm = swarmSection(column);
   scroller.innerHTML = marginNoteHtml({
     column,
@@ -684,7 +688,7 @@ function swarmSection(column) {
   const ringed = ringedRows();
   const box = seasonBoxOf(column);
   const dotClass = (row) => {
-    const look = !noteRankPool.has(row) ? 'hidden' : rankTable ? `s${colorStep(rankTable, season.cols[column.key][row], state.rankMode)}` : 's0';
+    const look = !noteColouredRows.has(row) ? 'hidden' : rankTable ? `s${colorStep(rankTable, season.cols[column.key][row], state.rankMode)}` : 's0';
     return ringed.has(row) ? `${look} ringed` : look;
   };
   const total = defaultViewOf(season).rows.length;
@@ -694,7 +698,7 @@ function swarmSection(column) {
       headText: shownRows.length < total ? `${shownRows.length} of ${total} players shown` : `All ${total} players · one dot each`,
       svgHtml: swarmHtml({ layout, column, box, dotClass, label: `${columnLabel(column)}: one dot for each of the ${shownRows.length} rows shown, best at the top` }),
       hasBox: box !== null,
-      hasHiddenRows: layout.dots.some((dot) => !noteRankPool.has(dot.row)),
+      hasHiddenRows: layout.dots.some((dot) => !noteColouredRows.has(dot.row)),
     },
   };
 }
@@ -704,7 +708,7 @@ function describeSwarmRow(row) {
   const column = columnsByKey.get(state.sort.key);
   const value = season.cols[column.key][row];
   const rankTable = view.rankTables.get(column.key);
-  const ranked = rankTable && noteRankPool.has(row);
+  const ranked = rankTable && noteColouredRows.has(row);
   return {
     valueText: formatValue(value, column),
     name: season.cols.Player[row],
@@ -775,7 +779,7 @@ function hideBusy() {
 function nothingToShowHtml() {
   if (state.bestX) return emptyStateHtml(state.bestXCount, state.type === 'po' ? 'Playoffs' : 'Regular Season');
   const withoutMinSeasons = { ...state.filters, minSeasons: 1 };
-  const blamesMinSeasons = state.filters.minSeasons > 1 && rowsPassingFilters(withoutMinSeasons).length > 0;
+  const blamesMinSeasons = state.filters.minSeasons > 1 && rowsPassingFilters(withoutMinSeasons).rows.length > 0;
   return blamesMinSeasons ? noMinSeasonsHtml(state.filters.minSeasons, state.ticked.length) : noResultsHtml();
 }
 
@@ -802,7 +806,7 @@ function renderTable(tab) {
   const rows = sortRows(shownRows, season, columnsByKey.get(state.sort.key), state.sort.direction);
   const rankTables = buildRankTables(columns, season, rankPoolRows);
   const rankDigits = new Map([...rankTables].map(([key, rankTable]) => [key, widestNumberDigits(rankTable, state.rankMode)]));
-  // The Average row is over the same players as the ranks (rankPool), so a searched or compared player is read against the default view.
+  // The Average row is over the same players as the ranks (rankPoolOf), so a searched or compared player is read against the default view.
   const averages = averageValues(season, columns, rankPoolRows);
   // The funnels are on a computer's headers only: a phone sets column filters in the Filters panel and keeps its headers as they were.
   const columnFilterTools = phone.matches ? null : {
