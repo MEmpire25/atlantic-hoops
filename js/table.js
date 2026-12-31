@@ -12,14 +12,15 @@
 //   averages:     Map key -> value of the Average row's cell, or null for a blank one (see average-row.js),
 //   sort:         { key, direction },
 //   bannerTitles: Map key -> banner title (groups of columns, e.g. "1-Year RAPM Measures"),
-//   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes)
+//   glossary:     the glossary file (only its tooltips are used here, to decide where the "i" button goes),
+//   columnFilterTools: the header's second line with the funnels, or null/absent for none (see below)
 // }
-import { escapeHtml } from './text.js?v=8ede3f750a';
-import { formatValue } from './format.js?v=8ede3f750a';
-import { colorStep, shownNumber } from './ranks.js?v=8ede3f750a';
-import { sourceTag } from './columns.js?v=8ede3f750a';
-import { columnLabel } from './column-label.js?v=8ede3f750a';
-import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=8ede3f750a';
+import { escapeHtml } from './text.js?v=9dec79b977';
+import { formatValue } from './format.js?v=9dec79b977';
+import { colorStep, shownNumber } from './ranks.js?v=9dec79b977';
+import { sourceTag } from './columns.js?v=9dec79b977';
+import { columnLabel } from './column-label.js?v=9dec79b977';
+import { AVERAGE_LABEL, AVERAGE_SCREEN_READER_NAME, AVERAGE_TIP } from './average-copy.js?v=9dec79b977';
 
 export const BLANK_MARK = '–';
 
@@ -61,6 +62,42 @@ export function infoButtonHtml(column) {
   return `<button type="button" class="info" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(columnLabel(column))}" aria-expanded="false">i</button>`;
 }
 
+// ---------- the header's second line (the stats table on a computer; `view.columnFilterTools`) ----------
+// view.columnFilterTools = {
+//   textByKey: Map key -> the words of the column's filter ("Rim FG% ≥ 65"), for the columns that have one,
+//   atLimit:   true when the filter limit is reached: the funnels of unfiltered columns are then off,
+// }
+// It is null on a phone and for the player card's table, whose headers keep the "i" beside the name and have no funnels.
+//
+// A numeric stat column gets a second line holding its "i" and its funnel; the name line then holds the name alone. The other columns (Player,
+// Team, Pos, GP, MP, Age, Seasons) keep their "i" beside the name and get an empty second line, so all names stay on one level.
+
+// Stat columns only: not Player, not the context columns, and nothing that is text.
+export function hasFunnel(column, view) {
+  return Boolean(view.columnFilterTools) && column.key !== 'Player' && !view.infoKeys.has(column.key) && column.format !== 'text';
+}
+
+// The "i" of the second line: the button is a 24px target around the drawn circle (the .info-mark).
+function infoToolHtml(column) {
+  return `<button type="button" class="info tool" data-info="${escapeHtml(column.key)}" aria-label="About ${escapeHtml(columnLabel(column))}" aria-expanded="false"><span class="info-mark" aria-hidden="true">i</span></button>`;
+}
+
+const FUNNEL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3h12l-4.6 5.5V13.2l-2.8-1.6V8.5z"/></svg>';
+
+// A funnel with a filter set is marked and opens that filter for editing. At the limit the funnels of the other columns are off: dimmed,
+// not clickable (main.js ignores their clicks), and without a message.
+function funnelToolHtml(column, tools) {
+  const filterText = tools.textByKey.get(column.key);
+  const isOff = !filterText && tools.atLimit;
+  const label = filterText ? `Edit the filter ${filterText}` : `Filter ${columnLabel(column)}`;
+  return `<button type="button" class="tool funnel${filterText ? ' is-set' : ''}${isOff ? ' is-off' : ''}" data-funnel="${escapeHtml(column.key)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-haspopup="dialog"${isOff ? ' aria-disabled="true"' : ''}>${FUNNEL_ICON}</button>`;
+}
+
+function headerToolsHtml(column, view, hasTooltip) {
+  if (!hasFunnel(column, view)) return '<div class="th-tools" aria-hidden="true"></div>';
+  return `<div class="th-tools">${hasTooltip ? infoToolHtml(column) : ''}${funnelToolHtml(column, view.columnFilterTools)}</div>`;
+}
+
 // The groups of stat columns: `starts` holds the keys of the first stat column and of the first column under each banner (they get the
 // wider left gutter). The frozen first column (Player here, Season in the player card) and the context columns (view.infoKeys) are not
 // stat columns.
@@ -95,15 +132,17 @@ function headerCellHtml(column, view, groups) {
   const isSorted = view.sort.key === column.key;
   const ariaSort = isSorted ? (view.sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
   const hasTooltip = view.glossary.entries[column.key]?.tooltip;
-  const infoButton = hasTooltip ? infoButtonHtml(column) : '';
-  const classes = `${column.format === 'text' ? 'txt' : ''}${column.key === 'Player' ? ' player' : ''}${placementClasses(column, view, groups)}`.trim();
+  const infoButton = hasTooltip && !hasFunnel(column, view) ? infoButtonHtml(column) : '';   // with a funnel the "i" goes to the second line
+  const toolsClass = view.columnFilterTools ? ' has-tools' : '';
+  const classes = `${column.format === 'text' ? 'txt' : ''}${column.key === 'Player' ? ' player' : ''}${placementClasses(column, view, groups)}${toolsClass}`.trim();
+  const secondLine = view.columnFilterTools ? headerToolsHtml(column, view, hasTooltip) : '';
 
   // The sort button covers the whole cell, so a click anywhere in the header sorts and the keyboard has one control to reach. The name
-  // is drawn above it (see .th-in); the "i" button is part of that drawing and takes the click for itself.
+  // is drawn above it (see .th-in); the "i" button and the funnel are part of that drawing and take their clicks for themselves.
   return `<th scope="col" class="${classes}" data-key="${escapeHtml(column.key)}" aria-sort="${ariaSort}">` +
     `<button type="button" class="sort" data-sort="${escapeHtml(column.key)}" aria-label="Sort by ${escapeHtml(columnLabel(column))}"></button>` +
     `${headerContentHtml(column.name, isSorted, infoButton)}` +
-    `${creditTagHtml(column, view)}</th>`;
+    `${creditTagHtml(column, view)}${secondLine}</th>`;
 }
 
 // Banner row above runs of grouped columns, or '' when no shown column has a banner. The frozen first cell must stay a single cell, so a blank

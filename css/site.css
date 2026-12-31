@@ -135,7 +135,7 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 /* The field's 11px belongs to its label line (the Multi switch); the controls below it are body size, like Rank / Percentile and Columns. */
 .fld .seg, .fld select, .fld .btn { font-size: var(--fs-body); }
 /* A select draws its own caret (a 4px triangle in --text2 made of two gradients) so it matches the buttons in both themes. */
-.fld select, .filter-field select { appearance: none; padding-right: var(--select-caret-room); cursor: pointer;
+.fld select, .filter-field select, .cf-add select { appearance: none; padding-right: var(--select-caret-room); cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(135deg, var(--text2) 50%, transparent 50%);
   background-position: right calc(var(--caret-inset) + var(--caret-size)) center, right var(--caret-inset) center;
   background-size: var(--caret-size) var(--caret-size); background-repeat: no-repeat; }
@@ -202,6 +202,41 @@ html[data-theme="dark"] .theme-btn .icon-moon, html[data-theme="light"] .theme-b
 .chips { display: none; flex-wrap: wrap; gap: var(--chips-gap); margin: var(--chips-margin); }
 .chip { display: inline-flex; align-items: center; gap: var(--filter-chip-gap); min-height: var(--filter-chip-height); max-width: 100%; padding: var(--filter-chip-pad); white-space: normal; text-align: left; border: 1px solid var(--ctl); border-radius: var(--radius); cursor: pointer; font-size: var(--fs-note); }   /* a small pressed button: it is a filter that is on */
 .chip-x { color: var(--text2); font-size: var(--fs-chip-x); line-height: 1; }
+
+/* Column filters (js/column-filter-items.js, column-filter-box.js). A set column filter is written the way the bar writes what is set: quiet
+   italic serif text on the accent line of a set field, no box. The text opens the filter to edit it and the x removes it; both are 24px
+   tall targets made with padding and a negative margin, so the item itself is one text line. */
+.cf-items { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.cf-items:empty, .cf-section, .cf-closed { display: none; }
+.cf-row { flex: 1 1 100%; }   /* on a computer: its own line under the bar's fields, there only while a column filter is set */
+.cf-item { display: inline-flex; align-items: center; max-width: 100%; border-bottom: var(--marker-thickness) solid var(--accent); font: italic var(--fs-filter-placeholder)/1.3 var(--font-serif); color: var(--text2); }
+.cf-edit { padding: 3px 2px; margin: -3px 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+.cf-edit:hover { color: var(--text); }
+.cf-x { flex: none; width: 24px; height: 24px; margin: -3px 0; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--text2); font: normal 11px/1 var(--font); cursor: pointer; }
+.cf-x:hover { color: var(--text); background: var(--hover); }
+.cf-item.is-paused { border-bottom: var(--hairline) dashed var(--ctl); color: var(--text3); }   /* no data this season: the unset field's thin line, dashed, and gray text */
+
+/* The filter box: opens under the header cell of the funnel (or under the item) on a computer, inline in the Filters panel on a phone. */
+.cf-box { width: 272px; padding: 12px; background: var(--panel); border: 1px solid var(--ctl); border-radius: 8px; box-shadow: var(--shadow); color: var(--text); }
+.cf-box.is-floating { position: fixed; z-index: 40; }
+.cf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cf-title { font: italic var(--tip-title-weight) var(--fs-tip-title) var(--font-serif); }
+.cf-close { width: 24px; height: 24px; margin: -4px -6px 0 0; padding: 0; background: none; border: 0; color: var(--text2); font-size: 16px; line-height: 1; cursor: pointer; }
+.cf-close:hover { color: var(--text); }
+.cf-mode { width: 100%; }
+.cf-mode button { flex: 1; }
+.cf-fields { display: flex; gap: 10px; margin-top: 10px; }
+.cf-fields label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--field-label-tracking); text-transform: uppercase; color: var(--text3); }
+.cf-input { display: flex; align-items: center; height: var(--control-height); padding: 0 8px; background: var(--bg); border: 1px solid var(--ctl); border-radius: var(--radius); }
+.cf-input:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cf-input input { flex: 1; min-width: 0; width: 100%; padding: 0; background: none; border: 0; outline: 0; font-size: var(--fs-body); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); font-variant-numeric: tabular-nums; }
+.cf-input i { font-style: normal; font-size: var(--fs-label); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text3); white-space: nowrap; }
+.cf-hint { margin: 8px 0 0; font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
+.cf-error { margin: 6px 0 0; font-size: var(--fs-label); color: var(--r5); }
+.cf-error:empty, .cf-count:empty { display: none; }
+.cf-count { margin: 8px 0 0; font: italic var(--fs-note) var(--font-serif); color: var(--text2); }
+.cf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cf-foot .link-btn { font-size: var(--fs-note); }
 
 .picker-wrap { position: relative; }
 .picker-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 4px); width: var(--picker-width); max-height: 60vh; overflow: auto; padding: 10px; background: var(--panel); border: 1px solid var(--ctl); border-radius: 8px; box-shadow: var(--shadow); }
@@ -405,6 +440,24 @@ thead th.player { z-index: 5; }
 :is(#table-wrap, #tile-table-wrap) .lw > .info { margin-left: var(--info-gap); vertical-align: middle; }
 .tri { display: inline-block; width: var(--sort-marker-width); height: var(--sort-marker-height); margin-left: var(--sort-marker-gap); vertical-align: 2px; background: var(--text2); clip-path: polygon(0 0, 100% 0, 50% 100%); }   /* gray: the accent underline alone says "sorted here" */
 th[aria-sort="ascending"] .tri { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+/* The header's second line on a computer (table.js headerToolsHtml): a fixed row under the name, also empty in the columns without icons, so
+   every name stays on one level. The "i" and the funnel are 24px targets around smaller drawings; the row takes the place of the 3px under the name
+   and rises into the empty air above the drawings (a target may reach into the name line's empty lower edge, never onto its letters or a source tag). */
+#table-wrap thead th.has-tools { padding-bottom: 0; }
+.th-tools { position: relative; display: flex; justify-content: flex-end; height: var(--tool-size); margin-top: calc(-1 * var(--tool-pull)); }
+.credit-tag + .th-tools { margin-top: 0; }
+th.txt .th-tools { justify-content: center; }
+th.player .th-tools { justify-content: flex-start; }
+.tool { position: relative; display: grid; place-items: center; width: var(--tool-size); height: var(--tool-size); padding: 0; background: none; border: 0; border-radius: 0; color: var(--text3); cursor: pointer; }
+.th-tools .info { line-height: normal; }   /* the circle is drawn by .info-mark inside the 24px button */
+.info-mark { display: grid; place-items: center; width: var(--info-size); height: var(--info-size); border: 1px solid currentColor; border-radius: 50%; font-size: var(--fs-info-glyph); line-height: 9px; }
+.funnel:hover { color: var(--text); }
+.funnel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.funnel.is-set { color: var(--accent); }
+.funnel.is-set svg { fill: currentColor; }   /* a filter is set: the funnel is filled, so the mark is a shape and not only a color... */
+.funnel.is-set::after { content: ""; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); border: 1px solid var(--bg); }   /* ...and a dot, so it still reads in a row of outlines */
+.funnel.is-off { opacity: var(--disabled-opacity); cursor: not-allowed; }
+.funnel.is-off:hover { color: var(--text3); }
 @media (min-width: 641px) {
   #table-wrap thead th.player .th-in { justify-content: flex-start; text-align: left; }
 }
@@ -742,6 +795,27 @@ td[data-tip] { cursor: help; }
   /* collapsed filters hide the filter fields; season type, season and Columns stay; chips stay visible */
   body.filters-closed .filter-field { display: none; }
   body.filters-closed .table-wrap { max-height: var(--table-max-height-phone-collapsed); }
+  /* Column filters on a phone: the headers have no icons. Closed panel: the items sit under the control row, like the chips. Open panel: a
+     section at the bottom (before the legend) with the items, a select that adds a column, and the filter box inline under it. */
+  .cf-row { display: none; }
+  body.filters-closed .cf-closed:not(:empty) { display: flex; gap: 4px 18px; margin: var(--chips-margin); }
+  body:not(.filters-closed) .cf-section { display: block; flex: 1 1 100%; margin-top: 4px; padding-top: 10px; border-top: var(--hairline) solid var(--line); }
+  .cf-section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; line-height: 16px; }   /* a whole number of pixels, so the legend and table below sit a whole number lower than without the section */
+  .cf-section-title { font-size: var(--fs-field-label); font-weight: var(--field-label-weight); letter-spacing: var(--filter-label-tracking); text-transform: uppercase; color: var(--text3); }
+  .cf-section-count { font-size: var(--fs-label); color: var(--text3); }
+  .cf-section .cf-items { gap: 4px 18px; margin: 6px 0 12px; }
+  .cf-item { font-size: var(--fs-phone-control); }
+  .cf-edit { padding: 9px 2px; margin: -9px 0; white-space: normal; }   /* a 36px tap target around one line of text */
+  .cf-x { width: 32px; height: 32px; margin: -7px 0; font-size: 13px; }
+  .cf-add select { width: 100%; height: var(--phone-control-height); padding: 0 var(--select-caret-room) 0 12px; font-size: var(--fs-phone-control); background-color: var(--control-fill); border: 1px solid var(--ctl); border-radius: var(--radius); color: var(--text); }
+  .cf-add select:disabled { background: none; border: 1px dashed var(--line); color: var(--text3); cursor: not-allowed; opacity: var(--disabled-opacity); }
+  .cf-inline { margin-top: 10px; }
+  .cf-inline:empty { display: none; }
+  .cf-box.is-inline { width: 100%; box-shadow: none; }
+  .cf-input { height: var(--phone-control-height); }
+  .cf-input input { font-size: 16px; }   /* 16px: a smaller size makes iOS zoom the page when the box takes focus */
+  .cf-mode, .cf-foot .btn { height: var(--phone-control-height); }
+  .cf-close { width: 32px; height: 32px; }
   /* Multi: the season button grows with its label; the checklist becomes a bottom sheet */
   .mini-switch { --switch-hit: var(--switch-hit-phone); }
   .multi-note, .flash { margin-left: var(--gutter-phone); margin-right: var(--gutter-phone); }

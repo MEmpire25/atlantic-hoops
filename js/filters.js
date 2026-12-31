@@ -1,9 +1,11 @@
 // Filter state and the filtering step: season file + filters -> indexes of the rows to show (source order).
 // Ranks are computed over exactly this set.
-import { normalizeForSearch } from './text.js?v=8ede3f750a';
+import { normalizeForSearch } from './text.js?v=9dec79b977';
 
+// `columnFilters` (see column-filters.js) rides along so that Reset, which replaces this whole object, clears them too. filterRows below
+// does not read them: main.js narrows its result by them, because a percentile filter needs the rank pool.
 export function emptyFilters() {
-  return { pos: '', team: '', minSeasons: 1, minMp: null, minGp: null, ageMin: null, ageMax: null, search: '' };   // minSeasons: Multi mode only
+  return { pos: '', team: '', minSeasons: 1, minMp: null, minGp: null, ageMin: null, ageMax: null, search: '', columnFilters: [] };   // minSeasons: Multi mode only
 }
 
 // Names of the filters that are currently narrowing the table. Drives the highlighted fields, the phone chips, the

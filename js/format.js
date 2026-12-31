@@ -21,3 +21,9 @@ export function formatValue(value, column) {
   if (value > 0 && column.signed) return `+${text}`;
   return text;
 }
+
+// The number a cell shows, as a number: "54.2%" gives 54.2, "−1.50" gives -1.5, "1,234" gives 1234. A column filter compares this, so a
+// bound typed as 54.2 meets exactly the cells that read 54.2, rounded the way the cells are.
+export function valueAsShown(value, column) {
+  return Number(formatValue(value, column).replace(MINUS, '-').replace(/[+%,]/g, ''));
+}

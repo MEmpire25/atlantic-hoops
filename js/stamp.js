@@ -2,8 +2,8 @@
 // always carries its own context. Pure text-building; main.js and player-tile.js keep the state. The words are the table's own (tab, season, season type, filters), never
 // how a number is made. The stamp names only what differs from the default view: the Regular Season, the minutes floor the data sets itself
 // and the sort (the column header says it) are never named.
-import { ageRangeText } from './filters.js?v=8ede3f750a';
-import { seasonAndTypeText } from './caption.js?v=8ede3f750a';
+import { ageRangeText } from './filters.js?v=9dec79b977';
+import { seasonAndTypeText } from './caption.js?v=9dec79b977';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });   // UTC, like the masthead: every visitor sees the same day
 
@@ -30,7 +30,7 @@ function filterParts(filters, multi) {
 // The words of the stamp bar under the table, as a list of parts (the renderer keeps each part on one line and puts a dot between them).
 // `s`: tabName, seasonLabel (one season, Multi's span or "N seasons", or "Best 5 seasons"), typeName, multi (seasons are combined),
 // windowSize (Best X only, else null), seasonCount, percentile (the numbers beside the values are percentiles), filters, compare,
-// comparedCount (null until the table is ready), dataDate.
+// comparedCount (null until the table is ready), columnFilterParts (one text per column filter, already worded: see column-filters.js), dataDate.
 export function stampText(s) {
   const parts = [s.tabName];
   if (s.windowSize) {
@@ -46,6 +46,7 @@ export function stampText(s) {
   if (s.compare) parts.push(s.comparedCount === null ? 'compare view' : `${plural(s.comparedCount, 'player')} compared`);
   parts.push(...filterParts(s.filters, s.multi));
   if (s.filters.minMp !== null) parts.push(`min ${s.filters.minMp} MP${s.multi ? ' in total' : ''}`);   // only a minimum the visitor typed
+  parts.push(...s.columnFilterParts);
   parts.push(updatedText(s.dataDate));
   return parts;
 }

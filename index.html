@@ -28,12 +28,12 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css?v=8ede3f750a">
-<link rel="stylesheet" href="css/site.css?v=8ede3f750a">
-<link rel="stylesheet" href="css/player-tile.css?v=8ede3f750a">
-<link rel="stylesheet" href="css/standouts.css?v=8ede3f750a">
-<link rel="stylesheet" href="css/fingerprint.css?v=8ede3f750a">
-<script src="js/theme.js?v=8ede3f750a"></script>
+<link rel="stylesheet" href="css/tokens.css?v=9dec79b977">
+<link rel="stylesheet" href="css/site.css?v=9dec79b977">
+<link rel="stylesheet" href="css/player-tile.css?v=9dec79b977">
+<link rel="stylesheet" href="css/standouts.css?v=9dec79b977">
+<link rel="stylesheet" href="css/fingerprint.css?v=9dec79b977">
+<script src="js/theme.js?v=9dec79b977"></script>
 </head>
 <body class="filters-closed">
 <!-- Everything down to the table frame. On a computer it is exactly one window tall, so the table box takes the height the rest leaves (site.css). -->
@@ -131,6 +131,7 @@
 </section>
 
 <div id="chips" class="chips" aria-label="Active filters"></div>
+<div id="cf-closed" class="cf-items cf-closed" role="group" aria-label="Column filters"></div>
 
 <div class="caption" id="caption">
   <h1 id="caption-title"></h1>
@@ -153,6 +154,14 @@
   <div class="filter-field" data-filter="age" data-single-only role="group" aria-labelledby="label-age"><span id="label-age">Age</span>
     <span class="pair"><input id="f-age-min" type="number" inputmode="numeric" aria-label="Minimum age"><span aria-hidden="true">&ndash;</span><input id="f-age-max" type="number" inputmode="numeric" aria-label="Maximum age"></span><button type="button" class="clear-x" data-clear="age" aria-label="Clear Age filter">&times;</button></div>
   <button type="button" class="link-btn filter-field" id="reset" data-reset>Reset</button>
+  <!-- Column filters (js/column-filter-items.js): a computer shows its items on a line of their own under the fields, a phone a section in the open panel. -->
+  <div id="cf-row" class="cf-items cf-row" role="group" aria-label="Column filters"></div>
+  <div id="cf-section" class="cf-section" role="group" aria-label="Column filters">
+    <div class="cf-section-head"><span class="cf-section-title">Column filters</span><span class="cf-section-count" id="cf-section-count"></span></div>
+    <div id="cf-section-items" class="cf-items"></div>
+    <label class="cf-add"><span class="sr-only">Add a column filter</span><select id="cf-add"></select></label>
+    <div id="cf-inline" class="cf-inline"></div>
+  </div>
   <div class="legend" id="legend"></div>
 </section>
 
@@ -278,8 +287,8 @@
   </section>
 </div>
 
-<script type="module" src="js/analytics.js?v=8ede3f750a"></script>
-<script type="module" src="js/masthead.js?v=8ede3f750a"></script>
-<script type="module" src="js/main.js?v=8ede3f750a"></script>
+<script type="module" src="js/analytics.js?v=9dec79b977"></script>
+<script type="module" src="js/masthead.js?v=9dec79b977"></script>
+<script type="module" src="js/main.js?v=9dec79b977"></script>
 </body>
 </html>

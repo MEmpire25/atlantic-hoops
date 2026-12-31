@@ -1,6 +1,6 @@
 // The keyboard shortcuts list: a small dialog that is not linked from anywhere; visitors find it by pressing "?". It lists whatever
 // shortcuts.js hands it, so the list can never say something the keys do not do.
-import { escapeHtml } from './text.js?v=8ede3f750a';
+import { escapeHtml } from './text.js?v=9dec79b977';
 
 const $ = (id) => document.getElementById(id);
 

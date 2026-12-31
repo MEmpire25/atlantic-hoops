@@ -3,14 +3,15 @@
 //
 // Desktop window: every width is measured, nothing is guessed. A column is as wide as its widest value plus its number slot, or as its
 // header needs, whichever is larger. Headers are measured from the real header markup (table.js) in a hidden copy of a header cell, so the
-// name, the sort triangle and the "i" button take exactly the room they take when drawn. The rule that turns those measurements into
+// name, the sort triangle and the "i" button take exactly the room they take when drawn (a funnel column's "i" is on the second line, so
+// its name line has none, but the column keeps room for its two icons). The rule that turns those measurements into
 // widths (one-line headers when there is room, a table that fills the box, then tighter spacing, then a sideways scroll) is in width-rule.js.
 //
 // Phone: unchanged from before the rule existed. The Player column has a fixed width, every other column is as wide as its widest value
 // plus number or its header name on two lines (the "i" button sits below the name), and the table scrolls sideways.
-import { bannerGroups, cellText, headerContentHtml, headerPieces } from './table.js?v=8ede3f750a';
-import { decideWidths } from './width-rule.js?v=8ede3f750a';
-import { escapeHtml } from './text.js?v=8ede3f750a';
+import { bannerGroups, cellText, hasFunnel, headerContentHtml, headerPieces } from './table.js?v=9dec79b977';
+import { decideWidths } from './width-rule.js?v=9dec79b977';
+import { escapeHtml } from './text.js?v=9dec79b977';
 
 const CANDIDATE_TEXT_LIMIT = 10;   // text columns: only the longest few strings can be the widest
 const SAFETY_PIXELS = 1;           // absorbs sub-pixel rounding
@@ -164,8 +165,16 @@ function measureForDesktop(view, wrap) {
   const meter = makeHeaderMeter(wrap);
   const headers = view.columns.map((column) => {
     const isSorted = view.sort?.key === column.key;
-    const hasInfo = Boolean(view.glossary.entries[column.key]?.tooltip);
-    return { oneLine: oneLineWidth(meter, column, isSorted, hasInfo), twoLine: twoLineWidth(meter, column, isSorted, hasInfo) };
+    const hasTooltip = Boolean(view.glossary.entries[column.key]?.tooltip);
+    // A funnel column has its "i" on the second line, beside the funnel, so the name line is measured with the name and triangle only; the
+    // column is never narrower than its second line: two 24px targets (one without a tooltip).
+    const isFunnelColumn = hasFunnel(column, view);
+    const hasInfoOnNameLine = hasTooltip && !isFunnelColumn;
+    const toolsWidth = isFunnelColumn ? (hasTooltip ? 2 : 1) * cssPixels('--tool-size') : 0;
+    return {
+      oneLine: Math.max(oneLineWidth(meter, column, isSorted, hasInfoOnNameLine), toolsWidth),
+      twoLine: Math.max(twoLineWidth(meter, column, isSorted, hasInfoOnNameLine), toolsWidth),
+    };
   });
   meter.remove();
   return { headers, widestValue: widestValues(view), digitWidths: digitsWidths() };

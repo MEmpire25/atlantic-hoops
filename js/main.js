@@ -1,45 +1,50 @@
 // Stats page. The flow, top to bottom:
-//   load data (data.js) -> apply filters (filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
+//   load data (data.js) -> apply filters (filters.js, then the column filters of column-filters.js) -> compute ranks (ranks.js) -> sort (sorting.js) -> render (table.js)
 // This file holds the page state and connects the controls to that flow.
-import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=8ede3f750a';
-import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=8ede3f750a';
-import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=8ede3f750a';
-import { formatValue } from './format.js?v=8ede3f750a';
-import { naturalSortDirection, sortRows } from './sorting.js?v=8ede3f750a';
+import { loadManifest, loadGlossary, loadSeason, loadSeasons, loadBoxes } from './data.js?v=9dec79b977';
+import { emptyFilters, activeFilterNames, chipLabel, filterRows } from './filters.js?v=9dec79b977';
+import { buildRankTable, buildRankTables, lookupRank, lookupPercentile, widestNumberDigits, colorStep, shownNumber, COLOR_STEPS } from './ranks.js?v=9dec79b977';
+import { formatValue } from './format.js?v=9dec79b977';
+import { naturalSortDirection, sortRows } from './sorting.js?v=9dec79b977';
 import {
   indexColumnsByKey, indexBannerTitles, findTab, defaultPicks, emptyColumnKeys, tabIsEmpty,
   newestSeasonWithData, splitPickedColumns,
-} from './columns.js?v=8ede3f750a';
-import { rowsOfSelected, namesNotInSeason } from './compare.js?v=8ede3f750a';
-import { tableHtml } from './table.js?v=8ede3f750a';
-import { addRoleLabels, columnLabel } from './column-label.js?v=8ede3f750a';
-import { averageValues } from './average-row.js?v=8ede3f750a';
-import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=8ede3f750a';
-import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=8ede3f750a';
-import { markWhileHiddenOnRight } from './edge-fade.js?v=8ede3f750a';
-import { markWhilePointerOver } from './scroll-hover.js?v=8ede3f750a';
-import { pickerHtml, pickerLabel } from './picker.js?v=8ede3f750a';
-import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=8ede3f750a';
-import { setUpTooltip } from './tooltip.js?v=8ede3f750a';
-import { setUpHint } from './hint.js?v=8ede3f750a';
-import { aggregateSeasons } from './multi.js?v=8ede3f750a';
-import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=8ede3f750a';
-import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=8ede3f750a';
+} from './columns.js?v=9dec79b977';
+import { rowsOfSelected, namesNotInSeason } from './compare.js?v=9dec79b977';
+import { tableHtml } from './table.js?v=9dec79b977';
+import { addRoleLabels, columnLabel } from './column-label.js?v=9dec79b977';
+import { averageValues } from './average-row.js?v=9dec79b977';
+import { planColumns, applyColumns, forgetMeasurements } from './measure.js?v=9dec79b977';
+import { buildTabs, updateTabs, wireTabKeys } from './tabs.js?v=9dec79b977';
+import { markWhileHiddenOnRight } from './edge-fade.js?v=9dec79b977';
+import { markWhilePointerOver } from './scroll-hover.js?v=9dec79b977';
+import { pickerHtml, pickerLabel } from './picker.js?v=9dec79b977';
+import { loadingHtml, errorHtml, noResultsHtml, noMinSeasonsHtml, emptyTabHtml, busyHtml, busyErrorHtml } from './panels.js?v=9dec79b977';
+import { setUpTooltip } from './tooltip.js?v=9dec79b977';
+import { setUpHint } from './hint.js?v=9dec79b977';
+import { aggregateSeasons } from './multi.js?v=9dec79b977';
+import { MULTI_NOTE_HTML, SEASONS_KEY, SEASONS_COLUMN, SEASONS_ENTRY } from './multi-copy.js?v=9dec79b977';
+import { MIN_X, MAX_X, DEFAULT_X, findWindows, aggregateBestX } from './best-x.js?v=9dec79b977';
 import {
   SWITCH_TIP, PICKER_LABEL, FEWER_BUTTON_LABEL, MORE_BUTTON_LABEL, FLASH_TEXT, bestXNoteHtml, emptyStateHtml,
   BEST_X_SEASONS_COLUMN, BEST_X_SEASONS_ENTRY, BEST_X_PICKER_NOTE_HTML,
-} from './best-x-copy.js?v=8ede3f750a';
-import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=8ede3f750a';
-import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=8ede3f750a';
-import { stampText, fillStampState } from './stamp.js?v=8ede3f750a';
-import { escapeHtml, glossaryLink } from './text.js?v=8ede3f750a';
-import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=8ede3f750a';
-import { layoutSwarm } from './swarm-layout.js?v=8ede3f750a';
-import { swarmHtml } from './swarm.js?v=8ede3f750a';
-import { setUpSwarmNote } from './swarm-note.js?v=8ede3f750a';
-import { setUpPlayerTile } from './player-tile.js?v=8ede3f750a';
-import { setUpPlayerSearch } from './player-search.js?v=8ede3f750a';
-import { setUpShortcuts } from './shortcuts.js?v=8ede3f750a';
+} from './best-x-copy.js?v=9dec79b977';
+import { checklistHtml, seasonButtonLabel, seasonButtonTip, seasonSpanLabel } from './season-list.js?v=9dec79b977';
+import { captionTitleHtml, bestXCaptionTitleHtml, deckHtml, seasonAndTypeText } from './caption.js?v=9dec79b977';
+import { stampText, fillStampState } from './stamp.js?v=9dec79b977';
+import {
+  MAX_COLUMN_FILTERS, narrowByColumnFilters, withColumnFilter, columnFilterText,
+} from './column-filters.js?v=9dec79b977';
+import { itemsHtml, addOptionsHtml, stampPart } from './column-filter-items.js?v=9dec79b977';
+import { setUpColumnFilterBox } from './column-filter-box.js?v=9dec79b977';
+import { escapeHtml, glossaryLink } from './text.js?v=9dec79b977';
+import { marginNoteSpareRoom, marginNoteOffset, marginNoteHtml } from './margin-note.js?v=9dec79b977';
+import { layoutSwarm } from './swarm-layout.js?v=9dec79b977';
+import { swarmHtml } from './swarm.js?v=9dec79b977';
+import { setUpSwarmNote } from './swarm-note.js?v=9dec79b977';
+import { setUpPlayerTile } from './player-tile.js?v=9dec79b977';
+import { setUpPlayerSearch } from './player-search.js?v=9dec79b977';
+import { setUpShortcuts } from './shortcuts.js?v=9dec79b977';
 
 const PHONE_QUERY = '(max-width: 640px)';   // keep in step with the @media rule at the end of css/site.css
 const LOADING_DELAY_MS = 150;                // a cached or fast file never flashes the loading skeleton
@@ -94,6 +99,8 @@ let seasonDraft = new Set();   // seasons ticked in the open checklist, not appl
 let tooltip;
 let hint;
 let playerTile;
+let columnFilterBox;
+let boxOpenedFrom = null;  // 'header' (a funnel) or 'item' (a column filter's text): where the open column filter box hangs on a computer
 let swarmNote;
 let noteColumnKey = null;  // the column the margin note was last written for: a new column starts the note at its top
 let noteRankPool = new Set();   // the rows the margin note's ranks are over (rankPoolRows as a set)
@@ -269,9 +276,8 @@ function resetTableScroll() {
 // Everything that changes when a filter, the season or the picked columns change.
 function renderResults() {
   if (!season) return;   // a control was used before the first season file arrived
-  const passingFilters = filterRows(season, state.filters);
   const selectedRows = rowsOfSelected(season, state.selected);
-  shownRows = state.compare ? passingFilters.filter((row) => selectedRows.has(row)) : passingFilters;
+  shownRows = rowsToShow(state.filters, selectedRows);
   rankPoolRows = rankPool();
   renderFilterState();
   renderCompareControls();
@@ -281,13 +287,32 @@ function renderResults() {
   renderMain();
   renderCaption();   // after renderMain: the deck names the sorted column only when a table is on screen
   renderStamp();
+  columnFilterBox.refresh();   // the header it hangs from was drawn again, and the filters behind its count line may have changed
+}
+
+// The rows the table shows: those that pass the filter bar and the column filters, and in the compare view only the ticked players among them.
+// `filters` is a whole set of filters (the page's own, or one with something changed, for the filter box's count line).
+function rowsToShow(filters, selectedRows) {
+  const passing = rowsPassingFilters(filters);
+  return state.compare ? passing.filter((row) => selectedRows.has(row)) : passing;
+}
+
+function rowsPassingFilters(filters) {
+  const barRows = filterRows(season, filters);
+  const applied = filters.columnFilters.filter((filter) => !isPaused(filter));
+  if (applied.length === 0) return barRows;
+  // A percentile filter counts over the rows the table's own percentile chips count over (rankPool below), whatever the other column filters say.
+  const percentilePool = ranksOverDefaultView(filters) ? defaultViewOf(season).rows : barRows;
+  return narrowByColumnFilters(season, barRows, applied, percentilePool, columnsByKey);
 }
 
 // While a name is searched or the compare view is on, ranks are computed over the default view: no filters, so the
 // season file's own minutes floor and every position, team and age. A searched or compared player keeps their real
 // league rank instead of "1 of 1", whatever other filters are set. Otherwise the pool is the shown rows.
+const ranksOverDefaultView = (filters) => state.compare || filters.search.trim() !== '';
+
 function rankPool() {
-  return state.compare || state.filters.search.trim() ? filterRows(season, emptyFilters()) : shownRows;
+  return ranksOverDefaultView(state.filters) ? defaultViewOf(season).rows : shownRows;
 }
 
 // The controls that follow the mode and the season choice: type buttons, the two mode switches, season select, checklist button or
@@ -356,12 +381,124 @@ function renderFilterState() {
   const compareChip = state.compare ? [chip('compare', `Comparing ${state.selected.size} players`, 'leave compare view')] : [];
   $('chips').innerHTML = [...compareChip, ...names.map((name) => chip(name, chipLabel(name, state.filters), 'remove filter'))].join('');
 
+  // The Filters button counts the column filters too: they are set in the same panel on a phone.
+  const setCount = names.length + state.filters.columnFilters.length;
   const filtersButton = $('filters-btn');
-  filtersButton.textContent = `Filters${names.length ? ` (${names.length})` : ''}`;
-  filtersButton.classList.toggle('is-set', names.length > 0);
+  filtersButton.textContent = `Filters${setCount ? ` (${setCount})` : ''}`;
+  filtersButton.classList.toggle('is-set', setCount > 0);
 
   // Reset always keeps its place in the bar, so the fields never move when it appears.
-  $('reset').classList.toggle('is-idle', names.length === 0 && !state.compare);
+  $('reset').classList.toggle('is-idle', setCount === 0 && !state.compare);
+  renderColumnFilterItems();
+}
+
+// ---------- column filters ----------
+// A filter whose column has no data in the season on screen is paused: it stays set and is shown as n/a, but it does not narrow the table.
+// In Multi and Best X a column that cannot be averaged is not in the table at all, which comes to the same.
+function isPaused(filter) {
+  return Boolean(season) && (emptyKeys.has(filter.key) || !season.cols[filter.key]);
+}
+
+const columnFilterOf = (key) => state.filters.columnFilters.find((filter) => filter.key === key);
+const atColumnFilterLimit = () => state.filters.columnFilters.length >= MAX_COLUMN_FILTERS;
+
+// Every set filter in words, for the items, the stamp bar and the header's funnels.
+function columnFilterEntries() {
+  return state.filters.columnFilters.map((filter) => {
+    const label = columnLabel(columnsByKey.get(filter.key));
+    return {
+      key: filter.key,
+      text: columnFilterText(filter, label),
+      isPaused: isPaused(filter),
+      pausedTip: `No data for ${label} in ${seasonText()}, so this filter is not applied (n/a). It applies again in a season that has it.`,
+    };
+  });
+}
+
+// The stat columns the tab shows now: the ones a funnel can be on, and the phone's list offers.
+function shownStatColumns() {
+  const tab = currentTab();
+  return splitPickedColumns(tab, picksOf(tab), emptyKeys).shownKeys
+    .map((key) => columnsByKey.get(key))
+    .filter((column) => column.format !== 'text')
+    .map((column) => ({ key: column.key, label: columnLabel(column) }));
+}
+
+function renderColumnFilterItems() {
+  const entries = columnFilterEntries();
+  const html = itemsHtml(entries);
+  $('cf-row').innerHTML = html;
+  $('cf-closed').innerHTML = html;
+  $('cf-section-items').innerHTML = html;
+  $('cf-section-count').textContent = `${entries.length} of ${MAX_COLUMN_FILTERS}`;
+  $('cf-add').innerHTML = addOptionsHtml(shownStatColumns(), new Set(entries.map((entry) => entry.key)));
+  $('cf-add').disabled = atColumnFilterLimit();
+}
+
+// What the filter box needs to know about a column.
+function describeFilterColumn(key) {
+  const column = columnsByKey.get(key);
+  return {
+    label: columnLabel(column),
+    unit: column.format.startsWith('pct') ? '%' : '',
+    hasPercentile: column.rank !== 'none',   // a column the table does not rank has no better or worse, so no percentile
+    lowerIsBetter: column.rank === 'lower',
+  };
+}
+
+// How many players the table would show if `filter` were set (replacing the column's own): the box's count line.
+function countWith(filter) {
+  const selectedRows = rowsOfSelected(season, state.selected);
+  const filters = { ...state.filters, columnFilters: withColumnFilter(state.filters.columnFilters, filter) };
+  return { shown: rowsToShow(filters, selectedRows).length, of: state.compare ? selectedRows.size : season.n };
+}
+
+// Where a computer's box hangs: under the header cell of its funnel, or under the filter's item in the bar.
+function findBoxAnchor({ key }) {
+  if (boxOpenedFrom === 'item') return $('cf-row').querySelector(`[data-cf-edit="${CSS.escape(key)}"]`)?.closest('.cf-item') ?? null;
+  return $('grid').querySelector(`[data-funnel="${CSS.escape(key)}"]`)?.closest('th') ?? null;
+}
+
+// The control a column's box belongs to, now that the table or the items were drawn again: the column's funnel, or on a phone its list.
+function controlOfColumnFilter(key) {
+  const candidates = [$('grid').querySelector(`[data-funnel="${CSS.escape(key)}"]`), $('cf-add'), $('filters-btn')];
+  return candidates.find((element) => element && element.offsetParent !== null && !element.disabled);
+}
+
+// A funnel, an item's text or the phone's list asks for a column's box. A funnel that is on again closes it. `typed` is what was typed
+// in the box before the layout changed (see below).
+function openColumnFilterBox(key, trigger, openedFrom, typed = null) {
+  if (!columnFilterOf(key) && atColumnFilterLimit()) return;
+  if (!phone.matches && columnFilterBox.openKey() === key && boxOpenedFrom === openedFrom) {
+    columnFilterBox.close(true);
+    return;
+  }
+  boxOpenedFrom = openedFrom;
+  if (phone.matches) setFiltersOpen(true);   // the box lives in the panel
+  columnFilterBox.open(key, columnFilterOf(key) ?? null, trigger, typed);
+}
+
+// The window crossed the phone's width: the headers and the box are laid out differently. An open box is drawn again in its new place
+// with what was typed in it, and the funnel or list it belongs to is used as before.
+function redrawForPhoneChange() {
+  const openKey = columnFilterBox.openKey();
+  const typed = columnFilterBox.typedDraft();
+  columnFilterBox.close(false);
+  renderResults();
+  if (openKey) openColumnFilterBox(openKey, controlOfColumnFilter(openKey), phone.matches ? 'item' : 'header', typed);
+}
+
+function applyColumnFilter(filter) {
+  state.filters.columnFilters = withColumnFilter(state.filters.columnFilters, filter);
+  renderResults();
+  controlOfColumnFilter(filter.key)?.focus({ preventScroll: true });
+}
+
+function removeColumnFilter(key) {
+  state.filters.columnFilters = state.filters.columnFilters.filter((filter) => filter.key !== key);
+  if (columnFilterBox.openKey() === key) columnFilterBox.close(false);
+  renderResults();
+  controlOfColumnFilter(key)?.focus({ preventScroll: true });
 }
 
 // ---------- the caption: heading and deck ----------
@@ -408,6 +545,7 @@ function renderStamp() {
     filters: state.filters,
     compare: state.compare,
     comparedCount: status === 'ready' ? shownRows.length : null,
+    columnFilterParts: columnFilterEntries().map(stampPart),
     dataDate: manifest.data_date ?? manifest.exported_at,   // a manifest cached from before the data date existed has only the export time
   }));
 }
@@ -447,7 +585,7 @@ function renderLegend() {
 // Which numbers sit beside the values and over which rows: the legend and the margin note's rank key say the same.
 function legendWording() {
   const everyone = state.multi ? 'all players in the selected seasons' : state.bestX ? `all players with a Best ${state.bestXCount} row` : 'all players this season';
-  const overAllPlayers = state.compare || state.filters.search.trim() !== '';
+  const overAllPlayers = ranksOverDefaultView(state.filters);
   return {
     modeName: state.rankMode === 'percentile' ? 'Percentile' : 'Rank',
     scope: overAllPlayers ? `${everyone} (${state.compare ? 'compare view' : 'name search'})` : 'rows shown',
@@ -637,7 +775,7 @@ function hideBusy() {
 function nothingToShowHtml() {
   if (state.bestX) return emptyStateHtml(state.bestXCount, state.type === 'po' ? 'Playoffs' : 'Regular Season');
   const withoutMinSeasons = { ...state.filters, minSeasons: 1 };
-  const blamesMinSeasons = state.filters.minSeasons > 1 && filterRows(season, withoutMinSeasons).length > 0;
+  const blamesMinSeasons = state.filters.minSeasons > 1 && rowsPassingFilters(withoutMinSeasons).length > 0;
   return blamesMinSeasons ? noMinSeasonsHtml(state.filters.minSeasons, state.ticked.length) : noResultsHtml();
 }
 
@@ -666,7 +804,12 @@ function renderTable(tab) {
   const rankDigits = new Map([...rankTables].map(([key, rankTable]) => [key, widestNumberDigits(rankTable, state.rankMode)]));
   // The Average row is over the same players as the ranks (rankPool), so a searched or compared player is read against the default view.
   const averages = averageValues(season, columns, rankPoolRows);
-  view = { columns, infoKeys: new Set(shownInfoKeys), season, rows, rankTables, rankMode: state.rankMode, rankDigits, averages, selected: state.selected, sort: state.sort, bannerTitles, glossary };
+  // The funnels are on a computer's headers only: a phone sets column filters in the Filters panel and keeps its headers as they were.
+  const columnFilterTools = phone.matches ? null : {
+    textByKey: new Map(columnFilterEntries().map((entry) => [entry.key, entry.text])),
+    atLimit: atColumnFilterLimit(),
+  };
+  view = { columns, infoKeys: new Set(shownInfoKeys), season, rows, rankTables, rankMode: state.rankMode, rankDigits, averages, selected: state.selected, sort: state.sort, bannerTitles, glossary, columnFilterTools };
 
   // The columns are measured before the new rows go in: the browser then styles and lays out those thousands of cells once, with their
   // final spacing and widths, instead of once with the old ones and again with the new.
@@ -929,6 +1072,7 @@ function clearFilter(chipName) {
 // Reset clears the filters, the ticked players and the compare view.
 function resetFilters() {
   state.filters = emptyFilters();
+  columnFilterBox.close(false);
   state.selected.clear();
   state.compare = false;
   renderResults();
@@ -1071,6 +1215,22 @@ function wireToolbar() {
   $('flash').addEventListener('click', (event) => {
     if (event.target.closest('[data-dismiss-flash]')) hideFlash();
   });
+  wireColumnFilterControls();
+}
+
+// The column filters outside the table: the items (under the bar, in the phone panel, under the phone's control row) and the phone's list.
+function wireColumnFilterControls() {
+  document.addEventListener('click', (event) => {
+    const edit = event.target.closest('[data-cf-edit]');
+    const remove = event.target.closest('[data-cf-remove]');
+    if (edit) openColumnFilterBox(edit.dataset.cfEdit, edit, 'item');
+    if (remove) removeColumnFilter(remove.dataset.cfRemove);
+  });
+  $('cf-add').addEventListener('change', (event) => {
+    const key = event.target.value;
+    event.target.value = '';
+    if (key) openColumnFilterBox(key, $('cf-add'), 'item');
+  });
 }
 
 function wireSeasonList() {
@@ -1136,6 +1296,11 @@ function wireTable() {
     if (inCompareView) $('table-wrap').focus({ preventScroll: true });   // the ticked row was re-rendered away
   });
   $('grid').addEventListener('click', (event) => {
+    const funnel = event.target.closest('[data-funnel]');
+    if (funnel) {
+      if (funnel.getAttribute('aria-disabled') !== 'true') openColumnFilterBox(funnel.dataset.funnel, funnel, 'header');
+      return;
+    }
     const headerCell = event.target.closest('thead th[data-key]');   // anywhere in the header cell sorts, except on its "i" button
     if (headerCell && !event.target.closest('.info')) sortBy(headerCell.dataset.key);
     const playerLink = event.target.closest('[data-player]');
@@ -1186,6 +1351,8 @@ function installTestHook() {
     setTab,
     setFilter: (name, value) => { setFilter(name, value); syncFilterInputs(true); },
     resetFilters,
+    setColumnFilter: (filter) => applyColumnFilter({ mode: 'value', from: null, to: null, ...filter }),   // { key, mode, from, to }
+    removeColumnFilter,
     sortBy,
     setSeason,
     setType,
@@ -1214,7 +1381,7 @@ function installTestHook() {
     percentileOf: (entityId, key) => numberOver(entityId, key, lookupPercentile),
     state: () => ({
       type: state.type, season: state.season, multi: state.multi, ticked: [...state.ticked], bestX: state.bestX, bestXCount: state.bestXCount, tab: state.tab, status, sort: state.sort, filtersOpen: state.filtersOpen, rankMode: state.rankMode, compare: state.compare, selected: [...state.selected.keys()], compareEnabled: !$('compare-btn').disabled,
-      filters: { ...state.filters }, shown: shownRows.length, total: season ? season.n : 0,
+      filters: { ...state.filters, columnFilters: state.filters.columnFilters.map((filter) => ({ ...filter })) }, shown: shownRows.length, total: season ? season.n : 0,
     }),
   };
 }
@@ -1265,6 +1432,15 @@ async function start() {
     link: glossary.entries[key].link,
   });
   tooltip = setUpTooltip($('tip'), $('grid'), describeColumn);
+  columnFilterBox = setUpColumnFilterBox({
+    isPhone: () => phone.matches,
+    inlineHost: $('cf-inline'),
+    describe: describeFilterColumn,
+    countWith,
+    findAnchor: findBoxAnchor,
+    apply: applyColumnFilter,
+    remove: removeColumnFilter,
+  });
   wireTabs();
   hint = setUpHint($('hint'));
   wireToolbar();
@@ -1295,6 +1471,7 @@ async function start() {
   installTestHook();
   placeLegend();
   phone.addEventListener('change', placeLegend);
+  phone.addEventListener('change', redrawForPhoneChange);
   setFiltersOpen(false);
   syncRankModeControls();
 
